@@ -12,12 +12,10 @@
 name: ci
 
 on:
-  # push limited to main. An unrestricted branch list next to
-  # pull_request fires BOTH events for every commit on a branch with
-  # an open PR, so the suite ran twice against the same tree. On a
-  # single self-hosted runner the second run queues behind the first.
-  push:
-    branches: [main]
+  # No push trigger: main takes changes only through pull requests whose
+  # required checks are strict (the branch contains the latest main), so a
+  # run after the merge would test the same tree again and occupy A8.
+  # Re-run main by hand with workflow_dispatch when needed (2026-11-14).
   pull_request:
   workflow_dispatch:
   schedule:

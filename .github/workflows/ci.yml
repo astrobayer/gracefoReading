@@ -12,14 +12,20 @@
 name: ci
 
 on:
-  # push limited to main. An unrestricted branch list next to
-  # pull_request fires BOTH events for every commit on a branch with
-  # an open PR, so the suite ran twice against the same tree. On a
-  # single self-hosted runner the second run queues behind the first.
-  push:
-    branches: [main]
+  # No push trigger: main takes changes only through pull requests whose
+  # required checks are strict (the branch contains the latest main), so a
+  # run after the merge would test the same tree again and occupy A8.
+  # Re-run main by hand with workflow_dispatch when needed (2026-11-14).
   pull_request:
   workflow_dispatch:
+    inputs:
+      extended:
+        description: >-
+          Also run the readL1b parse-time benchmark (G-03). Pull requests run
+          the test suite only since 2026-11-14 (owner: benchmarks apart from
+          the unit tests); the weekly scheduled run includes it.
+        type: boolean
+        default: false
   schedule:
     # weekly run catches breakage introduced by new MATLAB releases
     - cron: '17 5 * * 1'
@@ -175,7 +181,9 @@ jobs:
       # run 35696829972, where the measurement O-7 has waited for was
       # lost to an unrelated test failure.
       - name: Measure readL1b parse time on one real day (G-03)
-        if: ${{ always() && vars.READING_DATA_POOL != '' }}
+        # Benchmark: not on pull requests (2026-11-14); the weekly schedule
+        # and a manual run with the input 'extended' measure it.
+        if: ${{ always() && vars.READING_DATA_POOL != '' && (github.event_name == 'schedule' || inputs.extended) }}
         continue-on-error: true
         timeout-minutes: 10
         uses: matlab-actions/run-command@bfa857648f4895aa98a446fe41c85e0788421ed5 # v3

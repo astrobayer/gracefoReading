@@ -165,7 +165,7 @@ def product_page(tb, docs):
 <p>See the <a href="{tb['name']}_getting_started.html">getting started page</a>
 for installation, a first read and the batch workflow, and the PDF guide
 <code>doc/gracefoReading_Guide.pdf</code> for the complete manual.</p>
-<pre class="example">setupGraceFOReading              % add toolbox to the path
+<pre class="example">setupGraceFOReading              % add toolbox to the path, savepath
 [t, obs, aux] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');
 addpath('ci'); results = runCI();        % verify the installation</pre>
 {footer(tb)}
@@ -183,8 +183,8 @@ def getting_started(tb, docs):
 <p>Unpack the toolbox anywhere and add it to the MATLAB path. Nothing is
 copied elsewhere, so deleting the folder removes the toolbox.</p>
 <pre class="example">cd &lt;toolboxRoot&gt;
-setupGraceFOReading            % path + doc registration, this session
-% permanent: add the addpath call to your startup.m</pre>
+setupGraceFOReading            % path + savepath + doc registration
+setupGraceFOReading('Save', false)   % this session only (pathdef.m untouched)</pre>
 <p>Requires MATLAB {esc(tb['matlabRelease'])} or later
 (<code>arguments</code> blocks). Verify with:</p>
 <pre class="example">addpath('ci'); results = runCI();   % all suites, reports in artifacts/

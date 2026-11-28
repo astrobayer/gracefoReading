@@ -57,14 +57,13 @@ classdef testRealData < matlab.unittest.TestCase
 %       applies to testMAS1B and testTHR1B, which do hard-code theirs
 %       and would fail loudly if a full day were put in the pool
 %       under those names.
-%     - The five large products are looked up in the data pool named
-%       by the environment variable DATAPOOL - or, when it is unset,
-%       READING_DATA_POOL, the older name (1.3.2, the astrobayer data
-%       pool rule) - before the bundled tests/realdata folder. That
-%       variable is the DATAPOOL ROOT (G-07, issue #23), and fixtures sit below it in
-%       RawData\tests\realdata; <ROOT>\<name> is still accepted for
-%       one release, so the repository-level and the organisation
-%       value both work while the switch is made. The path is
+%     - The large products are looked up in the data pool (DATAPOOL,
+%       then the preference astrobayer/dataPool, then READING_DATA_POOL
+%       for 1.6.0 only; docs/DATA_POOL.md) before the bundled
+%       tests/realdata folder: first in the product folder that
+%       tests/data/SOURCES.json gives them (the Level-1B day folder
+%       GRACEFO/L1B/RL04/2020/2020-01-01), then, for 1.6.0 only, in the
+%       old RawData\tests\realdata and at the pool root. The path is
 %       deliberately not in the repository. An unset or wrong variable
 %       is not an error here - the affected points skip - so a run
 %       that silently covers less looks identical to one that covers
@@ -77,9 +76,9 @@ classdef testRealData < matlab.unittest.TestCase
 %     results = runtests('testRealData');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v1.5.0
+%   Toolbox:  gracefoReading v1.6.0
 %   Created:  2026-08-01
-%   Updated:  2026-11-08
+%   Updated:  2026-11-28
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -113,7 +112,7 @@ classdef testRealData < matlab.unittest.TestCase
             end
             testCase.assumeTrue(isfile(f), sprintf( ...
                 ['Real data file %s not present in %s nor in the pool ' ...
-                 '(DATAPOOL, else READING_DATA_POOL = "%s"); test skipped.'], ...
+                 '("%s"; see docs/DATA_POOL.md); test skipped.'], ...
                 name, testCase.dataDir, testCase.dataPool));
         end
 
@@ -160,61 +159,49 @@ classdef testRealData < matlab.unittest.TestCase
         function pool = resolvePool()
             %RESOLVEPOOL  Location of the external real-data pool, or "".
             %
-            % SINGLE POINT OF ACCESS for the pool location. The path
-            % itself is NOT in the repository: it comes from the
-            % environment variable DATAPOOL (which the installer's
-            % startup.m sets) or, when that is unset or empty, from
-            % READING_DATA_POOL, the older name, which the CI workflow
-            % fills from the repository variable of the same name - the
-            % order of the astrobayer data pool rule
-            % (toolboxInstaller docs/DATA_POOL.md, 1.3.2). That keeps the
-            % mechanism version controlled and the machine-specific
-            % location out of the tree, and a second runner needs no
-            % code change. The first variable that is set decides; a
-            % set DATAPOOL is not passed over for READING_DATA_POOL.
-            %
-            % Read with getenv rather than interpolated from anywhere,
-            % so a path containing spaces or backslashes cannot break.
+            % The ORDER is gracefoReading.internal.resolvePool's, the one
+            % authority for it (docs/DATA_POOL.md section 1): DATAPOOL,
+            % then the preference astrobayer/dataPool, then
+            % READING_DATA_POOL, this toolbox's old name, for 1.6.0
+            % only. The path itself is NOT in the repository. The first
+            % candidate that is set decides; a set DATAPOOL is not passed
+            % over for a later one. The internal resolver is used rather
+            % than gracefoReading.dataPool because an unset pool must
+            % skip the real-data points, not fail them, and must not
+            % warn on every test.
             %
             % OUTPUT
-            %   pool - string, 1x1. "" when the variable is unset or
-            %          does not name a folder; every caller then falls
-            %          back to the bundled tests/realdata folder and the
-            %          affected points skip themselves as before.
-            pool = string(getenv('DATAPOOL'));
-            if strlength(pool) == 0
-                pool = string(getenv('READING_DATA_POOL'));
-            end
+            %   pool - string, 1x1. "" when no candidate is set or the
+            %          one that decides names no folder; every caller
+            %          then falls back to the bundled tests/realdata
+            %          folder and the affected points skip themselves.
+            pool = gracefoReading.internal.resolvePool("");
             if strlength(pool) == 0 || ~isfolder(pool)
                 pool = "";
             end
         end
 
-        function f = resolveFixture(name)
+        function [f, where] = resolveFixture(name)
             %RESOLVEFIXTURE  Full path of one pool fixture, or "".
             %
             % SINGLE POINT OF ACCESS for the fixture LAYOUT, as
-            % resolvePool is for the pool location. G-07 (issue #23):
-            % the pool variable names the DATAPOOL ROOT, and the day
-            % fixtures live below it in RawData\tests\realdata.
-            %
-            % Two candidates are tried, in this order:
-            %   1. <ROOT>\RawData\tests\realdata\<name>  - the
-            %      organisation value, the owner's real layout;
-            %   2. <ROOT>\<name>                            - the
-            %      repository-level value, which pointed straight at
-            %      the fixture folder.
+            % resolvePool is for the pool location. Candidates, in this
+            % order (docs/DATA_POOL.md sections 3 and 6):
+            %   1. <ROOT>/<folder>/<name> - the product folder that
+            %      tests/data/SOURCES.json gives the file (1.6.0);
+            %   2. <ROOT>/RawData/tests/realdata/<name> - the old shared
+            %      fixture folder, read for one release (1.6.0) only;
+            %   3. <ROOT>/<name> - the repository-level variable's old
+            %      meaning (G-07), also read for one release only.
             % In each, <name> is tried before <name>.gz: ITSG serves its
-            % products only gzip-compressed, the readers read .gz
-            % directly, and a fixture need not be expanded to count.
+            % products gzip-compressed, the pool keeps them so, and the
+            % readers read .gz directly.
             %
-            % The second is a DELIBERATE FALLBACK for exactly one
-            % release, so that deleting the repository-level variable
-            % and switching to the organisation one cannot turn a
-            % green run into a row of skipped acceptance points in the
-            % same step. It goes away with the next release; the CI
-            % step that lists the pool reports which of the two
-            % answered, so the switch is visible rather than inferred.
+            % Only files SOURCES.json lists have a product folder. A
+            % bundled fixture (MAS1B, THR1B, ACH1B, CLK1B, TIM1B) is NOT
+            % looked up in the Level-1B day folder: the full published
+            % day there would shadow the bundled excerpt, whose length
+            % testMAS1B and testTHR1B hard-code.
             %
             % INPUT
             %   name - string | char, 1x1. Bare file name of a fixture.
@@ -224,19 +211,40 @@ classdef testRealData < matlab.unittest.TestCase
             %       exists (possibly the .gz), or "" when the pool is
             %       unset or holds none of them. Callers then fall back
             %       to the bundled tests/realdata folder and skip as before.
+            %   where - string, 1x1. "product folder", "RawData legacy",
+            %       "root legacy" or "" - which candidate answered, for
+            %       the CI pool report (ci/reportPool.m).
             f = "";
+            where = "";
             pool = testRealData.resolvePool();
             if strlength(pool) == 0
                 return
             end
             name = string(name);
-            candidates = [fullfile(pool, 'RawData', 'tests', 'realdata', name)
+            here = fileparts(mfilename('fullpath'));
+            sources = gracefoReading.internal.readSources( ...
+                fullfile(here, 'data', 'SOURCES.json'));
+            candidates = strings(0, 1);
+            kinds = strings(0, 1);
+            for s = sources(:)'
+                if any(s.files == name | s.files == name + ".gz")
+                    candidates = [candidates
+                                  fullfile(pool, s.folder, name)
+                                  fullfile(pool, s.folder, name + ".gz")]; %#ok<AGROW>
+                    kinds = [kinds; "product folder"; "product folder"]; %#ok<AGROW>
+                end
+            end
+            candidates = [candidates
+                          fullfile(pool, 'RawData', 'tests', 'realdata', name)
                           fullfile(pool, 'RawData', 'tests', 'realdata', name + ".gz")
                           fullfile(pool, name)
                           fullfile(pool, name + ".gz")];
+            kinds = [kinds; "RawData legacy"; "RawData legacy"; ...
+                     "root legacy"; "root legacy"];
             for k = 1:numel(candidates)
                 if isfile(candidates(k))
                     f = candidates(k);
+                    where = kinds(k);
                     return
                 end
             end

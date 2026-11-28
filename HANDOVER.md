@@ -1,6 +1,6 @@
 # HANDOVER — gracefoReading
 
-**Revision 5.0 · 2026-11-28 · toolbox v1.4.0 → 1.5.0 in progress (`setupGraceFOReading(Save = tf)`: savepath after addpath, default true, a failing savepath warns `gracefoReading:setup:savepath`; the toolboxInstaller 3.1.0 tick box *Save path (savepath)*)**
+**Revision 6.0 · 2026-11-28 · toolbox v1.5.0 → 1.6.0 in progress (the data pool: `gracefoReading.dataPool`, `gracefoReading.fetchL1b`, the setup downloads test data and reference days; `docs/DATA_POOL.md`)**
 
 The single point of truth for this repository. Where this document and a
 general engineering habit disagree, this document is right. Read it
@@ -20,7 +20,8 @@ gains no preprocessing code from it. Facts live in one place, never in two.
 
 | | |
 |---|---|
-| Version | **1.5.0** on branch `claude/gracious-shannon-26b192` (tagged by the release workflow on merge), 1.4.0 on `main` (`gracefoReading.version()`; `Contents.m` and `docsrc/functionSpecs.json` must agree) |
+| Version | **1.6.0** on branch `claude/priceless-gould-be493f` (tagged by the release workflow on merge), 1.5.0 on `main` (`gracefoReading.version()`; `Contents.m` and `docsrc/functionSpecs.json` must agree) |
+| Tests (1.6.0, local tier) | **204 total, predicted before the run** (173 + 31: `testPoolResolver` 8, `testFetchL1b` 11, `testSetupData` 7, `testDataPoolConvention` 4, `testDataSources` +1; per class reconciled with `count_tests.py`, 204 declared). Prediction: `DATAPOOL=E:\DATAPOOL` **204 / 0 / 0**; neither variable and no `astrobayer/dataPool` preference **195 / 0 / 9**. **Measured** with `matlab -batch` `addpath('ci'); reportPool(); runCI()` on this worktree (version 1.6.0, the worktree first on the path), R2026a Update 4, 2026-11-28: `DATAPOOL=E:\DATAPOOL` **204 / 0 / 0** (245.0 s; the report: 11 of 11 found, 7 in product folders, 4 via the old layout); no pool **195 / 0 / 9** (72.1 s; the nine skips are the same nine as at 1.5.0). **The first no-pool run missed the prediction, 204 / 0 / 0, and the cause was the configuration:** the owner's `startup.m` runs `tbi.restore()`, which sets `DATAPOOL` inside MATLAB from the installer settings, so unsetting the shell variable did not unset the pool. The run that measured 195 / 0 / 9 cleared `DATAPOOL` and `READING_DATA_POOL` with `setenv` inside the batch command; the preference `astrobayer/dataPool` was absent (measured `ispref` = 0). `pathdef.m` last written 22:31:44 before all three runs and after them (and it holds no worktree path, so that write was not this suite's). No new warning identifier: every warning printed is one of the existing reader suites' synthetic fixtures. Fault-injected: see CHANGELOG 1.6.0. Static gates clean (sourceIntegrity 64 / 0, auditHelp 64 clean, html regenerated and idempotent). CI tier: not yet run at the time of writing |
 | Tests (1.5.0, local tier) | **173 total, as predicted** (167 + 6 in the new `testSetup`; per class as below, reconciled with `count_tests.py`). `matlab -batch` `addpath('ci'); runCI()` on the worktree `.claude/worktrees/gracious-shannon-26b192` (version 1.5.0, the worktree first on the path), R2026a Update 4, 2026-11-28, two environments: `DATAPOOL=E:\DATAPOOL` **173 / 0 / 0** (155.5 s); neither variable **164 / 0 / 9** (29.7 s). `pathdef.m` (`C:\Program Files\MATLAB\R2026a\toolbox\local`) last written 17:48:54 before both runs and after both: the suite never saved the path. `testSetup` fault-injected: "always save" failed exactly `testSaveFalseDoesNotSave`, "error instead of warn" exactly the two warning points. Static gates clean (sourceIntegrity 52 / 0, auditHelp 52 clean, html regenerated). CI tier: not yet run at the time of writing |
 | Tests (1.4.0, local tier) | **167 total, as predicted** (163 + 4 in the new `testDataSources`). `matlab -batch` `addpath('ci'); runCI()` on the worktree `_wt/gracefoReading-sources` (version 1.4.0, the worktree's reader first on the path), R2026a, matthiaspc, 2026-11-09, two environments: `DATAPOOL=E:\DATAPOOL` **167 / 0 / 0** (146.5 s); neither variable **158 / 0 / 9** (11.4 s). `testDataSources` fault-injected on copies of `tests/`: a dropped listed file, an added unread file, and a duplicate id with a missing `url` each failed exactly the matching point (1 of 4); the healthy copy 4 / 0 / 0. Static gates clean (sourceIntegrity 51 / 0, auditHelp 51 clean, html regenerated and idempotent). CI tier: not yet run at the time of writing |
 | Tests (1.3.3, local tier) | **163 total, as predicted 163 / 0 / 0** (no code changed, no test added or removed). `matlab -batch` `runCI()` on the worktree `_wt/gracefoReading-ignore-index` (version 1.3.3, the worktree's reader first on the path), `DATAPOOL=E:\DATAPOOL`, R2026a, matthiaspc, 2026-11-09, 134.5 s: **163 / 0 / 0**. Then `setupGraceFOReading` in the same worktree ("Successfully created search database.") and `git status --short` **empty**; `--ignored` lists only `artifacts/`, `html/custom_toolbox.json`, `html/helpsearch-v4_en/`. Static gates clean (sourceIntegrity 50 / 0, auditHelp 50 clean, html regenerated and idempotent). |
@@ -38,8 +39,10 @@ Per-class test counts, for the prediction a next session must make
 `testClassicProducts` **26** (12 at v1.1.0, +2 RL03, +2 MAG1B,
 +2 AHK1B, +4 classic ASCII, +4 units and meanings in 1.3.0), `testEventLists` **11** (new, G-05),
 `testDocConsistency` 7, `testSourceIntegrity` 5, `testDataSources` **4** (new, 1.4.0),
-`testSetup` **6** (new, 1.5.0; runs against a stub `savepath`). Sum **173**
-(167 at 1.4.0, 163 at 1.3.3), all of which pass with the pool; *historical note:* at 163,
+`testSetup` **6** (new, 1.5.0; runs against a stub `savepath`),
+`testDataSources` **5** (1.6.0, +1), `testPoolResolver` **8**, `testFetchL1b` **11**,
+`testSetupData` **7**, `testDataPoolConvention` **4** (all new, 1.6.0). Sum **204**
+(173 at 1.5.0, 167 at 1.4.0, 163 at 1.3.3), all of which pass with the pool; *historical note:* at 163,
 162 passed and **1** was the documented incomplete below — `testRealData/testACH1B` stopped
 being incomplete when its fixture was bundled, so the count of
 incompletes went down while the total went up. Predicting the total
@@ -620,6 +623,8 @@ outside this table claims to be one.
 | O-6 | **RL05+ header conventions are unknown.** If PO.DAAC changes them, extend `internal/parseHeaderVariables.m` and add the new files to `tests/realdata/` | owner | when RL05 appears |
 | O-15 | **CLOSED 2026-09-22.** Both halves. MAG1B was named from the GRACE Level-1B Data Product User Handbook v1.3 (JPL D-22027) section 6.8. AHK1B - the half this row was narrowed to, with the discharge condition "the GRACE Level-1 *Software* Handbook ... or a real GRACE-FO AHK1B header" - was closed by something better than either: the **JPL GRACE Level-1 read software** (`GraceReadSW_L1`, release 2010-03-31), the producer's own reference implementation. `GRACEiolib.h` types `AHK1X_t` as `ACC1A_t` and `ReadACC1AFRecord.c` walks the flag bit by bit, giving the two facts no single file could reveal: `prod_flag` is **four bytes** (29 conditional columns, not 8) and those columns carry **five different types** (7 double, 18 single, uint8, uint16, uint8, int32). Verified, not trusted: the walk consumed the data section **to the byte** on four files - JPL's 2003 RL00 samples for A and B and the RL02 files of 2008-01-01 for A and B - and the named supply rails come out at nominal (+15 V 14.91, -15 V -14.90, +5 V 5.05, +48 V 50.18, -48 V -50.39), which is the oracle, since one wrong width garbles everything after it. The same archive independently confirmed all seven other layouts struct by struct and corrected two integer types (see D). Nothing from it is vendored | - | - |
 | O-10 | **`neutralDensity` is not in the product table.** The ITSG server publishes it and the README gives two different column layouts for releases 1.0 and 1.5/2.0, but no real file was read, so no entry was written. It parses as a generic GROOPS file and warns `productNotRecognised`. Writing the entry from the README alone is the mistake O-1 records | owner | when a real neutralDensity file exists |
+| O-16 | **The AEI LRI1B v52 product has no fetch.** gracefoReading owns `GRACEFO/LRI1B/AEI_v52/<yyyy-mm>/` (docs/DATA_POOL.md section 3), but the data are served by data.uni-hannover.de as quarterly zip files (312 MB for 2020 Q1) under CKAN resource identifiers that are not derivable from a date. The files in the pool sit where timeSeriesPreparation's D-6 put them, `GRACEFO/L1B/AEI_v52/LRI1B/<yyyy-mm>/`, with a SHA-256 manifest naming those paths, so `MovePool` does not move them. The catalogue entry has `fetch = []`, and the setup prints that it skipped the product | owner | when the resource identifiers of the quarters wanted are known (or the CKAN API is to be read): add `fetchAeiLri1b` and its catalogue default |
+| O-17 | **gracefoReading keeps one download of a product it does not own.** The ITSG kinematic orbit of 2020-01-01 belongs to NonGravForces (`ITSG/operational/<sat>/<product>/<yyyy>/`), but NonGravForces offers no single-file fetch and gracefoReading does not depend on it, so the test-data step downloads that one file itself, into the owner's folder under the owner's naming (kept `.gz`). Section 4 of the convention says such a second download goes | owner | when NonGravForces exposes a fetch gracefoReading may call (or the owner's setup brings the file): drop that download and keep the lookup |
 | O-7 | **CLOSED 2026-09-22 — measured, then decided.** `readL1b` takes **7.801 s** on one real ACT1B day (86 400 records, 13.5 MB), of which `fileread` is 0.059 s: parsing is 99.2 % of the cost. A year extrapolates to **47.5 min**. No fixed-layout `textscan` fast path is built, and not for want of headroom — see section A for the two reasons (47.5 min/year is not a bottleneck and `'CacheDir'` pays it once; and it would be a second parsing path for one of the reader's three record grammars). `ci/benchmarkParse` and its CI step stay, so re-opening it costs one command | — | a campaign run of X-15 measuring parse time as its dominant cost |
 
 Closed: **O-14** (G-02 and G-05 blocked on unreachable bytes) — opened
@@ -704,6 +709,12 @@ The half of it that remains is O-2's writer side, not this.
 | 2026-09-22 | The `.github/` changes ride in this PR, in their own commit, instead of a separate PR | GUIDE section 1 asks for both "workflow changes stand alone" and "one open PR per repository", and G-07 and G-03 each need a CI step. The commit is isolated and named in the PR body for line-by-line reading, which is what the rule protects. Recorded rather than done quietly |
 | 2026-11-09 | The test-data list lives in this repository as `tests/data/SOURCES.json` (the registry's `tests.data.sources`, verbatim, under `schema` 1), and `testDataSources` derives the pool names from the tests and requires them to EQUAL the listed files | The owner's request: the installer reads the list from the repository. A list kept beside the tests but not compared with them is the second authority R1 forbids; equality in both directions catches a new pool fixture without an entry and an entry no test reads. Bundled `requireFile` names (MAS1B, THR1B, ACH1B) are excluded because the bundled file satisfies them; `resolveFixture` names are pool-only and always included |
 | 2026-11-28 | `setupGraceFOReading` takes `options.Save (1,1) logical = true` and calls `savepath` after `addpath`; a failing `savepath` (nonzero status or an error) WARNS `gracefoReading:setup:savepath`, it does not error | The owner's decision for toolboxInstaller 3.1.0's *Save path (savepath)* tick box, default on in all five repositories alike (the installer passes it by name). Warn, not error: the toolbox is on the path for this session whatever `savepath` did, so an error would report a failure of the part that worked (R4: say it, do not refuse). Tests run against a stub `savepath` behind a fatal `which` guard, and CI's benchmark passes `Save = false`, so neither ever writes a real `pathdef.m` |
+| 2026-11-28 | gracefoReading owns the Level-1 day folders of the pool and fetches them for every toolbox (`gracefoReading.fetchL1b`), and its setup does the whole installation (`DataPool`, `TestData = true`, `Fetch = "default"`, `MovePool = false`, `Downloader`) | The owner deprecated toolboxInstaller the same day ("another layer of a job that a git command is doing") and approved the data-pool convention, `docs/DATA_POOL.md`. Everything is on by default; the setup states the size first, skips what is there and warns (does not error) when no pool is set or an item fails, because the path and documentation steps worked and the user must see what did not |
+| 2026-11-28 | The pool ORDER lives in `internal/resolvePool`, read by `gracefoReading.dataPool` (which errors and warns) and by `testRealData.resolvePool` (which must not: an unset pool skips the real-data points) | R1: one order, two judgements of its answer. Only `READING_DATA_POOL` is read as a fallback: the hard-coded `E:\DATAPOOL` and the other toolboxes' preferences the convention lists were never read here, so reading them now would be new behaviour, not a fallback |
+| 2026-11-28 | One download path, `internal/fetchArchive`, for `fetchL1b` and the setup's test data; one composer of ISDC names and day folders, `internal/l1bArchive`, compared by `testDataSources` with the URLs SOURCES.json records | The convention's folder rules (unpack, drop the archive, keep upstream names, never overwrite) would otherwise exist twice. The ISDC MD5 list is kept as `checksum.<kind>.md5`, the name the pool's existing day folders already carry, so a day fetched by timeSeriesPreparation's scripts counts as present |
+| 2026-11-28 | The reference day of every owned series is 2020-01-01 for GRACE-FO (L1B all three archives, L1A both) and 2008-01-01 for GRACE (the bundled classic fixtures' day) | The convention asks for "the reference days the catalogue names" for an open-ended series. The test day is the day the pool's downstream comparisons already use; sizes were read from the ISDC server (Content-Length, 2026-11-28) and are what the setup prints |
+| 2026-11-28 | A bundled fixture name (MAS1B, THR1B, ACH1B, CLK1B, TIM1B) is never looked up in the Level-1B day folder; only SOURCES.json files are | The full published day sits in the day folder under the same name, and testMAS1B / testTHR1B hard-code the excerpts' lengths: the ACH1B finding of run 35707090459 again, prevented by construction rather than documented |
+| 2026-11-28 | Tests never download and never write `pathdef.m`: every fetch gets an injected downloader, every setup call in `testSetupData` passes `Save = false` and a temporary `DATAPOOL`. Two points record and restore the user's `astrobayer/dataPool` preference | The owner's standing rule. The preference cannot be injected without a test hook in library code, so the two points that need it absent or written restore it in a teardown registered before the change |
 | 2026-09-14 | The `'TimeFormat'` mapping moved to `internal/formatEpoch`, called by both readers | the datetime epoch formula was about to exist in two files. That is the 2026-09-06 failure mode exactly, and a divergence would shift every epoch of one reader with nothing visible to say so |
 
 ---
@@ -742,18 +753,18 @@ The half of it that remains is O-2's writer side, not this.
    `testRealData` needs `READING_DATA_POOL`; the full suite needs MATLAB.
    A session with neither can still run all three static gates, and
    should say so rather than reporting "green".
-8. **The pool root is `DATAPOOL`, then `READING_DATA_POOL` (1.3.2,
-   the owner's data pool rule of 2026-11-08, toolboxInstaller
-   `docs/DATA_POOL.md`).** A set `DATAPOOL` decides even when it holds no
-   fixture; CI still passes `READING_DATA_POOL`, so on a runner whose
-   MATLAB sets `DATAPOOL` (the installer's `startup.m`) that value wins,
-   while the workflow's report step still lists `READING_DATA_POOL`.
-   **`READING_DATA_POOL` is the DATAPOOL ROOT, and the fallback dies
-   next release.** Fixtures resolve below it in `RawData\tests\realdata`.
-   `<ROOT>\<name>` is still accepted, deliberately, for 1.1.0 only
-   (G-07, #23). Dropping it is a one-line change in
-   `testRealData.resolveFixture` plus the CI step's `cand` list, and
-   must not happen until a green run reports `0 via the legacy path`.
+8. **The pool root is resolved by `gracefoReading.dataPool` (1.6.0, `docs/DATA_POOL.md`):
+   `DataPool`, `DATAPOOL`, the preference `astrobayer/dataPool`, then `READING_DATA_POOL`
+   for 1.6.0 only.** Test fixtures resolve in the product folder SOURCES.json gives them
+   first; `RawData\tests\realdata` and the pool root are read for 1.6.0 only, and
+   `ci/reportPool` says which layout answered. Dropping both old layouts (and
+   `READING_DATA_POOL`) is the 1.7.0 change: the old candidates in
+   `testRealData.resolveFixture`, one branch in `internal/resolvePool`, after a green run
+   whose report shows every SOURCES file in a product folder. On the owner's pool at
+   1.6.0, 7 of 11 files answer from product folders; the 4 old-layout ones are the
+   bundled excerpts' full-day twins (MAS1B, THR1B, ACH1B), which are meant to come from
+   there, and the ITSG `.txt`, which the setup's first run replaces with the `.gz` in
+   its product folder.
 9. **All seven G-items are done.** G-02 and G-05 were blocked on
    bytes no session could reach (O-14) and were unblocked the same day
    by the owner supplying sixteen files directly. The lesson to carry
@@ -776,8 +787,13 @@ The half of it that remains is O-2's writer side, not this.
    `docs/GUIDE.md`). The concept's history before the move is in this
    repository's `main` history (merged with #15), ending at `4c08cb7`; the
    files are no longer in the tree.
-13. **`tests/data/SOURCES.json` is the test-data list, and the installer
-   reads it.** Adding a real-data point that reads a new pool file means
+13. **`tests/data/SOURCES.json` is the test-data list (schema 2, each source with its
+   product `folder`), and `setupGraceFOReading` downloads from it.** Adding a real-data point that reads a new pool file means
    adding its source there in the same change; `testDataSources` fails
    otherwise. It reads literal `resolveFixture('...')` / `requireFile('...')`
    arguments only - a computed file name would escape it.
+14. **`setupGraceFOReading` downloads by default (1.6.0).** Anything that calls it in CI or
+   in a test passes `TestData = false, Fetch = "none"` (and `Save = false`), or injects
+   `Downloader`. A new real-data source goes into SOURCES.json with its product folder;
+   a new owned product goes into `internal/poolCatalogue` and docs/DATA_POOL.md section 6
+   together (`testDataPoolConvention` compares them).

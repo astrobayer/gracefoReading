@@ -21,7 +21,8 @@ classdef testSetup < matlab.unittest.TestCase
 %
 %   COVERAGE
 %     - Save = false never calls savepath
-%     - the default (no argument) calls savepath exactly once
+%     - the default (no 'Save' given) calls savepath exactly once; the
+%       data steps are off in every point here (testSetupData)
 %     - a nonzero savepath status warns gracefoReading:setup:savepath,
 %       does not error, and leaves the toolbox on the path
 %     - a savepath that raises is reported by the same warning
@@ -41,7 +42,7 @@ classdef testSetup < matlab.unittest.TestCase
 %     results = runtests('testSetup');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v1.5.0
+%   Toolbox:  gracefoReading v1.6.0
 %   Created:  2026-11-28
 %   Updated:  2026-11-28
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -106,8 +107,12 @@ classdef testSetup < matlab.unittest.TestCase
             % Confirmation output is captured so the log stays readable.
             % The stub guard is re-checked: a point's own path changes
             % must not have un-shadowed it.
+            % The data steps are switched off here (testSetupData owns
+            % them): these points are about 'Save' alone and must never
+            % reach a download, whatever pool the machine has.
             testCase.fatalAssertEqual(string(which('savepath')), testCase.stubFile);
-            evalc('setupGraceFOReading(varargin{:})');
+            args = [varargin, {'TestData', false, 'Fetch', "none"}]; %#ok<NASGU>
+            evalc('setupGraceFOReading(args{:})');
         end
     end
 

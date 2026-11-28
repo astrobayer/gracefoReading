@@ -1,7 +1,8 @@
 # Continuous integration — setup guide
 
-Toolbox: gracefoReading v1.0.2
-Developed by Matthias Weigelt with the help of Anthropic Claude Opus 5, 2026-08-14.
+Toolbox: gracefoReading v1.6.0
+Developed by Matthias Weigelt with the help of Anthropic Claude Opus 5, 2026-08-14;
+the data-pool sections updated 2026-11-28 (Claude Opus 5.5).
 
 This document explains how to run the toolbox test suites automatically:
 locally, on GitHub-hosted runners, and on a self-hosted runner at the
@@ -17,16 +18,29 @@ the command is identical in all three places.
 | `matlab-tests` | `runCI('Exit', true)` → all suites in `tests/`, JUnit + Cobertura reports in `artifacts/` | self-hosted Windows runner |
 | `documentation` | `docsrc/sourceIntegrity.py`, `docsrc/auditHelp.py` (help-text standard) and regeneration of `html/` with a `git diff --exit-code` check | `ubuntu-latest`, Python 3.11 |
 
-Two further steps run inside `matlab-tests`, both only when the
-repository or organisation variable `READING_DATA_POOL` is set (the
-workflow passes it under that name; the suite reads `DATAPOOL` first and
-`READING_DATA_POOL` when `DATAPOOL` is unset, so on a runner that sets
-neither globally the CI value is what decides):
+Before the suite, in the same MATLAB session, the job runs
+`ci/reportPool.m`, and the weekly or manual `benchmark` job measures the
+parse time:
 
 | Step | What it does | Can it fail the run? |
 |---|---|---|
-| Report which real-data files the pool provides | names every expected fixture as FOUND or ABSENT, and for a found one which of the two lookup paths answered — `RawData\tests\realdata` under the pool root, or the legacy root path | yes: it asserts the pool folder exists |
-| Measure `readL1b` parse time on one real day (G-03) | `benchmarkParse` on one real ACT1B day, printing the per-day and per-year figures that O-7 is decided from | no: `continue-on-error`, and the script asserts nothing |
+| `reportPool()` (before `runCI`) | names every real-data file the suite looks for as FOUND or ABSENT, and for a found one which layout answered: the **product folder** of `docs/DATA_POOL.md` (1.6.0), or one of the old layouts read for 1.6.0 only (`RawData\tests\realdata`, the pool root). It uses `testRealData.resolveFixture`, the suite's own lookup | yes: it refuses (`gracefoReading:ci:dataPoolMissing`) a pool that is set but names no folder |
+| `benchmarkParse` (benchmark job) | `readL1b` on one real ACT1B day, printing the per-day and per-year figures that O-7 is decided from | no: it asserts nothing |
+
+**The pool on the runner.** The suite resolves the pool as every
+astrobayer toolbox does (`gracefoReading.dataPool`, `docs/DATA_POOL.md`
+section 1): `DATAPOOL`, then the MATLAB preference `astrobayer/dataPool`
+of the runner's user, then — for 1.6.0 only — `READING_DATA_POOL`, the
+variable the workflow used to pass. Set `DATAPOOL` as a system variable
+for the runner service (`setx /M DATAPOOL E:\DATAPOOL`, then restart the
+service); a runner with no pool still runs every suite, and the
+real-data points skip (9 of them at 1.6.0). The pool on the runner is
+filled by `setupGraceFOReading` run once by hand as the runner user, or
+copied; **CI itself never downloads**: the suite job does not call the
+setup (`runCI` adds the root and restores the path), and the benchmark
+job calls `setupGraceFOReading('Save', false, 'TestData', false,
+'Fetch', "none")`. Every test that exercises a download injects its
+downloader (`testFetchL1b`, `testSetupData`).
 
 *Correction, 2026-09-22:* the job table above said Linux + Windows with
 an extra R2020b run. That has not been true since the suites moved to
@@ -218,6 +232,8 @@ the exit status and attach `artifacts/testresults.xml`.
 | Symptom | Cause and fix |
 |---|---|
 | Job green although tests failed | `'Exit'` not passed to `runCI`; MATLAB `-batch` always exits 0 otherwise. |
+| Real-data points skip on the runner | No pool resolved: `reportPool` says `no data pool is set`. Set `DATAPOOL` for the runner service (section 1) and restart it; `READING_DATA_POOL` still works for 1.6.0 and warns. |
+| `gracefoReading:ci:dataPoolMissing` | `DATAPOOL` (or the preference) names a folder that does not exist on the runner; fix the variable, do not unset it. |
 | `License checkout failed` | `MLM_LICENSE_FILE` not visible to the runner service; set it in `.env` (Linux) or as a system variable (Windows) and restart the service. |
 | `Undefined function 'runCI'` | `addpath('ci')` missing, or the job did not start in the repository root. |
 | Coverage step warns and is skipped | Release older than R2017b, or the package folder was moved; tests still run. |

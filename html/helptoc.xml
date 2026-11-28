@@ -16,5 +16,7 @@
         <tocitem target="gracefoReading.verifyDataPool.html">gracefoReading.verifyDataPool</tocitem>
         <tocitem target="gracefoReading.readEventList.html">gracefoReading.readEventList</tocitem>
         <tocitem target="gracefoReading.readGroopsInstrument.html">gracefoReading.readGroopsInstrument</tocitem>
+        <tocitem target="gracefoReading.dataPool.html">gracefoReading.dataPool</tocitem>
+        <tocitem target="gracefoReading.fetchL1b.html">gracefoReading.fetchL1b</tocitem>
     </tocitem>
 </toc>

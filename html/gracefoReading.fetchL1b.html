@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>gracefoReading.fetchL1b</title>
+<style>
+body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 0 2em 3em 2em;
+       color: #212121; max-width: 62em; }
+h1 { font-size: 1.6em; font-weight: normal; color: #b33; border-bottom: 1px solid #ccc;
+     padding-bottom: 0.2em; margin-top: 1em; }
+h2 { font-size: 1.2em; color: #333; margin-top: 1.6em; border-bottom: 1px solid #eee; }
+p.purpose { font-size: 1.05em; color: #444; }
+pre.syntax, pre.example { background: #f5f5f5; border: 1px solid #e0e0e0;
+     padding: 0.7em 1em; border-radius: 4px; overflow-x: auto;
+     font-family: Consolas, Monaco, monospace; font-size: 0.92em; }
+p.excap { margin-bottom: 0.2em; font-weight: bold; font-size: 0.92em; color: #444; }
+table.args { border-collapse: collapse; width: 100%; margin: 0.6em 0; }
+table.args th { background: #f0f0f0; text-align: left; padding: 0.4em 0.6em;
+     border: 1px solid #ddd; font-size: 0.88em; }
+table.args td { padding: 0.4em 0.6em; border: 1px solid #ddd; font-size: 0.88em;
+     vertical-align: top; }
+td.mono, code { font-family: Consolas, Monaco, monospace; }
+ul.fields { margin: 0.3em 0 0 0; padding-left: 1.1em; font-size: 0.95em; }
+ul.limits li { margin-bottom: 0.35em; }
+div.footer { margin-top: 3em; padding-top: 0.6em; border-top: 1px solid #ccc;
+     color: #888; font-size: 0.8em; }
+a { color: #06c; text-decoration: none; }
+a:hover { text-decoration: underline; }
+</style></head><body>
+<h1>gracefoReading.fetchL1b</h1>
+<p class="purpose">Download GRACE-FO or GRACE Level-1 day archives into the data pool.</p>
+<h2>Syntax</h2>
+<pre class="syntax">report = gracefoReading.fetchL1b(days)
+report = gracefoReading.fetchL1b(days, Name, Value)</pre>
+<h2>Description</h2>
+<p>gracefoReading owns the Level-1 day folders of the data pool (docs/DATA_POOL.md sections 3 and 6), and this is their fetch function: every toolbox that needs a Level-1B or Level-1A day calls it instead of downloading the day itself.</p>
+<p>For each day and each archive kind it downloads the day archive from GFZ&#x27;s ISDC mirror, verifies it, unpacks it into the day folder and discards the archive:</p>
+<p>GRACE-FO L1B  &lt;pool&gt;/GRACEFO/L1B/RL04/&lt;yyyy&gt;/&lt;yyyy-mm-dd&gt;/ archives noLRI (147 MB on 2020-01-01), LRI (28 MB), ACX (17 MB) GRACE-FO L1A  &lt;pool&gt;/GRACEFO/L1A/RL04/&lt;yyyy&gt;/&lt;yyyy-mm-dd&gt;/ archives noLRI (423 MB), LRI (106 MB) GRACE L1B     &lt;pool&gt;/GRACE/L1B/JPL/RL02/&lt;yyyy&gt;/&lt;yyyy-mm-dd&gt;/ one archive per day (30 MB on 2008-01-01)</p>
+<p>Upstream file names are kept. A digest is checked wherever one is recorded: the MD5 list ISDC ships inside each GRACE-FO archive (kept as checksum.&lt;kind&gt;.md5 in the day folder) and the SHA-256 of an archive given in &#x27;Digests&#x27;. An archive without a list gets a SHA256SUMS_&lt;archive&gt;.txt written beside its files. An archive whose files are already in the day folder is not downloaded again, and no existing file is ever overwritten.</p>
+<h2>Input Arguments</h2>
+<table class="args"><tr><th>Name</th><th>Type</th><th>Size</th><th>Description</th><th>Options</th><th>Default</th></tr><tr><td class="mono">days</td><td>datetime | string | char</td><td>[N x 1] or [1 x N]</td><td>Calendar days; text as &quot;yyyy-MM-dd&quot;. The time of day is ignored and repeated days are fetched once.</td><td></td><td class="mono"></td></tr><tr><td class="mono">&#x27;Mission&#x27;</td><td>string</td><td>1x1</td><td></td><td>&quot;GRACE-FO&quot; | &quot;GRACE&quot;</td><td class="mono">&quot;GRACE-FO&quot;</td></tr><tr><td class="mono">&#x27;Level&#x27;</td><td>string</td><td>1x1</td><td></td><td>&quot;L1B&quot; | &quot;L1A&quot; (GRACE: &quot;L1B&quot; only)</td><td class="mono">&quot;L1B&quot;</td></tr><tr><td class="mono">&#x27;Release&#x27;</td><td>string</td><td>1x1</td><td>Release folder and archive tag, &quot;RLnn&quot;.</td><td>&quot;RL04&quot; for GRACE-FO; &quot;RL02&quot; for GRACE (RL03 is served as monthly archives, not as days)</td><td class="mono">&quot;&quot; (RL04 for GRACE-FO, RL02 for GRACE)</td></tr><tr><td class="mono">&#x27;Archives&#x27;</td><td>string</td><td>[1 x K]</td><td>Archive kinds to fetch per day.</td><td>&quot;noLRI&quot;, &quot;LRI&quot;, &quot;ACX&quot; (GRACE-FO L1B); &quot;noLRI&quot;, &quot;LRI&quot; (GRACE-FO L1A); GRACE has a single archive per day and takes no kind</td><td class="mono">[] (every kind of the level)</td></tr><tr><td class="mono">&#x27;Digests&#x27;</td><td>string</td><td>[D x 2]</td><td>Pairs [archive file name, lowercase hex SHA-256] for archives whose download digest is recorded, as tests/data/SOURCES.json records them.</td><td></td><td class="mono">strings(0,2) (only the archives&#x27; own MD5 lists)</td></tr><tr><td class="mono">&#x27;DataPool&#x27;</td><td>string | char</td><td>1x1</td><td>Pool root; resolved as gracefoReading.dataPool does.</td><td></td><td class="mono">&quot;&quot; (DATAPOOL, then the astrobayer/dataPool preference, then READING_DATA_POOL)</td></tr><tr><td class="mono">&#x27;Downloader&#x27;</td><td>function_handle | []</td><td>1x1</td><td>Called as downloader(url, file); must leave the served bytes in file. For a proxy, a mirror or a test.</td><td></td><td class="mono">[] (websave with a 300 s timeout)</td></tr></table>
+<h2>Output Arguments</h2>
+<table class="args"><tr><th>Name</th><th>Type</th><th>Size</th><th>Description</th><th>Options</th><th>Default</th></tr><tr><td class="mono">report</td><td>table</td><td>[N*K x 7]</td><td>One row per day and archive, in request order:<ul class="fields"><li><code>day</code> &ndash; datetime: </li><li><code>archive</code> &ndash; string: the archive file name</li><li><code>url</code> &ndash; string: </li><li><code>folder</code> &ndash; string: the absolute day folder</li><li><code>status</code> &ndash; string: &quot;downloaded&quot; | &quot;present&quot;</li><li><code>files</code> &ndash; cell: of string [F x 1], the day files the archive yielded</li><li><code>verified</code> &ndash; string: which digests were checked</li></ul></td><td></td><td class="mono"></td></tr></table>
+<h2>Accuracy and Limitations</h2><ul class="limits">
+<li>The function prints nothing; setupGraceFOReading states sizes before it calls it. Sizes above were measured from the ISDC server on 2026-11-28 for the days named and vary by day.</li>
+<li>&quot;present&quot; means every file the day folder&#x27;s kept checksum list (or written manifest) names is there; the files are not re-hashed. gracefoReading.verifyDataPool re-checks them.</li>
+<li>Archives are fetched one after another; a failure stops the call with an error, and the archives fetched before it stay in the pool (each is complete and verified).</li>
+<li>The AEI LRI1B v52 product (GRACEFO/LRI1B/AEI_v52/&lt;yyyy-mm&gt;/), which this toolbox also owns, is served as quarterly zip files by another host and is not fetched here (HANDOVER O-16).</li>
+<li>Needs the JVM (digests) and network access to isdc-data.gfz.de.</li>
+</ul>
+<h2>Errors</h2><table class="args"><tr><th>Error identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:fetchL1b:unsupportedLevel</td><td>GRACE with &#x27;Level&#x27; &quot;L1A&quot;</td></tr><tr><td class="mono">gracefoReading:fetchL1b:unsupportedRelease</td><td>&#x27;Release&#x27; not &quot;RLnn&quot;, or a GRACE release other than RL02</td></tr><tr><td class="mono">gracefoReading:fetchL1b:unknownArchive</td><td>an &#x27;Archives&#x27; kind the level does not serve</td></tr><tr><td class="mono">gracefoReading:fetchL1b:badDay</td><td>a text day that is not yyyy-MM-dd</td></tr><tr><td class="mono">gracefoReading:dataPool:notSet</td><td>no pool is set</td></tr><tr><td class="mono">gracefoReading:dataPool:notFolder</td><td>the pool is no folder</td></tr><tr><td class="mono">gracefoReading:fetchArchive:downloadFailed</td><td>the download failed</td></tr><tr><td class="mono">gracefoReading:fetchArchive:digestMismatch</td><td>the archive differs from its &#x27;Digests&#x27; entry</td></tr><tr><td class="mono">gracefoReading:fetchArchive:memberDigestMismatch</td><td>an unpacked file differs from the archive&#x27;s MD5 list</td></tr><tr><td class="mono">gracefoReading:fetchArchive:checksumUnreadable</td><td>the archive&#x27;s MD5 list cannot be parsed</td></tr><tr><td class="mono">gracefoReading:fetchArchive:unsafeMember</td><td>an archive member would land outside the day folder</td></tr></table>
+<h2>Warnings</h2><table class="args"><tr><th>Warning identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:fetchArchive:conflict</td><td>the day folder held a file of the same name with different bytes; the existing file is kept</td></tr><tr><td class="mono">gracefoReading:dataPool:legacyVariable</td><td>the pool came from READING_DATA_POOL</td></tr></table>
+<h2>Examples</h2>
+<p class="excap">the reference day of the test data, all three L1B archives</p>
+<pre class="example">r = gracefoReading.fetchL1b(datetime(2020,1,1));
+disp(r(:, [&quot;archive&quot;, &quot;status&quot;, &quot;verified&quot;]))</pre>
+<p class="excap">one week of the main archive only, then read ACT1B</p>
+<pre class="example">days = datetime(2020,1,1) + caldays(0:6);
+gracefoReading.fetchL1b(days, &#x27;Archives&#x27;, &quot;noLRI&quot;);
+files = gracefoReading.findL1bFiles(fullfile(gracefoReading.dataPool(), ...
+   &quot;GRACEFO&quot;, &quot;L1B&quot;, &quot;RL04&quot;), &quot;ACT1B&quot;, &#x27;Satellite&#x27;, &quot;C&quot;);</pre>
+<p class="excap">a classic GRACE day</p>
+<pre class="example">gracefoReading.fetchL1b(&quot;2008-01-01&quot;, &#x27;Mission&#x27;, &quot;GRACE&quot;);</pre>
+<h2>See Also</h2><p><a href="gracefoReading.dataPool.html"><code>gracefoReading.dataPool</code></a>, <a href="gracefoReading.findL1bFiles.html"><code>gracefoReading.findL1bFiles</code></a>, <a href="gracefoReading.verifyDataPool.html"><code>gracefoReading.verifyDataPool</code></a>, <code>setupGraceFOReading</code></p>
+<div class="footer">gracefoReading v1.6.0 &middot; 2026-11-28 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+</body></html>

@@ -64,58 +64,19 @@ jobs:
   # The suite with the data pool. The pool report runs first, in the same
   # MATLAB session: a missing pool and a pool with the wrong layout produce the
   # same filtered points in the suite and are otherwise indistinguishable
-  # (G-07). The pool path reaches MATLAB through READING_DATA_POOL, never
-  # through the command text.
+  # (G-07). The pool path reaches MATLAB through the runner's DATAPOOL (or,
+  # for 1.6.0 only, READING_DATA_POOL), never through the command text.
   local:
     needs: [documentation]
     uses: astrobayer/ci-actions/.github/workflows/matlab-local.yml@v1.5.0
     with:
       artifact-name: testresults-local
       artifacts: artifacts/
+      # ci/reportPool uses the suite's own lookup (testRealData.resolveFixture),
+      # so the report and the suite cannot look in different places; it names
+      # which layout answered (product folder, or an old one read for 1.6.0).
       command: |
-        if strlength(string(getenv("READING_DATA_POOL"))) > 0
-          pool = string(getenv("READING_DATA_POOL"));
-          assert(isfolder(pool), 'gracefoReading:ci:dataPoolMissing', ...
-              'READING_DATA_POOL points at %s, which is not a folder.', pool);
-          fixtures = fullfile(pool, "RawData", "tests", "realdata");
-          fprintf('pool root : %s\n', pool);
-          fprintf('fixtures  : %s\n', fixtures);
-          want = ["ACT1B_2020-01-01_C_04.txt"
-                  "GNV1B_2020-01-01_C_04.txt"
-                  "SCA1B_2020-01-01_C_04.txt"
-                  "KBR1B_2020-01-01_Y_04.txt"
-                  "LRI1B_2020-01-01_Y_04.txt"
-                  "MAS1B_2020-01-01_C_04.txt"
-                  "THR1B_2020-01-01_C_04.txt"
-                  "ACH1B_2020-01-01_D_04.txt"
-                  "AHK1B_2020-01-01_C_04.txt"
-                  "LHK1B_2020-01-01_C_04.txt"
-                  "GRACEFO-1_kinematicOrbit_2020-01-01.txt"];
-          nFound = 0; nLegacy = 0;
-          for k = 1:numel(want)
-              cand = [fullfile(fixtures, want(k)), fullfile(pool, want(k))];
-              hit = 0;
-              for c = 1:numel(cand)
-                  if isfile(cand(c)), hit = c; break; end
-              end
-              if hit == 0
-                  fprintf('  ABSENT  %s\n', want(k));
-                  continue
-              end
-              nFound = nFound + 1;
-              if hit == 1
-                  where = 'RawData\tests\realdata';
-              else
-                  where = 'pool root (legacy path, goes away next release)';
-                  nLegacy = nLegacy + 1;
-              end
-              d = dir(cand(hit));
-              fprintf('  FOUND   %-42s %9d B  [%s]\n', want(k), d.bytes, where);
-          end
-          fprintf('%d of %d found; %d via the legacy path\n', ...
-              nFound, numel(want), nLegacy);
-        end
-        addpath('ci'); runCI('Exit', true);
+        addpath('ci'); reportPool(); runCI('Exit', true);
 
   # G-03 / O-7: the parse-time benchmark, never on pull requests (owner,
   # 2026-11-14): the weekly schedule and a manual run with 'extended'. On A8
@@ -128,4 +89,5 @@ jobs:
       labels: '["speed"]'
       artifact-name: benchmark
       # Save = false: the runner's pathdef.m is never rewritten by CI.
-      command: setupGraceFOReading('Save', false); addpath('ci'); benchmarkParse;
+      # TestData = false, Fetch = "none": CI never downloads (1.6.0 defaults on).
+      command: setupGraceFOReading('Save', false, 'TestData', false, 'Fetch', "none"); addpath('ci'); benchmarkParse;

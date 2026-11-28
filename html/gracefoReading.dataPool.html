@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>gracefoReading.dataPool</title>
+<style>
+body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 0 2em 3em 2em;
+       color: #212121; max-width: 62em; }
+h1 { font-size: 1.6em; font-weight: normal; color: #b33; border-bottom: 1px solid #ccc;
+     padding-bottom: 0.2em; margin-top: 1em; }
+h2 { font-size: 1.2em; color: #333; margin-top: 1.6em; border-bottom: 1px solid #eee; }
+p.purpose { font-size: 1.05em; color: #444; }
+pre.syntax, pre.example { background: #f5f5f5; border: 1px solid #e0e0e0;
+     padding: 0.7em 1em; border-radius: 4px; overflow-x: auto;
+     font-family: Consolas, Monaco, monospace; font-size: 0.92em; }
+p.excap { margin-bottom: 0.2em; font-weight: bold; font-size: 0.92em; color: #444; }
+table.args { border-collapse: collapse; width: 100%; margin: 0.6em 0; }
+table.args th { background: #f0f0f0; text-align: left; padding: 0.4em 0.6em;
+     border: 1px solid #ddd; font-size: 0.88em; }
+table.args td { padding: 0.4em 0.6em; border: 1px solid #ddd; font-size: 0.88em;
+     vertical-align: top; }
+td.mono, code { font-family: Consolas, Monaco, monospace; }
+ul.fields { margin: 0.3em 0 0 0; padding-left: 1.1em; font-size: 0.95em; }
+ul.limits li { margin-bottom: 0.35em; }
+div.footer { margin-top: 3em; padding-top: 0.6em; border-top: 1px solid #ccc;
+     color: #888; font-size: 0.8em; }
+a { color: #06c; text-decoration: none; }
+a:hover { text-decoration: underline; }
+</style></head><body>
+<h1>gracefoReading.dataPool</h1>
+<p class="purpose">Root folder of the astrobayer data pool.</p>
+<h2>Syntax</h2>
+<pre class="syntax">pool = gracefoReading.dataPool()
+pool = gracefoReading.dataPool(&#x27;DataPool&#x27;, folder)
+[pool, source] = gracefoReading.dataPool(...)</pre>
+<h2>Description</h2>
+<p>All data of all astrobayer toolboxes live below one folder, the pool (docs/DATA_POOL.md). Every toolbox finds it the same way, and this function is gracefoReading&#x27;s implementation of that rule. The first of these that is set decides:</p>
+<p>1. the &#x27;DataPool&#x27; argument; 2. the environment variable DATAPOOL; 3. the MATLAB preference astrobayer/dataPool, which setupGraceFOReading (and every other astrobayer setup) writes when it is given &#x27;DataPool&#x27;; 4. READING_DATA_POOL, the name this toolbox used until 1.5.0, read for this release only and with a warning naming the replacement.</p>
+<p>When none is set the function refuses with an error that says how to set one, rather than guessing a folder: a pool chosen by guess would scatter downloads of several hundred megabytes over the disk. A candidate that is set but names no folder is refused too, and is not passed over for a later one.</p>
+<h2>Input Arguments</h2>
+<table class="args"><tr><th>Name</th><th>Type</th><th>Size</th><th>Description</th><th>Options</th><th>Default</th></tr><tr><td class="mono">&#x27;DataPool&#x27;</td><td>string | char</td><td>1x1</td><td>Pool root to use for this call; it is checked, not stored (setupGraceFOReading stores it).</td><td></td><td class="mono">&quot;&quot; (look up DATAPOOL, the preference, then READING_DATA_POOL)</td></tr></table>
+<h2>Output Arguments</h2>
+<table class="args"><tr><th>Name</th><th>Type</th><th>Size</th><th>Description</th><th>Options</th><th>Default</th></tr><tr><td class="mono">pool</td><td>string</td><td>1x1</td><td>Absolute path of the pool root, an existing folder.</td><td></td><td class="mono"></td></tr><tr><td class="mono">source</td><td>string</td><td>1x1</td><td>Where it came from: &quot;argument&quot;, &quot;DATAPOOL&quot;, &quot;preference&quot; or &quot;READING_DATA_POOL&quot;.</td><td></td><td class="mono"></td></tr></table>
+<h2>Accuracy and Limitations</h2><ul class="limits">
+<li>The folder must exist; this function never creates it (setupGraceFOReading does, when it is given &#x27;DataPool&#x27;).</li>
+<li>Only this toolbox&#x27;s old variable is read as a fallback. The other old names docs/DATA_POOL.md lists (E:\DATAPOOL hard-coded, ORBITINTEGRATION_DATAPOOL, the per-toolbox preferences) were never read by gracefoReading and are not read now.</li>
+<li>The environment is read when the function runs: a variable set with setx after MATLAB started is not seen until MATLAB is restarted.</li>
+</ul>
+<h2>Errors</h2><table class="args"><tr><th>Error identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:dataPool:notSet</td><td>no argument, no DATAPOOL, no preference and no READING_DATA_POOL</td></tr><tr><td class="mono">gracefoReading:dataPool:notFolder</td><td>the candidate that decided names no existing folder</td></tr></table>
+<h2>Warnings</h2><table class="args"><tr><th>Warning identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:dataPool:legacyVariable</td><td>the pool came from READING_DATA_POOL; set DATAPOOL instead (read for 1.6.0 only)</td></tr></table>
+<h2>Examples</h2>
+<p class="excap">where downloads and real-data tests look</p>
+<pre class="example">pool = gracefoReading.dataPool()</pre>
+<p class="excap">check a folder before passing it on</p>
+<pre class="example">[pool, src] = gracefoReading.dataPool(&#x27;DataPool&#x27;, &quot;E:\DATAPOOL&quot;);</pre>
+<h2>See Also</h2><p><a href="gracefoReading.fetchL1b.html"><code>gracefoReading.fetchL1b</code></a>, <code>setupGraceFOReading</code>, <a href="gracefoReading.verifyDataPool.html"><code>gracefoReading.verifyDataPool</code></a></p>
+<div class="footer">gracefoReading v1.6.0 &middot; 2026-11-28 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+</body></html>

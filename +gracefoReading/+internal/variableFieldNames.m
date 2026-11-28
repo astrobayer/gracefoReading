@@ -78,7 +78,7 @@ function [fieldNames, adjusted] = variableFieldNames(varNames)
 %            gracefoReading.internal.parseHeaderVariables,
 %            gracefoReading.internal.parseDataSection
 %
-%   Toolbox:  gracefoReading v1.5.0
+%   Toolbox:  gracefoReading v1.6.0
 %   Created:  2026-09-22
 %   Updated:  2026-09-22
 %   Author:   Matthias Weigelt with support of Anthropic Claude

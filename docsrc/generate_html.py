@@ -165,7 +165,7 @@ def product_page(tb, docs):
 <p>See the <a href="{tb['name']}_getting_started.html">getting started page</a>
 for installation, a first read and the batch workflow, and the PDF guide
 <code>doc/gracefoReading_Guide.pdf</code> for the complete manual.</p>
-<pre class="example">setupGraceFOReading              % add toolbox to the path, savepath
+<pre class="example">setupGraceFOReading              % path, savepath, docs, test data, reference days
 [t, obs, aux] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');
 addpath('ci'); results = runCI();        % verify the installation</pre>
 {footer(tb)}
@@ -180,11 +180,17 @@ def getting_started(tb, docs):
 <p class="purpose">Installation, first read, and the batch workflow.</p>
 
 <h2>1. Installation</h2>
-<p>Unpack the toolbox anywhere and add it to the MATLAB path. Nothing is
-copied elsewhere, so deleting the folder removes the toolbox.</p>
+<p>Unpack the toolbox anywhere and run its setup. It adds the toolbox to the
+path and saves it, registers the documentation, and downloads the test data
+and the reference day of every product the toolbox owns into the data pool
+(docs/DATA_POOL.md), stating the size first. Nothing is copied elsewhere, so
+deleting the folder (and the pool files) removes the toolbox.</p>
 <pre class="example">cd &lt;toolboxRoot&gt;
-setupGraceFOReading            % path + savepath + doc registration
-setupGraceFOReading('Save', false)   % this session only (pathdef.m untouched)</pre>
+setupGraceFOReading                          % everything, into the pool already set
+setupGraceFOReading('DataPool', "E:\\DATAPOOL")   % first time: name the pool once
+setupGraceFOReading('Save', false, 'TestData', false, 'Fetch', "none")   % session only, no downloads</pre>
+<p>Further Level-1 days come from the same fetch:</p>
+<pre class="example">gracefoReading.fetchL1b(datetime(2020,1,1) + caldays(0:6));</pre>
 <p>Requires MATLAB {esc(tb['matlabRelease'])} or later
 (<code>arguments</code> blocks). Verify with:</p>
 <pre class="example">addpath('ci'); results = runCI();   % all suites, reports in artifacts/

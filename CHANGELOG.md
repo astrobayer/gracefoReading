@@ -1,5 +1,79 @@
 # Changelog — gracefoReading
 
+## 1.6.0 — 2026-11-28
+
+### Added — the data pool: gracefoReading owns the Level-1 day folders
+
+The owner deprecated toolboxInstaller on 2026-11-28: each toolbox's own setup
+does the whole installation, and all data follow one convention,
+`docs/DATA_POOL.md` (sections 1-5 verbatim from the approved
+`toolboxInstaller/DATA_POOL_CONVENTION.md`, section 6 this toolbox's own).
+gracefoReading owns `GRACEFO/L1B/RL04/<yyyy>/<yyyy-mm-dd>/`,
+`GRACEFO/L1A/RL04/<yyyy>/<yyyy-mm-dd>/`, `GRACEFO/LRI1B/AEI_v52/<yyyy-mm>/` and
+`GRACE/L1B/JPL/RL02/<yyyy>/<yyyy-mm-dd>/`.
+
+- `gracefoReading.dataPool` resolves the pool root: the `DataPool` argument,
+  then `DATAPOOL`, then the preference `astrobayer/dataPool`, then
+  `READING_DATA_POOL` for 1.6.0 only (warning
+  `gracefoReading:dataPool:legacyVariable`); otherwise
+  `gracefoReading:dataPool:notSet`. A candidate that is set but names no
+  folder is refused (`notFolder`), not passed over.
+- `gracefoReading.fetchL1b(days, Mission=, Level=, Release=, Archives=,
+  Digests=, DataPool=, Downloader=)` downloads the ISDC day archives
+  (GRACE-FO L1B noLRI/LRI/ACX, L1A noLRI/LRI, GRACE RL02) into the day folder,
+  unpacks them and discards the archive, checks the archive's own MD5 list
+  (kept as `checksum.<kind>.md5`) and the SHA-256 of the download where one is
+  recorded, writes `SHA256SUMS_<archive>.txt` for an archive without a list,
+  skips a day already there and never overwrites a file
+  (`gracefoReading:fetchArchive:conflict`). The downloader is injectable.
+- `setupGraceFOReading` gains `DataPool`, `TestData = true`,
+  `Fetch = "default" | "none"`, `MovePool = false` and `Downloader`. By
+  default it downloads the test data (175 MB) and the reference day of every
+  owned product (2020-01-01 for GRACE-FO L1B and L1A, 2008-01-01 for GRACE;
+  752 MB on an empty pool, the test data included), states the size first,
+  skips what is there, and warns `setup:noPool` (downloading nothing) when no
+  pool is set. A failed item warns `setup:fetchFailed` and the others go on.
+  `DataPool` is created when absent and stored in `astrobayer/dataPool`.
+  `MovePool = true` moves this toolbox's test files out of
+  `RawData/tests/realdata` into their product folders, never over a file.
+- The AEI LRI1B v52 product is owned but has no fetch yet (HANDOVER O-16).
+
+### Changed — test data in product folders
+
+- `tests/data/SOURCES.json` is schema 2: each source names its product
+  `folder` and, for the ISDC archives, `keepChecksumAs`. The two Level-1B
+  archives go to `GRACEFO/L1B/RL04/2020/2020-01-01`; the ITSG kinematic orbit
+  is kept as served, `.txt.gz`, in `ITSG/operational/GRACEFO-1/kinematicOrbit/2020`
+  (NonGravForces' folder and naming; NonGravForces offers no single-file
+  fetch, so gracefoReading keeps its own download of that file, into the
+  owner's folder).
+- `testRealData.resolveFixture` looks in the product folder first, then, for
+  1.6.0 only, in `RawData/tests/realdata` and at the pool root; bundled
+  excerpts (MAS1B, THR1B, ACH1B, CLK1B, TIM1B) get no product-folder
+  candidate. `testRealData.resolvePool` reads the order from
+  `internal.resolvePool`.
+- CI: the pool report is `ci/reportPool.m` (the suite's own lookup; it still
+  refuses a pool that is set but no folder); the benchmark job passes
+  `TestData = false, Fetch = "none"` so CI never downloads.
+
+### Tests
+
+- New: `testPoolResolver` 8, `testFetchL1b` 11, `testSetupData` 7,
+  `testDataPoolConvention` 4; `testDataSources` 4 -> 5
+  (`testLevel1bEntriesAreTheComposedArchives`). `testSetup`'s points switch
+  the data steps off. Nothing downloads: every fetch runs against an injected
+  downloader serving archives the test builds with MATLAB's `tar`/`gzip`, or
+  refusing; the setup points use `Save = false` and a temporary `DATAPOOL`.
+  Two points record and restore the user's `astrobayer/dataPool` preference.
+- Fault-injected: skipping the MD5 member check fails exactly
+  `testMemberMismatchIsRefused`; ignoring DATAPOOL fails the resolver order
+  points; dropping the product-folder candidate fails
+  `testFixtureLookupPrefersProductFolder`; dropping the test-data/bulk
+  de-duplication fails exactly `testDefaultsAskForEverythingOnce` and
+  `testSizeIsStatedBeforeDownloading`.
+
+Tests: 173 + 31 = 204.
+
 ## 1.5.0 — 2026-11-28
 
 ### Added — `setupGraceFOReading(Save = tf)`: savepath, default on

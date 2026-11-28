@@ -78,7 +78,7 @@ function setupGraceFOReading(options)
 %
 %   See also gracefoReading.readL1b, gracefoReading.version, runCI, savepath
 %
-%   Toolbox:  gracefoReading v1.4.0
+%   Toolbox:  gracefoReading v1.5.0
 %   Created:  2026-08-01
 %   Updated:  2026-11-28
 %   Author:   Matthias Weigelt with support of Anthropic Claude

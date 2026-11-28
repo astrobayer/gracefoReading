@@ -52,7 +52,7 @@ classdef testItsgProducts < matlab.unittest.TestCase
 %     results = runtests('testItsgProducts');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v1.5.0
+%   Toolbox:  gracefoReading v1.6.0
 %   Created:  2026-09-14
 %   Updated:  2026-11-28
 %   Author:   Matthias Weigelt with support of Anthropic Claude

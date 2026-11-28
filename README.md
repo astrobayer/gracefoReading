@@ -1,13 +1,13 @@
 # gracefoReading — GRACE-FO Level-1B ASCII reading toolbox for MATLAB
 
-Version 1.3.0 — 2026-09-27 — MIT license — requires MATLAB R2020b+
+Version 1.5.0 — 2026-11-28 — MIT license — requires MATLAB R2020b+
 Developed with Claude Sonnet 5 (Anthropic).
 
 Reads any GRACE-FO Level-1B RL04 ASCII product (ACT1B/ACC1B, SCA1B,
 KBR1B, LRI1B, GNV1B, THR1B, MAS1B, ...) into a common layout:
 
 ```matlab
-setupGraceFOReading
+setupGraceFOReading                 % adds the toolbox and saves the path (savepath)
 [time, obs, aux] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');
 % time : [N x 2]  integer MJD | seconds of day   (or datetime, on request)
 % obs  : [N x M]  observation columns, names in aux.obsNames
@@ -101,7 +101,8 @@ list does not name, or the list names a file no test reads.
 ## Layout
 
 ```
-setupGraceFOReading.m    add toolbox root to path (tests/ stays off the path)
+setupGraceFOReading.m    add toolbox root to path and savepath; ('Save', false): session only
+                         (tests/ stays off the path)
 ci/runCI.m               CI entry point: all suites + JUnit/coverage reports
 docs/CI_SETUP.md         runner setup, licensing, troubleshooting
 doc/                     gracefoReading_Guide.pdf (user guide + API reference)

@@ -298,11 +298,16 @@ def build(tb=None):
              "~/matlab/gracefoReading, then add it to the path:"),
         code("cd <toolboxRoot>\nsetupGraceFOReading"),
         para("setupGraceFOReading adds the toolbox root, which contains the "
-             "+gracefoReading package folder, and registers the HTML "
-             "documentation with the doc browser. The tests folder is "
-             "deliberately not added to the path, so that fixture names can "
-             "never shadow real functions."),
-        para("For a permanent installation put the addpath call into your "
+             "+gracefoReading package folder, saves the path with savepath "
+             "so that it is still there in the next session, and registers "
+             "the HTML documentation with the doc browser. "
+             "setupGraceFOReading('Save', false) skips savepath: the path "
+             "then lasts for this session only. If pathdef.m cannot be "
+             "written, the warning gracefoReading:setup:savepath says so and "
+             "the toolbox stays on the path for this session. The tests "
+             "folder is deliberately not added to the path, so that fixture "
+             "names can never shadow real functions."),
+        para("Instead of savepath, the addpath call can go into your "
              "startup.m:"),
         code("addpath('C:\\Users\\<you>\\Documents\\MATLAB\\gracefoReading');"),
         Paragraph("2.3  Verify", H2),

@@ -1,5 +1,50 @@
 # Changelog — gracefoReading
 
+## 1.5.0 — 2026-11-28
+
+### Added — `setupGraceFOReading(Save = tf)`: savepath, default on
+
+- toolboxInstaller 3.1.0 offers a *Save path (savepath)* tick box for
+  every toolbox it installs and passes the choice to the setup function
+  by name (the owner's decision of 2026-11-28, default on in all five
+  repositories). `setupGraceFOReading` gains the name-value option
+  `Save`, declared `options.Save (1,1) logical = true`: after `addpath`
+  the path is saved with `savepath`, so the toolbox is still on the path
+  in the next session. `Save = false` leaves `pathdef.m` untouched and
+  the path change lasts for the session only.
+- `setupGraceFOReading()` with no argument keeps working and now saves
+  the path (the default). Until 1.4.0 it never did, and its help told
+  the user to call `savepath` or edit `startup.m` by hand.
+- A failing `savepath` (nonzero status, as on a read-only MATLAB
+  installation, or an error) is reported by the new warning
+  `gracefoReading:setup:savepath` and is not an error: the toolbox IS
+  on the path for this session, only the saving failed.
+- The help block documents the option (SYNTAX, INPUT, ERRORS,
+  WARNINGS); README, the getting-started page and the PDF guide say
+  what setup now does.
+
+### Changed — CI never saves the runner's path
+
+- The benchmark job's command is
+  `setupGraceFOReading('Save', false); ...` (it was the bare call, which
+  would now rewrite the runner's `pathdef.m`). The suite job does not
+  call setup at all (`runCI` adds the root and restores the path).
+
+### Tests
+
+- `tests/testSetup.m` (6 points, tag `contract`) runs against a STUB
+  `savepath` first on the path; a fatal assertion checks that
+  `which('savepath')` is the stub before any point runs, so no test
+  writes the real `pathdef.m`. Covered: Save = false never saves, the
+  default saves exactly once, a nonzero status and an error each warn
+  `setup:savepath` and leave the toolbox on the path, and a non-scalar,
+  a non-logical and a misspelt option are refused with their
+  identifiers. Fault-injected: "always save" fails exactly
+  `testSaveFalseDoesNotSave`; "error instead of warn" fails exactly the
+  two warning points.
+
+Tests: 167 + 6 = 173.
+
 ## 1.4.0 — 2026-11-09
 
 ### Added — the repository owns its test-data list, `tests/data/SOURCES.json`

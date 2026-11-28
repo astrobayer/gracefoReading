@@ -31,8 +31,8 @@ a:hover { text-decoration: underline; }
 <p>Unpack the toolbox anywhere and add it to the MATLAB path. Nothing is
 copied elsewhere, so deleting the folder removes the toolbox.</p>
 <pre class="example">cd &lt;toolboxRoot&gt;
-setupGraceFOReading            % path + doc registration, this session
-% permanent: add the addpath call to your startup.m</pre>
+setupGraceFOReading            % path + savepath + doc registration
+setupGraceFOReading('Save', false)   % this session only (pathdef.m untouched)</pre>
 <p>Requires MATLAB R2020b or later or later
 (<code>arguments</code> blocks). Verify with:</p>
 <pre class="example">addpath('ci'); results = runCI();   % all suites, reports in artifacts/
@@ -66,5 +66,5 @@ digest of file content and toolbox version, so it invalidates itself.</p>
 
 <h2>Function reference</h2>
 <p><a href="gracefoReading.readL1b.html">readL1b</a>, <a href="gracefoReading.readL1bMulti.html">readL1bMulti</a>, <a href="gracefoReading.readItsgProduct.html">readItsgProduct</a>, <a href="gracefoReading.readItsgProductMulti.html">readItsgProductMulti</a>, <a href="gracefoReading.decodeQualFlags.html">decodeQualFlags</a>, <a href="gracefoReading.checkQuaternionNorm.html">checkQuaternionNorm</a>, <a href="gracefoReading.writeGroopsInstrument.html">writeGroopsInstrument</a>, <a href="gracefoReading.version.html">version</a>, <a href="gracefoReading.findGaps.html">findGaps</a>, <a href="gracefoReading.findL1bFiles.html">findL1bFiles</a>, <a href="gracefoReading.findItsgFiles.html">findItsgFiles</a>, <a href="gracefoReading.verifyDataPool.html">verifyDataPool</a>, <a href="gracefoReading.readEventList.html">readEventList</a>, <a href="gracefoReading.readGroopsInstrument.html">readGroopsInstrument</a></p>
-<div class="footer">gracefoReading v1.4.0 &middot; 2026-11-09 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+<div class="footer">gracefoReading v1.5.0 &middot; 2026-11-28 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
 </body></html>

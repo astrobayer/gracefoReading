@@ -127,4 +127,5 @@ jobs:
     with:
       labels: '["speed"]'
       artifact-name: benchmark
-      command: setupGraceFOReading; addpath('ci'); benchmarkParse;
+      # Save = false: the runner's pathdef.m is never rewritten by CI.
+      command: setupGraceFOReading('Save', false); addpath('ci'); benchmarkParse;

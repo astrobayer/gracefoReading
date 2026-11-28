@@ -7,7 +7,7 @@ Reads any GRACE-FO Level-1B RL04 ASCII product (ACT1B/ACC1B, SCA1B,
 KBR1B, LRI1B, GNV1B, THR1B, MAS1B, ...) into a common layout:
 
 ```matlab
-setupGraceFOReading                 % adds the toolbox and saves the path (savepath)
+setupGraceFOReading                 % path + savepath + docs + test data + reference days
 [time, obs, aux] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');
 % time : [N x 2]  integer MJD | seconds of day   (or datetime, on request)
 % obs  : [N x M]  observation columns, names in aux.obsNames
@@ -66,6 +66,36 @@ RL04 files of 2020-01-01 (all seven products above).
   (line number, source, and the operators' text kept verbatim)
 - `gracefoReading.version` — programmatic version checks
 
+## Installation and the data pool
+
+`setupGraceFOReading` does the whole installation (the astrobayer data-pool
+convention, `docs/DATA_POOL.md`): it puts the toolbox on the path and saves it,
+registers the documentation, downloads the test data into the pool's product
+folders (from `tests/data/SOURCES.json`, SHA-256 checked, 175 MB on an empty pool)
+and the reference day of every product it owns (2020-01-01 for GRACE-FO Level-1B and
+Level-1A, 2008-01-01 for GRACE Level-1B; 752 MB on an empty pool, the test data
+included). It states the size before downloading, skips what is already there, and
+downloads nothing but warns when no pool is set.
+
+```matlab
+setupGraceFOReading('DataPool', "E:\DATAPOOL")   % first time: name the pool once
+setupGraceFOReading('TestData', false, 'Fetch', "none")   % path and docs only
+```
+
+The pool is the `DataPool` argument, else the environment variable `DATAPOOL`, else
+the preference `astrobayer/dataPool` (written by any astrobayer setup given
+`DataPool`); `READING_DATA_POOL` is read for 1.6.0 only, with a warning
+(`gracefoReading.dataPool`).
+
+gracefoReading owns the Level-1 day folders of the pool and fetches them for every
+toolbox:
+
+```matlab
+r = gracefoReading.fetchL1b(datetime(2020,1,1) + caldays(0:6));   % -> GRACEFO/L1B/RL04/2020/<day>/
+gracefoReading.fetchL1b("2020-01-02", 'Level', "L1A", 'Archives', "noLRI");
+gracefoReading.fetchL1b("2008-01-01", 'Mission', "GRACE");          % -> GRACE/L1B/JPL/RL02/2008/<day>/
+```
+
 ## Verify the installation
 
 ```matlab
@@ -73,19 +103,13 @@ results = runtests('tests');  table(results)
 ```
 
 `tests/testRealData.m` runs against real PO.DAAC files placed in
-`tests/realdata/`, or in the data pool named by the environment
-variable `DATAPOOL` (set by the installer's `startup.m`; when it is
-unset, `READING_DATA_POOL`, the older name, is read) — the **DATAPOOL root**, with the day
-fixtures below it in `RawData\tests\realdata\` (see the README in
-`tests/realdata/`). Tests for absent files are skipped automatically.
-
-Which third-party files those tests look for in the pool, and where each
-comes from, is listed in `tests/data/SOURCES.json` (`schema` 1; per source
-`id`, `url`, `files`, `MB`, `sha256`, `licence`, `licenceText`,
-`description`; `files` relative to `<DATAPOOL>\RawData\tests\realdata\`).
-toolboxInstaller's *Get test data* reads that list from this repository,
-and `tests/testDataSources.m` fails when a test looks for a pool file the
-list does not name, or the list names a file no test reads.
+`tests/realdata/`, or in the data pool: first in the product folder
+`tests/data/SOURCES.json` gives each file (`schema` 2; per source `id`, `url`,
+`folder`, `files`, `MB`, `sha256`, `licence`, `licenceText`, `description`), then,
+for 1.6.0 only, in the old `RawData\tests\realdata\` and at the pool root. Tests
+for absent files are skipped automatically. `tests/testDataSources.m` fails when a
+test looks for a pool file the list does not name, or the list names a file no test
+reads.
 
 ## Documentation
 
@@ -101,10 +125,11 @@ list does not name, or the list names a file no test reads.
 ## Layout
 
 ```
-setupGraceFOReading.m    add toolbox root to path and savepath; ('Save', false): session only
+setupGraceFOReading.m    installation: path + savepath, docs, test data, reference days (docs/DATA_POOL.md)
                          (tests/ stays off the path)
 ci/runCI.m               CI entry point: all suites + JUnit/coverage reports
 docs/CI_SETUP.md         runner setup, licensing, troubleshooting
+docs/DATA_POOL.md        the data-pool convention and this toolbox's products
 doc/                     gracefoReading_Guide.pdf (user guide + API reference)
 +gracefoReading/         namespace package (public API + internal helpers)
 html/                    generated HTML documentation

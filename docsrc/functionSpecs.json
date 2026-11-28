@@ -1053,6 +1053,14 @@
       "seealso": [
         "writeGroopsInstrument"
       ]
+    },
+    {
+      "name": "dataPool",
+      "purpose": "Root folder of the astrobayer data pool"
+    },
+    {
+      "name": "fetchL1b",
+      "purpose": "Download GRACE-FO or GRACE Level-1 day archives into the data pool"
     }
   ]
 }

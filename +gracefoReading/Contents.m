@@ -19,6 +19,12 @@
 %   gracefoReading.readEventList         - Read the official TN-01 / TN-01a
 %                                          event lists into an event table.
 %
+% Data pool
+%   gracefoReading.dataPool              - Root folder of the astrobayer data pool
+%                                          (DataPool, DATAPOOL, astrobayer/dataPool).
+%   gracefoReading.fetchL1b              - Download GRACE-FO / GRACE Level-1 day
+%                                          archives into the pool's day folders.
+%
 % Utilities
 %   gracefoReading.decodeQualFlags       - Decode bit-string quality/product flags
 %                                          using the file's own header metadata.
@@ -38,5 +44,5 @@
 %
 %   Toolbox:  gracefoReading v1.5.0
 %   Created:  2026-08-01
-%   Updated:  2026-09-22
+%   Updated:  2026-11-28
 %   Author:   Matthias Weigelt with support of Anthropic Claude

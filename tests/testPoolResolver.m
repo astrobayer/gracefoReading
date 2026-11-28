@@ -28,6 +28,10 @@ classdef testPoolResolver < matlab.unittest.TestCase
 %       notFolder, and it is NOT passed over for a later candidate
 %     - a relative pool comes back absolute; the source output names
 %       the candidate
+%     - testRealData.resolveFixture finds a pool file in its product
+%       folder first, then in RawData/tests/realdata, then at the root;
+%       a kept .gz answers the plain name; a bundled excerpt's name is
+%       never looked up in the Level-1B day folder
 %
 %   ACCURACY AND LIMITATIONS
 %     - The preference file is written (and restored) by the points
@@ -141,6 +145,45 @@ classdef testPoolResolver < matlab.unittest.TestCase
                 'gracefoReading:dataPool:notFolder');
             testCase.verifyError(@() gracefoReading.dataPool('DataPool', missing), ...
                 'gracefoReading:dataPool:notFolder');
+        end
+    end
+
+    methods (Test, TestTags = {'contract'})
+        function testFixtureLookupPrefersProductFolder(testCase)
+            % testRealData.resolveFixture: product folder first, then the
+            % old RawData/tests/realdata, then the root; a bundled-only
+            % name never gets a product-folder candidate.
+            testCase.env(testCase.poolA, "");
+            name = "KBR1B_2020-01-01_Y_04.txt";
+            day = fullfile(testCase.poolA, "GRACEFO", "L1B", "RL04", "2020", "2020-01-01");
+            old = fullfile(testCase.poolA, "RawData", "tests", "realdata");
+            mkdir(day);
+            mkdir(old);
+            for f = [fullfile(day, name), fullfile(old, name), ...
+                     fullfile(testCase.poolA, name), fullfile(day, "MAS1B_2020-01-01_C_04.txt")]
+                fid = fopen(f, 'w');
+                fclose(fid);
+            end
+            [f, where] = testRealData.resolveFixture(name);
+            testCase.verifyEqual(f, string(fullfile(day, name)));
+            testCase.verifyEqual(where, "product folder");
+            delete(fullfile(day, name));
+            [f, where] = testRealData.resolveFixture(name);
+            testCase.verifyEqual(f, string(fullfile(old, name)));
+            testCase.verifyEqual(where, "RawData legacy");
+            delete(fullfile(old, name));
+            [~, where] = testRealData.resolveFixture(name);
+            testCase.verifyEqual(where, "root legacy");
+            testCase.verifyEqual(testRealData.resolveFixture("MAS1B_2020-01-01_C_04.txt"), "", ...
+                'a bundled excerpt is not shadowed by the full day in the day folder');
+            gz = "GRACEFO-1_kinematicOrbit_2020-01-01.txt";
+            itsg = fullfile(testCase.poolA, "ITSG", "operational", "GRACEFO-1", ...
+                "kinematicOrbit", "2020");
+            mkdir(itsg);
+            fid = fopen(fullfile(itsg, gz + ".gz"), 'w');
+            fclose(fid);
+            testCase.verifyEqual(testRealData.resolveFixture(gz), ...
+                string(fullfile(itsg, gz + ".gz")), 'the kept .gz answers the plain name');
         end
     end
 

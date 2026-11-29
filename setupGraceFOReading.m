@@ -48,8 +48,8 @@ function setupGraceFOReading(options)
 %     'DataPool' - string | char, 1x1
 %                Pool root. Created when it does not exist, then stored
 %                in the preference astrobayer/dataPool.
-%                Default: "" (DATAPOOL, then the preference, then
-%                READING_DATA_POOL, as gracefoReading.dataPool resolves).
+%                Default: "" (DATAPOOL, then the preference, as
+%                gracefoReading.dataPool resolves).
 %
 %     'MovePool' - logical, 1x1
 %                Move the files the realdata tests read from the old
@@ -96,8 +96,6 @@ function setupGraceFOReading(options)
 %     gracefoReading:setup:savepath     savepath failed; the path is set
 %                                       for this session only
 %     gracefoReading:setup:oldRelease   MATLAB older than R2020b
-%     gracefoReading:dataPool:legacyVariable the pool came from
-%                                       READING_DATA_POOL
 %
 %   EXAMPLES
 %     % 1. from the toolbox root: path, documentation, data report

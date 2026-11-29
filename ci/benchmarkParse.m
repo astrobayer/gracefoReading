@@ -109,7 +109,7 @@ if strlength(f) == 0
     f = localResolveFromPool(options.Product);
 end
 if strlength(f) == 0 || ~isfile(f)
-    fprintf(['benchmarkParse: %s not found via DATAPOOL / READING_DATA_POOL; ', ...
+    fprintf(['benchmarkParse: %s not found in the data pool; ', ...
              'no measurement taken (G-03 stays open).\n'], options.Product);
     return
 end

@@ -82,8 +82,7 @@ jobs:
   # runner's pool. The pool report runs first, in the same MATLAB session: a
   # missing pool and a pool with the wrong layout skip the same points and
   # are otherwise indistinguishable (G-07). The pool path reaches MATLAB
-  # through the runner's DATAPOOL (or READING_DATA_POOL, read through 2.0.0),
-  # never through the command text.
+  # through the runner's DATAPOOL, never through the command text.
   realdata:
     needs: [documentation]
     if: inputs.tier == 'realdata'

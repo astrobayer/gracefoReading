@@ -32,9 +32,10 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 %   ACCURACY AND LIMITATIONS
 %     - The files are looked up in the product folders the catalogue
 %       (gracefoReading.internal.poolCatalogue, testFiles/testFolder)
-%       names, then, for the old layouts read through 2.0.0, in
-%       RawData/tests/realdata and the pool root. Nothing falls back to
-%       the bundled excerpts: a point that cannot find the full day
+%       names, and only there (the old layouts RawData/tests/realdata
+%       and the pool root are not read since 2.1.0; setupGraceFOReading
+%       MovePool = true moves a file from the first). Nothing falls back
+%       to the bundled excerpts: a point that cannot find the full day
 %       skips.
 %     - The golden numbers were measured on the runner's pool (CI runs
 %       35696829972, 35697358724, 35707090459) and are unchanged from
@@ -121,8 +122,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
             %
             % The ORDER is gracefoReading.internal.resolvePool's, the one
             % authority for it (docs/DATA_POOL.md section 1): DATAPOOL,
-            % then the preference astrobayer/dataPool, then
-            % READING_DATA_POOL. The internal resolver is used rather
+            % then the preference astrobayer/dataPool. The internal resolver is used rather
             % than gracefoReading.dataPool because an unset pool must
             % skip the points, not fail them, and must not warn on every
             % test.
@@ -140,15 +140,12 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
             %RESOLVEFIXTURE  Full path of one realdata file in the pool, or "".
             %
             % SINGLE POINT OF ACCESS for where in the pool a realdata
-            % file lives. Candidates, in this order:
-            %   1. <ROOT>/<testFolder>/<name> - the product folder the
-            %      catalogue (poolCatalogue, testFiles) gives the file;
-            %   2. <ROOT>/RawData/tests/realdata/<name> - the old shared
-            %      folder, read through 2.0.0;
-            %   3. <ROOT>/<name> - the old repository-level meaning
-            %      (G-07), read through 2.0.0.
-            % In each, <name> is tried before <name>.gz: ITSG serves its
-            % products gzip-compressed and the readers read .gz directly.
+            % file lives: <ROOT>/<testFolder>/<name>, the product folder
+            % the catalogue (poolCatalogue, testFiles) gives the file;
+            % <name> is tried before <name>.gz (ITSG serves its products
+            % gzip-compressed and the readers read .gz directly). The old
+            % layouts (RawData/tests/realdata, the pool root) are not read
+            % since 2.1.0.
             %
             % INPUT
             %   name - string | char, 1x1. Bare file name.
@@ -156,9 +153,8 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
             % OUTPUT
             %   f - string, 1x1. Full path of the first candidate that
             %       exists (possibly the .gz), or "".
-            %   where - string, 1x1. "product folder", "RawData legacy",
-            %       "root legacy" or "" - which candidate answered, for
-            %       the pool report (ci/reportPool.m).
+            %   where - string, 1x1. "product folder" or "", for the
+            %       pool report (ci/reportPool.m).
             f = "";
             where = "";
             pool = testRealDataFull.resolvePool();
@@ -176,13 +172,6 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
                     kinds = [kinds; "product folder"; "product folder"]; %#ok<AGROW>
                 end
             end
-            candidates = [candidates
-                          fullfile(pool, 'RawData', 'tests', 'realdata', name)
-                          fullfile(pool, 'RawData', 'tests', 'realdata', name + ".gz")
-                          fullfile(pool, name)
-                          fullfile(pool, name + ".gz")];
-            kinds = [kinds; "RawData legacy"; "RawData legacy"; ...
-                     "root legacy"; "root legacy"];
             for k = 1:numel(candidates)
                 if isfile(candidates(k))
                     f = candidates(k);
@@ -397,7 +386,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
             % One authority for the pool AND for the layout below it:
             % the fixture sits in its product folder
             % ITSG/operational/GRACEFO-1/kinematicOrbit/2020, kept .gz as
-            % served; the old RawData\tests\realdata is read through 2.0.0.
+            % served.
             f = testRealDataFull.resolveFixture('GRACEFO-1_kinematicOrbit_2020-01-01.txt');
             testCase.assumeTrue(strlength(f) > 0, ...
                 ['GRACEFO-1_kinematicOrbit_2020-01-01.txt[.gz] not found ', ...

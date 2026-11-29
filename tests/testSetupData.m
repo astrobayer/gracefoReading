@@ -61,7 +61,6 @@ classdef testSetupData < matlab.unittest.TestCase
             import matlab.unittest.fixtures.EnvironmentVariableFixture
             testCase.pool = string(testCase.applyFixture(TemporaryFolderFixture).Folder);
             testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', testCase.pool));
-            testCase.applyFixture(EnvironmentVariableFixture('READING_DATA_POOL', ""));
             p = path;
             testCase.addTeardown(@() path(p));
         end

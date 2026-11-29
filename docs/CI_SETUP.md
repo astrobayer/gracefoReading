@@ -29,13 +29,13 @@ benchmark run only when started by hand: Actions → ci → "Run workflow", inpu
 
 | Step | What it does | Can it fail the run? |
 |---|---|---|
-| `reportPool()` (realdata job, before `runCI`) | names every file the realdata tier looks for (the catalogue's `testFiles`) as FOUND or ABSENT, and for a found one which layout answered: the **product folder** of `docs/DATA_POOL.md` section 6.3, or one of the old layouts read through 2.0.0 (`RawData\tests\realdata`, the pool root). It uses `testRealDataFull.resolveFixture`, the tier's own lookup | yes: it refuses (`gracefoReading:ci:dataPoolMissing`) a pool that is set but names no folder |
+| `reportPool()` (realdata job, before `runCI`) | names every file the realdata tier looks for (the catalogue's `testFiles`) as FOUND or ABSENT, and for a found one which layout answered: the **product folder** of `docs/DATA_POOL.md` section 6.3, the only place looked in since 2.1.0. It uses `testRealDataFull.resolveFixture`, the tier's own lookup | yes: it refuses (`gracefoReading:ci:dataPoolMissing`) a pool that is set but names no folder |
 
 **The pool on the runner** is read by the realdata tier and the benchmark only.
 They resolve it as every astrobayer toolbox does (`gracefoReading.dataPool`,
 `docs/DATA_POOL.md` section 1): `DATAPOOL`, then the MATLAB preference
-`astrobayer/dataPool` of the runner's user, then — through 2.0.0 —
-`READING_DATA_POOL`. Set `DATAPOOL` as a system variable for the runner service
+`astrobayer/dataPool` of the runner's user (`READING_DATA_POOL` is not read since
+2.1.0). Set `DATAPOOL` as a system variable for the runner service
 (`setx /M DATAPOOL E:\DATAPOOL`, then restart the service); a runner with no pool
 runs the realdata tier with all 9 points skipped. The pool is filled by hand, as
 `setupGraceFOReading` prints; **nothing in CI or in the toolbox downloads**.
@@ -230,7 +230,7 @@ the exit status and attach `artifacts/testresults.xml`.
 | Symptom | Cause and fix |
 |---|---|
 | Job green although tests failed | `'Exit'` not passed to `runCI`; MATLAB `-batch` always exits 0 otherwise. |
-| Real-data points skip on the runner | No pool resolved: `reportPool` says `no data pool is set`. Set `DATAPOOL` for the runner service (section 1) and restart it; `READING_DATA_POOL` still works through 2.0.0 and warns. The fast tier never needs a pool. |
+| Real-data points skip on the runner | No pool resolved: `reportPool` says `no data pool is set`. Set `DATAPOOL` for the runner service (section 1) and restart it; `READING_DATA_POOL` is not read since 2.1.0. A file in the old `RawData\tests\realdata` is ABSENT: move it with `setupGraceFOReading('MovePool', true)`. The fast tier never needs a pool. |
 | `gracefoReading:ci:dataPoolMissing` | `DATAPOOL` (or the preference) names a folder that does not exist on the runner; fix the variable, do not unset it. |
 | `License checkout failed` | `MLM_LICENSE_FILE` not visible to the runner service; set it in `.env` (Linux) or as a system variable (Windows) and restart the service. |
 | `Undefined function 'runCI'` | `addpath('ci')` missing, or the job did not start in the repository root. |

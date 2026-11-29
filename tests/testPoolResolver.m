@@ -5,7 +5,7 @@ classdef testPoolResolver < matlab.unittest.TestCase
 %     docs/DATA_POOL.md section 1 fixes one order for every toolbox:
 %     the DataPool argument, the environment variable DATAPOOL, the
 %     preference astrobayer/dataPool, then (for this toolbox, for 1.6.0
-%     only) READING_DATA_POOL with a warning; otherwise an error with an
+%     and 1.7.0 only) READING_DATA_POOL with a warning; otherwise an error with an
 %     identifier. Each point sets exactly the candidates it needs and
 %     clears the others, so the result can only come from the one the
 %     order says.
@@ -43,7 +43,7 @@ classdef testPoolResolver < matlab.unittest.TestCase
 %     results = runtests('testPoolResolver');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v1.6.0
+%   Toolbox:  gracefoReading v1.7.0
 %   Created:  2026-11-28
 %   Updated:  2026-11-28
 %   Author:   Matthias Weigelt with support of Anthropic Claude

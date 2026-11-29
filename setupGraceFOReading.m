@@ -19,11 +19,13 @@ function setupGraceFOReading(options)
 %       3. downloads its TEST DATA into the pool's product folders, from
 %          tests/data/SOURCES.json, SHA-256 checked, skipping what is
 %          already there ('TestData'; 175 MB on an empty pool);
-%       4. downloads its BULK DATA: the reference day of every product
-%          it owns, which for these open-ended series is 2020-01-01
-%          for GRACE-FO Level-1B (3 archives) and Level-1A (2 archives)
-%          and 2008-01-01 for GRACE Level-1B ('Fetch'; 752 MB on an
-%          empty pool, the test data included);
+%       4. downloads its BULK DATA: the reference day (or month) of
+%          every product it owns, which for these open-ended series is
+%          2020-01-01 for GRACE-FO Level-1B (3 archives), Level-1A (2
+%          archives) and the ITSG kinematic orbits of both satellites,
+%          2008-01-01 for GRACE Level-1B, and 2020-01 for AEI LRI1B v52
+%          (the 2020 Q1 zip) ('Fetch'; 1064 MB on an empty pool, the
+%          test data included);
 %       5. prints what it did and what it skipped.
 %
 %     Before it downloads anything it states how much it is about to
@@ -60,7 +62,8 @@ function setupGraceFOReading(options)
 %
 %     'Fetch' - string, 1x1
 %                Bulk data.
-%                Options: "default" (the catalogue's reference days) |
+%                Options: "default" (the catalogue's reference days
+%                and month) |
 %                "none". Default: "default".
 %
 %     'MovePool' - logical, 1x1
@@ -95,8 +98,8 @@ function setupGraceFOReading(options)
 %       as served, by its SHA-256); unpacked day files are not
 %       re-hashed on every setup. gracefoReading.verifyDataPool does
 %       that on request.
-%     - The AEI LRI1B v52 product this toolbox owns has no fetch yet
-%       (HANDOVER O-16) and is not downloaded.
+%     - The AEI LRI1B v52 month costs its whole quarter's zip (312 MB
+%       for 2020 Q1), of which only the month is unpacked.
 %     - Documentation registration calls builddocsearchdb, which is
 %       unavailable in some deployments; its failure is caught and
 %       non-fatal, the HTML pages remaining usable from html/.
@@ -136,11 +139,12 @@ function setupGraceFOReading(options)
 %     setupGraceFOReading('Save', false, 'TestData', false, 'Fetch', "none")
 %
 %   See also gracefoReading.dataPool, gracefoReading.fetchL1b,
+%            gracefoReading.fetchKinematicOrbit, gracefoReading.fetchAeiLri1b,
 %            gracefoReading.verifyDataPool, runCI, savepath
 %
-%   Toolbox:  gracefoReading v1.6.0
+%   Toolbox:  gracefoReading v1.7.0
 %   Created:  2026-08-01
-%   Updated:  2026-11-28
+%   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -234,12 +238,19 @@ nDone = 0;
 nFailed = 0;
 for it = items(missing)
     try
-        rec = gracefoReading.internal.fetchArchive(it.url, it.folder, ...
-            'Sha256', it.sha256, 'Expect', it.expect, ...
-            'ChecksumName', it.checksumName, 'Downloader', options.Downloader);
+        if it.kind == "aei"
+            r = gracefoReading.fetchAeiLri1b(it.month, 'DataPool', pool, ...
+                'Digests', it.digests, 'Downloader', options.Downloader);
+            verified = r.verified(1);
+        else
+            rec = gracefoReading.internal.fetchArchive(it.url, it.folder, ...
+                'Name', it.name, 'Sha256', it.sha256, 'Expect', it.expect, ...
+                'ChecksumName', it.checksumName, 'Downloader', options.Downloader);
+            verified = rec.verified;
+        end
         nDone = nDone + 1;
         fprintf('  downloaded   %-9s %s -> %s (%s)\n', it.step, it.name, ...
-            it.folder, rec.verified);
+            it.folder, verified);
     catch err
         nFailed = nFailed + 1;
         warning('gracefoReading:setup:fetchFailed', ...
@@ -248,53 +259,44 @@ for it = items(missing)
 end
 fprintf('Data: %d downloaded, %d already present, %d failed.\n', ...
     nDone, sum(~missing), nFailed);
-if any(arrayfun(@(c) isempty(c.fetch), gracefoReading.internal.poolCatalogue()))
-    fprintf(['  skipped      AEI LRI1B v52 (GRACEFO/LRI1B/AEI_v52): no fetch ', ...
-             'yet (HANDOVER O-16).\n']);
-end
 end
 
 function items = localPlan(pool, sources, options)
-items = struct('step', {}, 'name', {}, 'url', {}, 'folder', {}, ...
-    'sha256', {}, 'expect', {}, 'checksumName', {}, 'MB', {}, 'missing', {});
+items = struct('step', {}, 'kind', {}, 'name', {}, 'url', {}, 'folder', {}, ...
+    'sha256', {}, 'expect', {}, 'checksumName', {}, 'MB', {}, 'month', {}, ...
+    'digests', {}, 'missing', {});
 urls = strings(0, 1);
 if options.TestData
     for s = sources(:)'
-        items(end+1) = localItem("test", s.url, string(fullfile(pool, s.folder)), ...
-            s.sha256, s.files, s.keepChecksumAs, s.MB, options); %#ok<AGROW>
+        parts = split(s.url, "/");
+        items(end+1) = localItem("test", "archive", parts(end), s.url, ...
+            string(fullfile(pool, s.folder)), s.sha256, s.files, ...
+            s.keepChecksumAs, s.MB, NaT, strings(0, 2)); %#ok<AGROW>
         urls(end+1) = s.url; %#ok<AGROW>
     end
 end
 if options.Fetch == "default"
-    for c = gracefoReading.internal.poolCatalogue()'
-        if isempty(c.fetch)
-            continue
+    for b = gracefoReading.internal.bulkItems(gracefoReading.internal.poolCatalogue())'
+        if b.kind == "archive" && any(urls == b.url)
+            continue        % the test data already bring it
         end
-        f = c.fetch;
-        for d = f.days
-            for k = 1:numel(f.archives)
-                a = gracefoReading.internal.l1bArchive(d, f.mission, f.level, ...
-                    f.release, f.archives(k));
-                if any(urls == a.url)
-                    continue        % the test data already bring it
-                end
-                items(end+1) = localItem("bulk", a.url, ...
-                    string(fullfile(pool, a.folder)), "", strings(0, 1), ...
-                    a.checksumName, c.MB(k), options); %#ok<AGROW>
-                urls(end+1) = a.url; %#ok<AGROW>
-            end
-        end
+        items(end+1) = localItem("bulk", b.kind, b.name, b.url, ...
+            string(fullfile(pool, b.folder)), "", b.expect, b.checksumName, ...
+            b.MB, b.month, b.digests); %#ok<AGROW>
+        urls(end+1) = b.url; %#ok<AGROW>
     end
 end
 end
 
-function it = localItem(step, url, folder, sha, expect, checksumName, mb, options)
-rec = gracefoReading.internal.fetchArchive(url, folder, 'Sha256', sha, ...
-    'Expect', expect, 'ChecksumName', checksumName, 'CheckOnly', true, ...
-    'Downloader', options.Downloader);
-it = struct('step', step, 'name', rec.name, 'url', url, 'folder', folder, ...
-    'sha256', sha, 'expect', expect, 'checksumName', checksumName, ...
-    'MB', mb, 'missing', rec.status == "missing");
+function it = localItem(step, kind, name, url, folder, sha, expect, checksumName, ...
+        mb, month, digests)
+rec = gracefoReading.internal.fetchArchive(url, folder, 'Name', name, ...
+    'Sha256', sha, 'Expect', expect, 'ChecksumName', checksumName, ...
+    'CheckOnly', true);
+it = struct('step', step, 'kind', kind, 'name', name, 'url', url, ...
+    'folder', folder, 'sha256', sha, 'expect', expect, ...
+    'checksumName', checksumName, 'MB', mb, 'month', month, ...
+    'digests', digests, 'missing', rec.status == "missing");
 end
 
 function localMovePool(pool, sources)

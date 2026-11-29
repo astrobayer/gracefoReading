@@ -1,5 +1,5 @@
 % GRACEFOREADING  GRACE-FO Level-1B ASCII data reading toolbox (+gracefoReading).
-% Version 1.6.0  2026-11-28
+% Version 1.7.0  2026-11-29
 %
 % Reading
 %   gracefoReading.readL1b               - Read one Level-1B ASCII product file.
@@ -24,6 +24,10 @@
 %                                          (DataPool, DATAPOOL, astrobayer/dataPool).
 %   gracefoReading.fetchL1b              - Download GRACE-FO / GRACE Level-1 day
 %                                          archives into the pool's day folders.
+%   gracefoReading.fetchKinematicOrbit   - Download ITSG kinematic-orbit day files
+%                                          into the pool, kept compressed.
+%   gracefoReading.fetchAeiLri1b         - Download months of the AEI alternative
+%                                          LRI1B v52 into the pool.
 %
 % Utilities
 %   gracefoReading.decodeQualFlags       - Decode bit-string quality/product flags
@@ -42,7 +46,7 @@
 % THR1B, MAS1B, MAG1B, AHK1B) are validated against real 2008 files in
 % BOTH the binary and the ASCII variant; see tests/testClassicProducts.m.
 %
-%   Toolbox:  gracefoReading v1.6.0
+%   Toolbox:  gracefoReading v1.7.0
 %   Created:  2026-08-01
 %   Updated:  2026-11-28
 %   Author:   Matthias Weigelt with support of Anthropic Claude

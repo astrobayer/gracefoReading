@@ -1,6 +1,6 @@
 # Continuous integration — setup guide
 
-Toolbox: gracefoReading v1.6.0
+Toolbox: gracefoReading v1.7.0
 Developed by Matthias Weigelt with the help of Anthropic Claude Opus 5, 2026-08-14;
 the data-pool sections updated 2026-11-28 (Claude Opus 5.5).
 
@@ -24,17 +24,17 @@ parse time:
 
 | Step | What it does | Can it fail the run? |
 |---|---|---|
-| `reportPool()` (before `runCI`) | names every real-data file the suite looks for as FOUND or ABSENT, and for a found one which layout answered: the **product folder** of `docs/DATA_POOL.md` (1.6.0), or one of the old layouts read for 1.6.0 only (`RawData\tests\realdata`, the pool root). It uses `testRealData.resolveFixture`, the suite's own lookup | yes: it refuses (`gracefoReading:ci:dataPoolMissing`) a pool that is set but names no folder |
+| `reportPool()` (before `runCI`) | names every real-data file the suite looks for as FOUND or ABSENT, and for a found one which layout answered: the **product folder** of `docs/DATA_POOL.md` (1.6.0), or one of the old layouts read for 1.6.0 and 1.7.0 only (`RawData\tests\realdata`, the pool root). It uses `testRealData.resolveFixture`, the suite's own lookup | yes: it refuses (`gracefoReading:ci:dataPoolMissing`) a pool that is set but names no folder |
 | `benchmarkParse` (benchmark job) | `readL1b` on one real ACT1B day, printing the per-day and per-year figures that O-7 is decided from | no: it asserts nothing |
 
 **The pool on the runner.** The suite resolves the pool as every
 astrobayer toolbox does (`gracefoReading.dataPool`, `docs/DATA_POOL.md`
 section 1): `DATAPOOL`, then the MATLAB preference `astrobayer/dataPool`
-of the runner's user, then — for 1.6.0 only — `READING_DATA_POOL`, the
+of the runner's user, then — for 1.6.0 and 1.7.0 only — `READING_DATA_POOL`, the
 variable the workflow used to pass. Set `DATAPOOL` as a system variable
 for the runner service (`setx /M DATAPOOL E:\DATAPOOL`, then restart the
 service); a runner with no pool still runs every suite, and the
-real-data points skip (9 of them at 1.6.0). The pool on the runner is
+real-data points skip (9 of them at 1.6.0 and 1.7.0). The pool on the runner is
 filled by `setupGraceFOReading` run once by hand as the runner user, or
 copied; **CI itself never downloads**: the suite job does not call the
 setup (`runCI` adds the root and restores the path), and the benchmark

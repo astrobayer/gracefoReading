@@ -1,5 +1,67 @@
 # Changelog — gracefoReading
 
+## 1.7.0 — 2026-11-29
+
+### Added — the kinematic orbits and the AEI LRI1B months get their fetches
+
+The owner decided on 2026-11-29 that the ITSG kinematic orbits belong to
+gracefoReading, and named the AEI source,
+https://data.uni-hannover.de/dataset/aei-lri1b-v52. Convention section 3
+(`docs/DATA_POOL.md`) is amended accordingly: gracefoReading owns
+`ITSG/operational/<sat>/kinematicOrbit/<yyyy>/`; every other ITSG product stays
+NonGravForces'. The section 1-5 digest in `testDataPoolConvention` follows the
+amended text; the approved file in toolboxInstaller and the other repositories'
+copies are not this repository's.
+
+- `gracefoReading.fetchKinematicOrbit(days, Satellites=, Digests=, DataPool=,
+  Downloader=)` downloads ITSG operational kinematic-orbit day files
+  (GRACE-1/2, GRACEFO-1/2; default both GRACE-FO satellites) into
+  `ITSG/operational/<sat>/kinematicOrbit/<yyyy>/` and keeps them `.gz` as
+  served, after the gzip stream decodes. ITSG publishes no checksum.
+- `gracefoReading.fetchAeiLri1b(months, Digests=, DataPool=, Downloader=)`
+  reads the dataset's CKAN listing (`api/3/action/package_show`), finds each
+  quarter's zip by its resource name (`AEI-LRI1B_v52_<yyyy>_q<n>.zip`, 2018 Q4
+  spelt with a hyphen), checks its size against the listing and its SHA-256
+  where recorded, unpacks the monthly `.tgz` of each month asked for into
+  `GRACEFO/LRI1B/AEI_v52/<yyyy-mm>/` with `SHA256SUMS_AEI-LRI1B_v52_<yyyy-mm>.txt`,
+  and discards both archives. Months of one quarter share one download; months
+  not asked for are not unpacked.
+- The download engine refuses a kept `.gz` that does not decode
+  (`gracefoReading:fetchArchive:corruptGzip`); this also covers the test-data
+  kinematic orbit.
+- `setupGraceFOReading`'s defaults add the kinematic orbits of 2020-01-01 (both
+  satellites; GRACEFO-1 is already the test file) and AEI month 2020-01 (the
+  2020 Q1 zip, 312.2 MB, its SHA-256 recorded in the catalogue as measured on
+  the owner's copy): 1064 MB on an empty pool, the test data included. The old
+  AEI copy at `GRACEFO/L1B/AEI_v52/LRI1B/<yyyy-mm>/` is not moved, so a pool
+  holding only it downloads 2020 Q1 once more into the owner's folder.
+
+### Changed
+
+- The old pool layouts (`RawData/tests/realdata`, the pool root) and
+  `READING_DATA_POOL` stay readable through 1.7.0: dropping them waits for a
+  run whose report shows every SOURCES file in a product folder, and on the
+  owner's pool 7 of 11 are (HANDOVER G-8).
+- `internal/bulkItems` is the one expansion of the catalogue's default extent
+  (the setup's plan and the tests read it); `internal/parseDays` is the one
+  parser of days and months for the three fetches.
+
+### Tests
+
+- New: `testFetchKinematicOrbit` 6, `testFetchAeiLri1b` 10; `testDataSources`
+  5 -> 6 (`testKinematicEntriesAreTheComposedFiles`); `testSetupData` and
+  `testDataPoolConvention` read `bulkItems`. 221 in all. Nothing downloads:
+  the AEI points serve a CKAN listing and quarter zips the test builds with
+  MATLAB's `zip`/`tar` (and one zip with a ".." member, built with
+  java.util.zip).
+- Fault-injected: dropping the gzip check failed exactly the three
+  `testFetchKinematicOrbit` points that state it; dropping the AEI size check
+  failed exactly `testSizeMismatchIsRefused`; a wrong kinematic folder failed
+  exactly `testFetchesComposeTheirFolderPattern` and
+  `testKinematicEntriesAreTheComposedFiles`.
+- Local tier, R2026a Update 4, predicted before the run: pool **221 / 0 / 0**
+  (186.6 s at 1.7.0), no pool **212 / 0 / 9** (65.1 s). `pathdef.m` untouched.
+
 ## 1.6.0 — 2026-11-28
 
 ### Added — the data pool: gracefoReading owns the Level-1 day folders

@@ -18,5 +18,7 @@
         <tocitem target="gracefoReading.readGroopsInstrument.html">gracefoReading.readGroopsInstrument</tocitem>
         <tocitem target="gracefoReading.dataPool.html">gracefoReading.dataPool</tocitem>
         <tocitem target="gracefoReading.fetchL1b.html">gracefoReading.fetchL1b</tocitem>
+        <tocitem target="gracefoReading.fetchKinematicOrbit.html">gracefoReading.fetchKinematicOrbit</tocitem>
+        <tocitem target="gracefoReading.fetchAeiLri1b.html">gracefoReading.fetchAeiLri1b</tocitem>
     </tocitem>
 </toc>

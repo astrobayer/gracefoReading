@@ -2,7 +2,7 @@
   "toolbox": {
     "name": "gracefoReading",
     "title": "GRACE-FO Level-1B ASCII data reading toolbox",
-    "version": "1.6.0",
+    "version": "1.7.0",
     "date": "2026-11-28",
     "developedWith": "Matthias Weigelt with the help of Anthropic Claude Opus 5",
     "license": "MIT",
@@ -1061,6 +1061,14 @@
     {
       "name": "fetchL1b",
       "purpose": "Download GRACE-FO or GRACE Level-1 day archives into the data pool"
+    },
+    {
+      "name": "fetchKinematicOrbit",
+      "purpose": "Download ITSG kinematic-orbit day files into the data pool"
+    },
+    {
+      "name": "fetchAeiLri1b",
+      "purpose": "Download months of the AEI alternative LRI1B v52 into the data pool"
     }
   ]
 }

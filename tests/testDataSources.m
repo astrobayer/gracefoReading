@@ -36,6 +36,8 @@ classdef testDataSources < matlab.unittest.TestCase
 %       without ".."
 %     - every GRACE-FO Level-1B entry is the archive l1bArchive names
 %       for its day: same url, same folder, same keepChecksumAs
+%     - every ITSG kinematic-orbit entry is the file itsgKinematicFile
+%       names for its day and satellite: same url, folder and file
 %     - every pool file the tests look for is listed
 %     - every listed file is one the tests look for
 %
@@ -52,9 +54,9 @@ classdef testDataSources < matlab.unittest.TestCase
 %     results = runtests('testDataSources');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v1.6.0
+%   Toolbox:  gracefoReading v1.7.0
 %   Created:  2026-11-09
-%   Updated:  2026-11-28
+%   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -193,6 +195,25 @@ classdef testDataSources < matlab.unittest.TestCase
                 testCase.verifyEqual(e.url, a.url, e.id);
                 testCase.verifyEqual(e.folder, a.folder, e.id);
                 testCase.verifyEqual(e.keepChecksumAs, a.checksumName, e.id);
+            end
+        end
+
+        function testKinematicEntriesAreTheComposedFiles(testCase)
+            s = gracefoReading.internal.readSources( ...
+                fullfile(testCase.testsDir, 'data', 'SOURCES.json'));
+            isKin = contains([s.folder], "/kinematicOrbit/");
+            testCase.assertNotEmpty(find(isKin, 1), 'no kinematic-orbit entry found');
+            for e = s(isKin)'
+                % satellite and day are read off the URL only to ASK the
+                % composer; the comparison is of the composed result
+                tok = regexp(e.url, '/([A-Z]+-\d)_kinematicOrbit_(\d{4}-\d{2}-\d{2})\.txt\.gz$', ...
+                    'tokens', 'once');
+                testCase.assertNotEmpty(tok, e.id);
+                f = gracefoReading.internal.itsgKinematicFile( ...
+                    datetime(tok{2}, 'InputFormat', 'yyyy-MM-dd'), tok{1});
+                testCase.verifyEqual(e.url, f.url, e.id);
+                testCase.verifyEqual(e.folder, f.folder, e.id);
+                testCase.verifyEqual(e.files, f.name, e.id);
             end
         end
 

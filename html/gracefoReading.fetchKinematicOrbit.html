@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>gracefoReading.fetchKinematicOrbit</title>
+<style>
+body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 0 2em 3em 2em;
+       color: #212121; max-width: 62em; }
+h1 { font-size: 1.6em; font-weight: normal; color: #b33; border-bottom: 1px solid #ccc;
+     padding-bottom: 0.2em; margin-top: 1em; }
+h2 { font-size: 1.2em; color: #333; margin-top: 1.6em; border-bottom: 1px solid #eee; }
+p.purpose { font-size: 1.05em; color: #444; }
+pre.syntax, pre.example { background: #f5f5f5; border: 1px solid #e0e0e0;
+     padding: 0.7em 1em; border-radius: 4px; overflow-x: auto;
+     font-family: Consolas, Monaco, monospace; font-size: 0.92em; }
+p.excap { margin-bottom: 0.2em; font-weight: bold; font-size: 0.92em; color: #444; }
+table.args { border-collapse: collapse; width: 100%; margin: 0.6em 0; }
+table.args th { background: #f0f0f0; text-align: left; padding: 0.4em 0.6em;
+     border: 1px solid #ddd; font-size: 0.88em; }
+table.args td { padding: 0.4em 0.6em; border: 1px solid #ddd; font-size: 0.88em;
+     vertical-align: top; }
+td.mono, code { font-family: Consolas, Monaco, monospace; }
+ul.fields { margin: 0.3em 0 0 0; padding-left: 1.1em; font-size: 0.95em; }
+ul.limits li { margin-bottom: 0.35em; }
+div.footer { margin-top: 3em; padding-top: 0.6em; border-top: 1px solid #ccc;
+     color: #888; font-size: 0.8em; }
+a { color: #06c; text-decoration: none; }
+a:hover { text-decoration: underline; }
+</style></head><body>
+<h1>gracefoReading.fetchKinematicOrbit</h1>
+<p class="purpose">Download ITSG kinematic-orbit day files into the data pool.</p>
+<h2>Syntax</h2>
+<pre class="syntax">report = gracefoReading.fetchKinematicOrbit(days)
+report = gracefoReading.fetchKinematicOrbit(days, Name, Value)</pre>
+<h2>Description</h2>
+<p>gracefoReading owns the ITSG (TU Graz) operational kinematic orbits in the data pool (docs/DATA_POOL.md sections 3 and 6), and this is their fetch function: every toolbox that needs a kinematic-orbit day calls it instead of downloading the file itself. The other ITSG products (reduced-dynamic orbits, attitude, non-conservative forces) belong to NonGravForces.</p>
+<p>For each day and satellite it downloads one gzip-compressed text file (0.38 MB for GRACEFO-1 on 2020-01-01) and keeps it as served, under its upstream name, because gracefoReading.readItsgProduct reads .gz directly:</p>
+<p>&lt;pool&gt;/ITSG/operational/&lt;sat&gt;/kinematicOrbit/&lt;yyyy&gt;/ &lt;sat&gt;_kinematicOrbit_&lt;yyyy-mm-dd&gt;.txt.gz</p>
+<p>ITSG publishes no checksums. The file is kept only after its gzip stream decodes, and its SHA-256 is checked when &#x27;Digests&#x27; records one. A file already in the folder is not downloaded again, and no existing file is ever overwritten.</p>
+<h2>Input Arguments</h2>
+<table class="args"><tr><th>Name</th><th>Type</th><th>Size</th><th>Description</th><th>Options</th><th>Default</th></tr><tr><td class="mono">days</td><td>datetime | string | char</td><td>[N x 1] or [1 x N]</td><td>Calendar days; text as &quot;yyyy-MM-dd&quot;. The time of day is ignored and repeated days are fetched once.</td><td></td><td class="mono"></td></tr><tr><td class="mono">&#x27;Satellites&#x27;</td><td>string</td><td>[1 x S]</td><td></td><td>&quot;GRACEFO-1&quot;, &quot;GRACEFO-2&quot;, &quot;GRACE-1&quot;, &quot;GRACE-2&quot; (the ITSG server&#x27;s names)</td><td class="mono">[&quot;GRACEFO-1&quot;, &quot;GRACEFO-2&quot;]</td></tr><tr><td class="mono">&#x27;Digests&#x27;</td><td>string</td><td>[D x 2]</td><td>Pairs [file name, lowercase hex SHA-256] for files whose digest is recorded, as tests/data/SOURCES.json records them. A file in the pool with a recorded digest counts as present only when it has that digest.</td><td></td><td class="mono">strings(0,2)</td></tr><tr><td class="mono">&#x27;DataPool&#x27;</td><td>string | char</td><td>1x1</td><td>Pool root; resolved as gracefoReading.dataPool does.</td><td></td><td class="mono">&quot;&quot; (DATAPOOL, then the astrobayer/dataPool preference, then READING_DATA_POOL)</td></tr><tr><td class="mono">&#x27;Downloader&#x27;</td><td>function_handle | []</td><td>1x1</td><td>Called as downloader(url, file); must leave the served bytes in file. For a proxy, a mirror or a test.</td><td></td><td class="mono">[] (websave with a 300 s timeout)</td></tr></table>
+<h2>Output Arguments</h2>
+<table class="args"><tr><th>Name</th><th>Type</th><th>Size</th><th>Description</th><th>Options</th><th>Default</th></tr><tr><td class="mono">report</td><td>table</td><td>[N*S x 7]</td><td>One row per day and satellite, in request order:<ul class="fields"><li><code>day</code> &ndash; datetime: </li><li><code>satellite</code> &ndash; string: </li><li><code>url</code> &ndash; string: </li><li><code>folder</code> &ndash; string: the absolute year folder</li><li><code>status</code> &ndash; string: &quot;downloaded&quot; | &quot;present&quot;</li><li><code>file</code> &ndash; string: the file name</li><li><code>verified</code> &ndash; string: which checks ran</li></ul></td><td></td><td class="mono"></td></tr></table>
+<h2>Accuracy and Limitations</h2><ul class="limits">
+<li>The function prints nothing; setupGraceFOReading states sizes before it calls it. 0.383 MB (GRACEFO-1) and 0.383 MB (GRACEFO-2) for 2020-01-01 are the Content-Length the server returned on 2026-11-29; other days differ by their gaps.</li>
+<li>Without &#x27;Digests&#x27; &quot;present&quot; means the name is there; the bytes are not re-hashed.</li>
+<li>A day the server does not have fails the download with downloadFailed; the days fetched before it stay in the pool.</li>
+<li>Needs network access to ftp.tugraz.at.</li>
+</ul>
+<h2>Errors</h2><table class="args"><tr><th>Error identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:fetchKinematicOrbit:badDay</td><td>a text day that is not yyyy-MM-dd</td></tr><tr><td class="mono">gracefoReading:fetchKinematicOrbit:unknownSatellite</td><td>a satellite the server does not name</td></tr><tr><td class="mono">gracefoReading:dataPool:notSet</td><td>no pool is set</td></tr><tr><td class="mono">gracefoReading:dataPool:notFolder</td><td>the pool is no folder</td></tr><tr><td class="mono">gracefoReading:fetchArchive:downloadFailed</td><td>the download failed</td></tr><tr><td class="mono">gracefoReading:fetchArchive:digestMismatch</td><td>the file differs from its &#x27;Digests&#x27; entry</td></tr><tr><td class="mono">gracefoReading:fetchArchive:corruptGzip</td><td>the file does not decode</td></tr></table>
+<h2>Warnings</h2><table class="args"><tr><th>Warning identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:fetchArchive:conflict</td><td>the folder held a file of the same name with different bytes; the existing file is kept</td></tr><tr><td class="mono">gracefoReading:dataPool:legacyVariable</td><td>the pool came from READING_DATA_POOL</td></tr></table>
+<h2>Examples</h2>
+<p class="excap">the reference day, both GRACE-FO satellites</p>
+<pre class="example">r = gracefoReading.fetchKinematicOrbit(datetime(2020,1,1));
+disp(r(:, [&quot;satellite&quot;, &quot;status&quot;, &quot;verified&quot;]))</pre>
+<p class="excap">one week of GRACEFO-1, then read the first day</p>
+<pre class="example">days = datetime(2020,1,1) + caldays(0:6);
+r = gracefoReading.fetchKinematicOrbit(days, &#x27;Satellites&#x27;, &quot;GRACEFO-1&quot;);
+orbit = gracefoReading.readItsgProduct(fullfile(r.folder(1), r.file(1)));</pre>
+<h2>See Also</h2><p><a href="gracefoReading.readItsgProduct.html"><code>gracefoReading.readItsgProduct</code></a>, <a href="gracefoReading.findItsgFiles.html"><code>gracefoReading.findItsgFiles</code></a>, <a href="gracefoReading.dataPool.html"><code>gracefoReading.dataPool</code></a>, <a href="gracefoReading.fetchL1b.html"><code>gracefoReading.fetchL1b</code></a>, <code>setupGraceFOReading</code></p>
+<div class="footer">gracefoReading v1.7.0 &middot; 2026-11-28 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+</body></html>

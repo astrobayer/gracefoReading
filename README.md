@@ -1,6 +1,6 @@
 # gracefoReading — GRACE-FO Level-1B ASCII reading toolbox for MATLAB
 
-Version 1.6.0 — 2026-11-28 — MIT license — requires MATLAB R2020b+
+Version 1.7.0 — 2026-11-29 — MIT license — requires MATLAB R2020b+
 Developed with Claude Sonnet 5 (Anthropic).
 
 Reads any GRACE-FO Level-1B RL04 ASCII product (ACT1B/ACC1B, SCA1B,
@@ -72,9 +72,9 @@ RL04 files of 2020-01-01 (all seven products above).
 convention, `docs/DATA_POOL.md`): it puts the toolbox on the path and saves it,
 registers the documentation, downloads the test data into the pool's product
 folders (from `tests/data/SOURCES.json`, SHA-256 checked, 175 MB on an empty pool)
-and the reference day of every product it owns (2020-01-01 for GRACE-FO Level-1B and
-Level-1A, 2008-01-01 for GRACE Level-1B; 752 MB on an empty pool, the test data
-included). It states the size before downloading, skips what is already there, and
+and the reference day of every product it owns (2020-01-01 for GRACE-FO Level-1B,
+Level-1A and the ITSG kinematic orbits, 2008-01-01 for GRACE Level-1B, 2020-01 for
+AEI LRI1B v52; 1064 MB on an empty pool, the test data included). It states the size before downloading, skips what is already there, and
 downloads nothing but warns when no pool is set.
 
 ```matlab
@@ -84,16 +84,18 @@ setupGraceFOReading('TestData', false, 'Fetch', "none")   % path and docs only
 
 The pool is the `DataPool` argument, else the environment variable `DATAPOOL`, else
 the preference `astrobayer/dataPool` (written by any astrobayer setup given
-`DataPool`); `READING_DATA_POOL` is read for 1.6.0 only, with a warning
+`DataPool`); `READING_DATA_POOL` is read for 1.6.0 and 1.7.0 only, with a warning
 (`gracefoReading.dataPool`).
 
-gracefoReading owns the Level-1 day folders of the pool and fetches them for every
-toolbox:
+gracefoReading owns the Level-1 day folders, the ITSG kinematic orbits and the AEI
+LRI1B v52 months of the pool, and fetches them for every toolbox:
 
 ```matlab
 r = gracefoReading.fetchL1b(datetime(2020,1,1) + caldays(0:6));   % -> GRACEFO/L1B/RL04/2020/<day>/
 gracefoReading.fetchL1b("2020-01-02", 'Level', "L1A", 'Archives', "noLRI");
 gracefoReading.fetchL1b("2008-01-01", 'Mission', "GRACE");          % -> GRACE/L1B/JPL/RL02/2008/<day>/
+gracefoReading.fetchKinematicOrbit("2020-01-01");   % -> ITSG/operational/<sat>/kinematicOrbit/2020/
+gracefoReading.fetchAeiLri1b("2020-01");            % -> GRACEFO/LRI1B/AEI_v52/2020-01/ (the Q1 zip)
 ```
 
 ## Verify the installation
@@ -106,7 +108,7 @@ results = runtests('tests');  table(results)
 `tests/realdata/`, or in the data pool: first in the product folder
 `tests/data/SOURCES.json` gives each file (`schema` 2; per source `id`, `url`,
 `folder`, `files`, `MB`, `sha256`, `licence`, `licenceText`, `description`), then,
-for 1.6.0 only, in the old `RawData\tests\realdata\` and at the pool root. Tests
+for 1.6.0 and 1.7.0 only, in the old `RawData\tests\realdata\` and at the pool root. Tests
 for absent files are skipped automatically. `tests/testDataSources.m` fails when a
 test looks for a pool file the list does not name, or the list names a file no test
 reads.

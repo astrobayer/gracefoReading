@@ -62,7 +62,7 @@ function [pool, source] = dataPool(options)
 %   WARNINGS
 %     gracefoReading:dataPool:legacyVariable  the pool came from
 %                                         READING_DATA_POOL; set DATAPOOL
-%                                         instead (read for 1.6.0 only)
+%                                         instead (read for 1.6.0 and 1.7.0 only)
 %
 %   EXAMPLES
 %     % 1. where downloads and real-data tests look
@@ -74,7 +74,7 @@ function [pool, source] = dataPool(options)
 %   See also gracefoReading.fetchL1b, setupGraceFOReading,
 %            gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v1.6.0
+%   Toolbox:  gracefoReading v1.7.0
 %   Created:  2026-11-28
 %   Updated:  2026-11-28
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -102,7 +102,7 @@ end
 if source == "READING_DATA_POOL"
     warning('gracefoReading:dataPool:legacyVariable', ...
         ['The data pool came from READING_DATA_POOL, which is read for ', ...
-         'gracefoReading 1.6.0 only. Set DATAPOOL to "%s" instead.'], pool);
+         'gracefoReading 1.6.0 and 1.7.0 only. Set DATAPOOL to "%s" instead.'], pool);
 end
 
 pool = string(localAbsolute(pool));

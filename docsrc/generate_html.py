@@ -189,8 +189,10 @@ deleting the folder (and the pool files) removes the toolbox.</p>
 setupGraceFOReading                          % everything, into the pool already set
 setupGraceFOReading('DataPool', "E:\\DATAPOOL")   % first time: name the pool once
 setupGraceFOReading('Save', false, 'TestData', false, 'Fetch', "none")   % session only, no downloads</pre>
-<p>Further Level-1 days come from the same fetch:</p>
-<pre class="example">gracefoReading.fetchL1b(datetime(2020,1,1) + caldays(0:6));</pre>
+<p>Further days come from the fetch functions:</p>
+<pre class="example">gracefoReading.fetchL1b(datetime(2020,1,1) + caldays(0:6));
+gracefoReading.fetchKinematicOrbit(datetime(2020,1,1) + caldays(0:6));
+gracefoReading.fetchAeiLri1b("2020-01");</pre>
 <p>Requires MATLAB {esc(tb['matlabRelease'])} or later
 (<code>arguments</code> blocks). Verify with:</p>
 <pre class="example">addpath('ci'); results = runCI();   % all suites, reports in artifacts/

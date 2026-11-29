@@ -13,7 +13,7 @@ function [pool, source] = resolvePool(given)
 %       2. the environment variable DATAPOOL;
 %       3. the MATLAB preference astrobayer/dataPool;
 %       4. the environment variable READING_DATA_POOL, this toolbox's
-%          old name, read for 1.6.0 and 1.7.0 only.
+%          old name, read through 2.0.0.
 %
 %     Nothing is raised and nothing is printed: gracefoReading.dataPool
 %     turns the answer into an error or a warning, and the tests use
@@ -50,9 +50,9 @@ function [pool, source] = resolvePool(given)
 %
 %   See also gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v1.7.0
+%   Toolbox:  gracefoReading v2.0.0
 %   Created:  2026-11-28
-%   Updated:  2026-11-28
+%   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

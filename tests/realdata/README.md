@@ -1,25 +1,72 @@
-# Real PO.DAAC test data
+# Real test data (committed)
 
-`testRealData.m` looks for real GRACE-FO RL04 files here by their
-original names. Included with the toolbox (small):
+Every file in this folder is real published data, cut small, or (the
+classic `.asc` twins) generated from it. The fast tests (`testRealData`,
+`testItsgProducts`, `testClassicProducts`, `testEventLists`) read only
+these files: never the data pool, never the network (2.0.0). The full
+published days are read by the realdata tier, `testRealDataFull` (tag
+`realdata`), from the user's pool, only when started by hand; it skips
+what is absent. Where each full day goes in the pool is in
+`docs/DATA_POOL.md` section 6, and `setupGraceFOReading` prints it.
 
-    MAS1B_2020-01-01_C_04.txt      (~8 KB)
-    THR1B_2020-01-01_C_04.txt      (~95 KB)
+Line endings: the files are published, cut and committed with LF. A
+Windows checkout may turn them into CRLF; the readers accept both, and
+`testExcerpts` hashes the text with LF line endings.
+
+## Excerpts cut by tests/data/make_excerpts.m
+
+Cut on 2026-11-29 from the owner's pool by
+`make_excerpts("E:\DATAPOOL")`: the YAML header byte for byte except
+`num_records`, rewritten to the records kept, then the first N records
+unchanged. Header fields that describe the full day
+(`time_coverage_end` and the like) are kept as published; the readers
+must not depend on them. `testExcerpts` checks this table against the
+files (name, SHA-256 of the excerpt, size limits, and that a test reads
+each one).
+
+| File | Source below the pool | Records kept | Cut | Licence | SHA-256 of the original | SHA-256 of the excerpt (LF) |
+|---|---|---|---|---|---|---|
+| `ACT1B_2020-01-01_C_04.txt` | `GRACEFO/L1B/RL04/2020/2020-01-01/ACT1B_2020-01-01_C_04.txt` | 120 of 86400 | 1..120 | NASA | `8812ad569488670d1d6aa35183685d853c9fcbfcb1951d073784fb761dc6d5f9` | `e3347c5c309d28ade798fb5596c87b7b8d10df6e68cacfcd7608841d46e91bc7` |
+| `GNV1B_2020-01-01_C_04.txt` | `GRACEFO/L1B/RL04/2020/2020-01-01/GNV1B_2020-01-01_C_04.txt` | 60 of 86400 | 1..60 | NASA | `e0386c7fe6ff1c647a9ef965169ade5b8af249ae27ededc4217566fcedc71267` | `2ab4ee3c24ee91f03b93964a6ca6b68962caa0d64b460be0420eff620b0d4e85` |
+| `SCA1B_2020-01-01_C_04.txt` | `GRACEFO/L1B/RL04/2020/2020-01-01/SCA1B_2020-01-01_C_04.txt` | 120 of 86400 | 1..120 | NASA | `5c6ac88cbb6882cadb29bc6558171ae0a460cd1fb4ec8a063ee26933ccae24b7` | `a325e31358db576b00a1b43179f2f0f00f0def736a3a55cbee776b9b953117c8` |
+| `KBR1B_2020-01-01_Y_04.txt` | `GRACEFO/L1B/RL04/2020/2020-01-01/KBR1B_2020-01-01_Y_04.txt` | 60 of 17280 | 1..60 | NASA | `2fa57353e650e0a92e40515344f8c3cb2dc4e772fa835df6ddd87a3fbef9978b` | `f87303bab784ff4ecdead257d2bfe442528b0a96b61ff8ee905e015df2e60715` |
+| `LRI1B_2020-01-01_Y_04.txt` | `GRACEFO/L1B/RL04/2020/2020-01-01/LRI1B_2020-01-01_Y_04.txt` | 60 of 43200 | 1..60 | NASA | `f22d72770d781e2fd57c3b3eb67dd149052375a8b71a110d0317d89e2dc07b13` | `b6ccfb599a3717e1a4415edb50cc6f830469e108804a3501c1ab3cf86a287f72` |
+| `AHK1B_2020-01-01_C_04.txt` | `GRACEFO/L1B/RL04/2020/2020-01-01/AHK1B_2020-01-01_C_04.txt` | 120 of 864077 | 1..120 | NASA | `81d7831c775cc5d16bd1f8bec9bbaedc3607776e9a3d899d563ec7214ff943e0` | `9d9fb3315da333c6ba142ed57f4a7190897316d353b5e97bda5b19814cae5357` |
+| `LHK1B_2020-01-01_C_04.txt` | `GRACEFO/L1B/RL04/2020/2020-01-01/LHK1B_2020-01-01_C_04.txt` | 600 of 1169274 | 1..600 | NASA | `71260b61800db0bd7bad4b930776885ded1efeb550494815cf19dd7220a38e77` | `a61233fbc9e758dbc942824fb5a97731c8f1b9f056914c91ef43b818d421306d` |
+| `LRI1B_2020-01-01_Y_52.txt` | `GRACEFO/L1B/AEI_v52/LRI1B/2020-01/LRI1B_2020-01-01_Y_52.txt` | 60 of 43200 | 1..60 | CC BY 3.0 | `d16e49b7036d9d1843ae723f4d015a30e6f90807f44c7403bb8960cb4807ca5f` | `4e42bc9da41762c7ed1e3688e1999dbe00c4882dd60c3edb973907583ed030e1` |
+
+Why these lengths: 1-2 min of each 1 Hz product, 5 min of KBR1B at 5 s,
+2 min of LRI1B at 2 s; AHK1B keeps all 36 declared variables (they are
+in the header); LHK1B runs to record 600 so that records 427 and 429,
+the first two whose sensor name holds a space (file lines 537 and 539),
+are in it. The AEI file sits in the pool where timeSeriesPreparation's
+D-6 put it (`GRACEFO/L1B/AEI_v52/LRI1B/`), not yet in the owner folder
+`GRACEFO/LRI1B/AEI_v52/`.
+
+Licences (read 2026-11-29; `THIRD_PARTY_NOTICES.md`):
+
+- **NASA**: each GRACE-FO Level-1B file names in its header
+  (`license:`) the NASA data and information policy; NASA's data-use
+  guidance makes data of a NASA-led mission without a marked
+  restriction CC0, and asks for a citation: the DOI in each file's
+  `id` attribute, 10.5067/GFJPL-L1B04.
+- **CC BY 3.0**: AEI LRI1B v52, data.uni-hannover.de, cite Misfeldt,
+  Müller, Müller (2022), doi:10.25835/0aiar7px.
+- **ITSG** (the five `GRACEFO-1_*` files below, committed since 1.1):
+  the server's README grants use "for any application" and asks for an
+  acknowledgment, but names no licence and says nothing about
+  redistribution. That question is open (HANDOVER); no new ITSG
+  excerpt was added.
+
+## The committed files of 1.x
+
+These were cut before 2.0.0, by hand (records and method below):
+
+    MAS1B_2020-01-01_C_04.txt      (~8 KB, the whole published file)
+    THR1B_2020-01-01_C_04.txt      (~95 KB, the whole published file)
     ACH1B_2020-01-01_D_04.txt      (~25 KB, trimmed - see below)
     CLK1B_2020-01-02_C_04.txt      (~12 KB, trimmed - see below)
     TIM1B_2020-01-02_D_04.txt      (~10 KB, trimmed - see below)
-
-To enable the full acceptance suite, copy in addition (too large to
-bundle; obtain from PO.DAAC, https://podaac.jpl.nasa.gov/, or the ISDC
-mirror):
-
-    ACT1B_2020-01-01_C_04.txt      (~14 MB)
-    GNV1B_2020-01-01_C_04.txt      (~23 MB)
-    SCA1B_2020-01-01_C_04.txt      (~11 MB)
-    KBR1B_2020-01-01_Y_04.txt      (~4 MB)
-    LRI1B_2020-01-01_Y_04.txt      (~8 MB)
-    AHK1B_2020-01-01_C_04.txt      accelerometer housekeeping
-    LHK1B_2020-01-01_C_04.txt      LRI housekeeping
 
 Which ISDC daily archive (`gracefo_1B_2020-01-01_RL04.ascii.<set>.tgz`)
 holds which file, MEASURED by listing the three on 2026-11-07:
@@ -28,36 +75,18 @@ holds which file, MEASURED by listing the three on 2026-11-07:
     .LRI    (28 MB)   LHK1B, LRI1B
     .ACX    (17 MB)   ACH1B
 
-AHK1B is in `.noLRI`; this file said `.LRI` until then. ACH1B no longer
-waits: it is bundled. toolboxInstaller's *Get test data* (1.3.3 and
-later) fetches exactly these files, pinned by SHA-256, into the pool.
-
-**The list is `tests/data/SOURCES.json`** (1.4.0), owned by this
-repository and read from it by the installer: each source's `url`,
-`files` (relative to `<DATAPOOL>\RawData\tests\realdata\`), `MB`,
-`sha256`, `licence`, `licenceText` and `description`. It holds the seven
-L1B files above plus `GRACEFO-1_kinematicOrbit_2020-01-01.txt`, the full
-ITSG day that `testItsgProducts/testFullDayKinematicJitter` reads from
-the pool only. `tests/testDataSources.m` derives the pool names from the
-tests (`resolveFixture` arguments, and `requireFile` arguments not
-bundled here) and requires them to equal the listed files, so a new pool
-fixture without an entry, or an entry no test reads, fails the suite.
-
-**A bundled fixture can be shadowed, and one of them was.** The lookup
-is pool first, this folder second, so a full-day file of the same name
-in the pool replaces the trimmed extract. That is exactly what happened
-to ACH1B on CI run 35707090459: the owner's pool holds the full
-published day under the bundled name, the row read 86 400 records where
-it asserted 120, and it failed on exactly the four length-dependent
-lines while agreeing on every value. A fixture that passes only when
-the pool is absent is not an acceptance point, so `testACH1B` now
-**derives** what depends on the record count and refuses any length
-that is neither 120 nor 86 400.
+**A committed fixture could be shadowed, and one of them was** (1.x).
+Until 2.0.0 the lookup was pool first, this folder second, so a
+full-day file of the same name in the pool replaced the trimmed
+extract: on CI run 35707090459 `testACH1B` read 86 400 records where it
+asserted 120. The fast tier no longer reads the pool, so this cannot
+happen any more; `testACH1B` keeps deriving its length-dependent
+expectations from the record count.
 
 **The two clock fixtures (issue #29)** are 60 records each of the
 published 2020-01-02 files, header and record text byte for byte, with
 only `num_records` rewritten. They were copied from the runner's
-DATAPOOL (`GRACEFO\L1B\RL04\2020\2020-01-02\`) by a scan that printed
+DATAPOOL (`GRACEFO\L1B\...\2020-01-02\`) by a scan that printed
 them as base64 in the CI log of PR #31:
 
 - `CLK1B_2020-01-02_C_04.txt` - records 1..60. The only CLK1B product
@@ -66,32 +95,6 @@ them as base64 in the CI log of PR #31:
 - `TIM1B_2020-01-02_D_04.txt` - records 7862..7921 of 10 800. Records
   11..41 of the extract (7872..7902 of the day) carry receiver time 0
   and qualflg bit 3, "Receiver Time mapping not defined".
-
-The full days are in the pool under `GRACEFO\L1B\...`, not under
-`RawData\tests\realdata`, so they do not shadow these extracts.
-
-`testMAS1B` and `testTHR1B` still hard-code theirs. They would fail the
-same way, loudly rather than silently, if a full day were put in the
-pool under `MAS1B_2020-01-01_C_04.txt` or `THR1B_2020-01-01_C_04.txt`.
-
-Tests for absent files are skipped automatically (assumption failure),
-so the suite passes either way — it simply becomes stricter with data.
-
-## Where the pool is, and where in it these files live
-
-The files above need not sit in this folder. `testRealData` looks
-them up first in the data pool named by the environment variable
-`DATAPOOL` — or, when it is unset, `READING_DATA_POOL`, the older name
-(1.3.2) — and only then here. That variable is the
-**DATAPOOL root**, and the day fixtures live below it:
-
-    <DATAPOOL>\RawData\tests\realdata\<name>
-
-`<DATAPOOL>\<name>` — the variable pointing straight at the
-fixture folder — is still accepted, **for one release only**, so that a
-repository-level and an organisation-level value both work while the
-switch is made. The CI step that lists the pool reports which of the two
-answered each file, so the switch is visible rather than inferred.
 
 
 # ITSG (TU Graz) satellite orbit products
@@ -116,9 +119,9 @@ not a substitute for the full day.
 One property does NOT survive the trim: the kinematic products are
 corrected for receiver clock errors and their sampling is not constant,
 but the departures from 10 s (up to ±291 ns over a day) first occur well
-past record 60. `testFullDayKinematicJitter` covers that and needs the
-complete file, so copy the published originals into the pool (same
-layout as above) to enable it:
+past record 60. `testRealDataFull/testFullDayKinematicJitter` (realdata tier) covers that and needs
+the complete file, so put the published original into the pool, in
+`ITSG/operational/GRACEFO-1/kinematicOrbit/2020/`, to enable it:
 
     GRACEFO-1_kinematicOrbit_2020-01-01.txt            (~2.2 MB)
 
@@ -126,7 +129,7 @@ Obtain them from
 https://ftp.tugraz.at/pub/ITSG/satelliteOrbitProducts/operational/GRACEFO-1/,
 which serves them gzip-compressed only (`kinematicOrbit/2020/...txt.gz`;
 the `.txt` URL is 404). They need not be expanded: the fixture lookup
-(`testRealData.resolveFixture`) accepts `<name>.gz` beside `<name>`, and
+(`testRealDataFull.resolveFixture`) accepts `<name>.gz` beside `<name>`, and
 the readers read `.gz` directly.
 
 The frame and the time system are **not** in these files. They come from

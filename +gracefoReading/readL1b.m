@@ -272,7 +272,7 @@ function [time, obs, aux] = readL1b(fileName, options)
 %            gracefoReading.writeGroopsInstrument,
 %            gracefoReading.readGroopsInstrument, gracefoReading.version
 %
-%   Toolbox:  gracefoReading v1.7.0
+%   Toolbox:  gracefoReading v2.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-09-27
 %   Author:   Matthias Weigelt with support of Anthropic Claude

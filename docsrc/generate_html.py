@@ -181,18 +181,15 @@ def getting_started(tb, docs):
 
 <h2>1. Installation</h2>
 <p>Unpack the toolbox anywhere and run its setup. It adds the toolbox to the
-path and saves it, registers the documentation, and downloads the test data
-and the reference day of every product the toolbox owns into the data pool
-(docs/DATA_POOL.md), stating the size first. Nothing is copied elsewhere, so
-deleting the folder (and the pool files) removes the toolbox.</p>
+path and saves it, registers the documentation, and checks the data pool
+(docs/DATA_POOL.md): for every product it reads it prints whether it is there,
+and for each missing one where to download it and where in the pool it goes.
+It downloads nothing. Nothing is copied elsewhere, so deleting the folder
+removes the toolbox.</p>
 <pre class="example">cd &lt;toolboxRoot&gt;
-setupGraceFOReading                          % everything, into the pool already set
+setupGraceFOReading                          % path, docs, and the data report
 setupGraceFOReading('DataPool', "E:\\DATAPOOL")   % first time: name the pool once
-setupGraceFOReading('Save', false, 'TestData', false, 'Fetch', "none")   % session only, no downloads</pre>
-<p>Further days come from the fetch functions:</p>
-<pre class="example">gracefoReading.fetchL1b(datetime(2020,1,1) + caldays(0:6));
-gracefoReading.fetchKinematicOrbit(datetime(2020,1,1) + caldays(0:6));
-gracefoReading.fetchAeiLri1b("2020-01");</pre>
+setupGraceFOReading('Save', false)           % this session only</pre>
 <p>Requires MATLAB {esc(tb['matlabRelease'])} or later
 (<code>arguments</code> blocks). Verify with:</p>
 <pre class="example">addpath('ci'); results = runCI();   % all suites, reports in artifacts/

@@ -20,7 +20,7 @@ function result = benchmarkParse(options)
 %     difference, so a run where reading the bytes already dominates
 %     settles O-7 in the negative on its own.
 %
-%     The file is looked up through testRealData.resolveFixture, the
+%     The file is looked up through testRealDataFull.resolveFixture, the
 %     one authority for where a fixture lives in the data pool, so
 %     this script and the acceptance suite can never look in different
 %     places. The tests folder is added to the path for the lookup and
@@ -90,9 +90,9 @@ function result = benchmarkParse(options)
 %
 %   See also gracefoReading.readL1b, runCI
 %
-%   Toolbox:  gracefoReading v1.7.0
+%   Toolbox:  gracefoReading v2.0.0
 %   Created:  2026-09-22
-%   Updated:  2026-11-08
+%   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -164,7 +164,7 @@ end
 
 % ========================================================================
 function f = localResolveFromPool(name)
-% One authority for the fixture layout: testRealData.resolveFixture.
+% One authority for the fixture layout: testRealDataFull.resolveFixture.
 % Duplicating the two candidate paths here is what would let this
 % script and the acceptance suite disagree about where the pool keeps
 % its day files, which is precisely what G-07 exists to prevent.
@@ -179,5 +179,5 @@ if ~onPath
     addpath(testsDir);
     restore = onCleanup(@() rmpath(testsDir)); %#ok<NASGU>
 end
-f = testRealData.resolveFixture(char(name));
+f = testRealDataFull.resolveFixture(char(name));
 end

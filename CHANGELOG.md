@@ -1,5 +1,111 @@
 # Changelog — gracefoReading
 
+## 2.0.0 — 2026-11-29
+
+MAJOR: public functions and setup options are removed. This is wave 1 of
+`toolboxInstaller/PLAN_USER_DATA_LEAN_CI.md` (approved by the owner 2026-11-29):
+no toolbox downloads data, the user does; tests read small committed excerpts;
+the pull-request CI takes 5 min or less; full-data and speed runs start only by
+hand. PR #44 (`fetchItsgProduct`) was closed unmerged (D9).
+
+### Removed
+
+- `gracefoReading.fetchL1b`, `gracefoReading.fetchKinematicOrbit`,
+  `gracefoReading.fetchAeiLri1b`, and their internals `fetchArchive`,
+  `bulkItems`, `l1bArchive`, `aeiMonth`, `itsgKinematicFile`, `readSources`,
+  `parseDays`. Nothing in the toolbox opens a network connection any more.
+- `setupGraceFOReading` options `TestData`, `Fetch` and `Downloader`: passing
+  one raises `gracefoReading:setup:optionRemoved`, naming the plan. The
+  warnings `gracefoReading:setup:noPool` and `gracefoReading:setup:fetchFailed`
+  are gone with the downloads.
+- `tests/data/SOURCES.json` (URLs and digests of the downloads); the realdata
+  file list moved into the catalogue (`poolCatalogue`, `testFiles` and
+  `testFolder`).
+- The weekly `schedule` of `ci.yml` and the `extended` dispatch input.
+
+### Changed
+
+- **`setupGraceFOReading` prints where the data go.** After the path and the
+  documentation it checks the pool and prints, for every product the toolbox
+  reads, `[ok]` with the folder that holds it, or `[missing]` with `from`
+  (landing page or URL pattern), `file` (the file patterns), `then` (what to do
+  with them) and `to` (the folder below the pool). Without a pool it prints how
+  to set `DATAPOOL` and the folders below `<pool>`. Missing data never make it
+  fail. `[ok]` follows `<sat>` and `<product>` down to the product folder, so
+  another ITSG product of a satellite does not make its kinematic orbits `[ok]`.
+  `MovePool` stays: it moves the user's own files and downloads nothing.
+- `internal/poolCatalogue` is the one catalogue (D3): per product the folder,
+  source, files, what to do with them, licence and owner, and the files the
+  realdata tier reads. `docs/DATA_POOL.md` section 6 is the same table, and
+  `testDataPoolConvention/testSectionSixTableIsTheCatalogue` keeps the two in
+  step row by row. The ITSG products other than the kinematic orbits point to
+  NonGravForces' section 6.
+- `docs/DATA_POOL.md` sections 4 and 5 are the plan's text ("One documenting
+  toolbox per product", "What a setup does"); `APPROVED_SHA256` follows.
+  Section 3 is unchanged here: its "Owner (fetches it)" column and the fetch
+  names in it are renamed in toolboxInstaller after the waves (plan, end of
+  section 6).
+- The old pool layouts (`RawData/tests/realdata`, the pool root) and
+  `READING_DATA_POOL` stay readable through 2.0.0 (their drop condition, a
+  realdata run with every file in its product folder, is still unmet: 8 of 9 on
+  the owner's pool, the ITSG kinematic orbit answers from `RawData`).
+- Licences read on 2026-11-29 (`THIRD_PARTY_NOTICES.md`, new): GRACE-FO
+  Level-1B files name the NASA data policy (CC0 by NASA's data-use guidance,
+  citation asked); AEI LRI1B v52 is CC BY 3.0; ITSG names no licence (open,
+  HANDOVER O-18).
+
+### Tests — tiers
+
+- **fast** (every pull request, committed files only, never the pool or the
+  network): **193**. **realdata** (tag `realdata`, `ci.yml` dispatch
+  `tier=realdata`): **9**, in the new `testRealDataFull`. `runCI('Tier', ...)`
+  selects them; the fast tier excludes the tags `realdata` and `speed`.
+- New excerpts, cut by `tests/data/make_excerpts.m` from the owner's pool and
+  listed in `tests/realdata/README.md` (source, licence, SHA-256 of the
+  original and of the excerpt, cut): ACT1B 120, GNV1B 60, SCA1B 120, KBR1B 60,
+  LRI1B 60, AHK1B 120, LHK1B 600 records of 2020-01-01, and AEI LRI1B v52 60
+  records; 191 782 bytes together, the largest 36 989 bytes.
+- The 9 tests that skipped without a pool:
+  - `testRealData` ACT1B, GNV1B, SCA1B, KBR1B, LRI1B, AHK1B, LHK1B and
+    `testMultiFileMixedProductsRejected` now run in the fast tier on the
+    excerpts. What depends on the record count is derived from it; the first
+    values are read off the files' text; LHK1B's two space-bearing sensor names
+    (records 427 and 429) were counted with Python.
+  - Their full-day golden numbers (86 400 records; AHK1B 864 077 with a
+    32-character `prod_flag`; LHK1B 1 169 274 with 2 886 space-bearing names)
+    moved unchanged to `testRealDataFull`, with a full-day ACH1B point (the
+    fast `testACH1B` now reads only the 120-record extract) and
+    `testFullDayKinematicJitter` (from `testItsgProducts`).
+- New fast tests: `testRealData/testAeiLRI1B` (the AEI dialect read by the
+  generic reader; its epochs equal JPL's LRI1B exactly), `testExcerpts` 5 (the
+  provenance table against the files and the cutting script, the 1 MB / 5 MB
+  limits of D4, every committed file read by a test),
+  `testSourceIntegrity/testNoNetworkCallInShippedCode` and its twin, check 4 of
+  `docsrc/sourceIntegrity.py` (D1: `websave`, `webread`, `webwrite`,
+  `urlread`, `urlwrite`, `matlab.net.http`, `ftp(` in any `.m` file).
+- Deleted with their code: `testFetchL1b` 11, `testFetchKinematicOrbit` 6,
+  `testFetchAeiLri1b` 10, `testDataSources` 6. `testSetupData` 7 -> 6, rewritten
+  for the report. Fast tier: 221 - 27 - 6 + 5 + 1 + 1 - 1 - 1 = 193.
+- Fault-injected: a changed excerpt byte, a 1.2 MB file and an unread file each
+  failed exactly their `testExcerpts` point; a licence edited in section 6
+  failed exactly `testSectionSixTableIsTheCatalogue`; a `websave` call failed
+  check 4 and `testNoNetworkCallInShippedCode`. The first version of the
+  "unread file" check passed the injected file (`contains` with a pattern list
+  matches any part); fixed before it was recorded.
+- Local, R2026a Update 4, predicted before the run: fast **193 / 0 / 0** with
+  and without `DATAPOOL` (20.9 s with coverage, 14.2 s of test time; 1.7.0 took
+  259 s of test time on A8, 191 s of it in the pool tests); realdata on the
+  owner's pool **9 / 0 / 0** (134 s). The first fast run missed, 189 / 4 / 4:
+  `testSetup` still passed the removed options. `pathdef.m` untouched.
+
+### CI
+
+- `ci.yml`: `pull_request` runs the documentation gate and the fast tier
+  (`local / MATLAB local`, `timeout-minutes: 8`, no pool report); manual
+  starts take `tier` = `fast`, `realdata` (pool report, then
+  `runCI('Tier', "realdata")`) or `speed` (`benchmarkParse` on A8). No
+  schedule.
+
 ## 1.7.0 — 2026-11-29
 
 ### Added — the kinematic orbits and the AEI LRI1B months get their fetches

@@ -7,18 +7,19 @@ function report = reportPool()
 %   DESCRIPTION
 %     A missing pool and a pool with the wrong layout produce the same
 %     skipped points in the suite and are otherwise indistinguishable
-%     (G-07). The CI job therefore runs this before the suite, in the
-%     same MATLAB session, and it prints for every file the real-data
-%     tests look for whether it was FOUND - and which candidate
-%     answered: the product folder (docs/DATA_POOL.md, 1.6.0), the old
+%     (G-07). The realdata CI job therefore runs this before the suite, in
+%     the same MATLAB session, and it prints for every file the realdata
+%     tier (testRealDataFull) looks for whether it was FOUND - and which candidate
+%     answered: the product folder (docs/DATA_POOL.md section 6.3), the old
 %     RawData\tests\realdata, or the pool root - or is ABSENT.
 %
-%     The lookup is testRealData.resolveFixture's, the one authority
-%     for the fixture layout, and the pool is testRealData.resolvePool's,
+%     The lookup is testRealDataFull.resolveFixture's, the one authority
+%     for the fixture layout, and the pool is testRealDataFull.resolvePool's,
 %     so this report and the suite cannot look in different places. The
 %     tests folder is added to the path for the lookup and removed
 %     again, because setupGraceFOReading deliberately keeps it off. The
-%     list of names is the one the workflow step carried until 1.5.0.
+%     names are the catalogue's (gracefoReading.internal.poolCatalogue,
+%     testFiles), the same list testRealDataFull.resolveFixture uses.
 %
 %     Only the configuration is asserted: a pool that is set but names
 %     no folder is refused. With no pool at all the function says so and
@@ -35,10 +36,9 @@ function report = reportPool()
 %                file (string, the path that answered, or "")
 %
 %   ACCURACY AND LIMITATIONS
-%     - The names are the pool files of testRealData and
-%       testItsgProducts as of 1.6.0; a new pool fixture appears here
-%       only when it is added to the list below. testDataSources is what
-%       keeps tests/data/SOURCES.json complete, not this report.
+%     - A realdata test that reads a file the catalogue does not list
+%       is not reported here; such a file also has no product folder in
+%       testRealDataFull.resolveFixture.
 %     - A file counts as found when it exists; its content is not
 %       checked (gracefoReading.verifyDataPool does that).
 %
@@ -52,23 +52,13 @@ function report = reportPool()
 %
 %   See also benchmarkParse, runCI, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v1.7.0
+%   Toolbox:  gracefoReading v2.0.0
 %   Created:  2026-11-28
-%   Updated:  2026-11-28
+%   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
-want = ["ACT1B_2020-01-01_C_04.txt"
-        "GNV1B_2020-01-01_C_04.txt"
-        "SCA1B_2020-01-01_C_04.txt"
-        "KBR1B_2020-01-01_Y_04.txt"
-        "LRI1B_2020-01-01_Y_04.txt"
-        "MAS1B_2020-01-01_C_04.txt"
-        "THR1B_2020-01-01_C_04.txt"
-        "ACH1B_2020-01-01_D_04.txt"
-        "AHK1B_2020-01-01_C_04.txt"
-        "LHK1B_2020-01-01_C_04.txt"
-        "GRACEFO-1_kinematicOrbit_2020-01-01.txt"];
-
+c = gracefoReading.internal.poolCatalogue();
+want = [c.testFiles]';
 here = fileparts(mfilename('fullpath'));
 testsDir = fullfile(fileparts(here), 'tests');
 if ~any(strcmp(strsplit(path, pathsep), testsDir))
@@ -86,14 +76,14 @@ if strlength(given) > 0 && ~isfolder(given)
     error('gracefoReading:ci:dataPoolMissing', ...
         'The data pool from %s is %s, which is not a folder.', source, given);
 end
-pool = testRealData.resolvePool();
+pool = testRealDataFull.resolvePool();
 if strlength(pool) == 0
     fprintf('reportPool: no data pool is set (or it is no folder); real-data points will skip.\n');
     return
 end
 fprintf('pool root : %s\n', pool);
 for k = 1:numel(want)
-    [f, where] = testRealData.resolveFixture(want(k));
+    [f, where] = testRealDataFull.resolveFixture(want(k));
     if strlength(f) == 0
         fprintf('  ABSENT  %s\n', want(k));
         continue
@@ -104,7 +94,7 @@ for k = 1:numel(want)
     d = dir(f);
     fprintf('  FOUND   %-42s %10d B  [%s]\n', want(k), d.bytes, where);
 end
-fprintf('%d of %d found; %d in product folders, %d via an old layout (read for 1.6.0 and 1.7.0 only)\n', ...
+fprintf('%d of %d found; %d in product folders, %d via an old layout (read through 2.0.0)\n', ...
     sum(report.found), numel(want), sum(report.where == "product folder"), ...
     sum(report.found & report.where ~= "product folder"));
 end

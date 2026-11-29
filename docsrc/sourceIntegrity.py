@@ -23,6 +23,11 @@ CHECKS
       "Toolbox:" provenance stamps. Symptom of check 1 having been
       repaired by insertion rather than by replacement.
   3 empty help        - a function file with no help block.
+  4 network call      - websave, webread, webwrite, urlread, urlwrite,
+      matlab.net.http or ftp( anywhere in a .m file, code or comment
+      (plan of 2026-11-29, D1: no toolbox downloads anything, and no
+      test touches the network). gunzip, untar and unzip of local files
+      are not network calls.
 
 USAGE
   python3 docsrc/sourceIntegrity.py [--root DIR]
@@ -39,6 +44,7 @@ Author:   Matthias Weigelt with support of Anthropic Claude
 
 import argparse
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -46,6 +52,8 @@ from mfile import comment_inside_decl, help_span      # noqa: E402
 
 SKIP_DIRS = {'.git', '.github', 'artifacts', 'html', 'doc'}
 STAMP = '%   Toolbox:  gracefoReading'
+NETWORK = re.compile(r'\b(websave|webread|webwrite|urlread|urlwrite)\b'
+                     r'|matlab\.net\.http|\bftp\(')
 
 
 def source_files(root):
@@ -92,6 +100,12 @@ def check(path):
     first, stop = help_span(lines)
     if is_function and stop == first:
         out.append('no help block')
+
+    for i, ln in enumerate(lines):
+        m = NETWORK.search(ln)
+        if m:
+            out.append(f'line {i + 1}: network call "{m.group(0)}" - '
+                       f'no toolbox code or test may download (D1)')
 
     return out
 

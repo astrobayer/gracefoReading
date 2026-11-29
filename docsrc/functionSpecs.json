@@ -1057,18 +1057,6 @@
     {
       "name": "dataPool",
       "purpose": "Root folder of the astrobayer data pool"
-    },
-    {
-      "name": "fetchL1b",
-      "purpose": "Download GRACE-FO or GRACE Level-1 day archives into the data pool"
-    },
-    {
-      "name": "fetchKinematicOrbit",
-      "purpose": "Download ITSG kinematic-orbit day files into the data pool"
-    },
-    {
-      "name": "fetchAeiLri1b",
-      "purpose": "Download months of the AEI alternative LRI1B v52 into the data pool"
     }
   ]
 }

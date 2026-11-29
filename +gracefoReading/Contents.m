@@ -22,12 +22,8 @@
 % Data pool
 %   gracefoReading.dataPool              - Root folder of the astrobayer data pool
 %                                          (DataPool, DATAPOOL, astrobayer/dataPool).
-%   gracefoReading.fetchL1b              - Download GRACE-FO / GRACE Level-1 day
-%                                          archives into the pool's day folders.
-%   gracefoReading.fetchKinematicOrbit   - Download ITSG kinematic-orbit day files
-%                                          into the pool, kept compressed.
-%   gracefoReading.fetchAeiLri1b         - Download months of the AEI alternative
-%                                          LRI1B v52 into the pool.
+%   (gracefoReading downloads nothing; setupGraceFOReading prints where
+%   to get each product and where in the pool it goes.)
 %
 % Utilities
 %   gracefoReading.decodeQualFlags       - Decode bit-string quality/product flags
@@ -48,5 +44,5 @@
 %
 %   Toolbox:  gracefoReading v1.7.0
 %   Created:  2026-08-01
-%   Updated:  2026-11-28
+%   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude

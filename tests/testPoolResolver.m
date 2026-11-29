@@ -4,8 +4,8 @@ classdef testPoolResolver < matlab.unittest.TestCase
 %   DESCRIPTION
 %     docs/DATA_POOL.md section 1 fixes one order for every toolbox:
 %     the DataPool argument, the environment variable DATAPOOL, the
-%     preference astrobayer/dataPool, then (for this toolbox, for 1.6.0
-%     and 1.7.0 only) READING_DATA_POOL with a warning; otherwise an error with an
+%     preference astrobayer/dataPool, then (for this toolbox, through
+%     2.0.0) READING_DATA_POOL with a warning; otherwise an error with an
 %     identifier. Each point sets exactly the candidates it needs and
 %     clears the others, so the result can only come from the one the
 %     order says.
@@ -28,7 +28,7 @@ classdef testPoolResolver < matlab.unittest.TestCase
 %       notFolder, and it is NOT passed over for a later candidate
 %     - a relative pool comes back absolute; the source output names
 %       the candidate
-%     - testRealData.resolveFixture finds a pool file in its product
+%     - testRealDataFull.resolveFixture finds a pool file in its product
 %       folder first, then in RawData/tests/realdata, then at the root;
 %       a kept .gz answers the plain name; a bundled excerpt's name is
 %       never looked up in the Level-1B day folder
@@ -45,7 +45,7 @@ classdef testPoolResolver < matlab.unittest.TestCase
 %
 %   Toolbox:  gracefoReading v1.7.0
 %   Created:  2026-11-28
-%   Updated:  2026-11-28
+%   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -150,7 +150,7 @@ classdef testPoolResolver < matlab.unittest.TestCase
 
     methods (Test, TestTags = {'contract'})
         function testFixtureLookupPrefersProductFolder(testCase)
-            % testRealData.resolveFixture: product folder first, then the
+            % testRealDataFull.resolveFixture: product folder first, then the
             % old RawData/tests/realdata, then the root; a bundled-only
             % name never gets a product-folder candidate.
             testCase.env(testCase.poolA, "");
@@ -164,17 +164,17 @@ classdef testPoolResolver < matlab.unittest.TestCase
                 fid = fopen(f, 'w');
                 fclose(fid);
             end
-            [f, where] = testRealData.resolveFixture(name);
+            [f, where] = testRealDataFull.resolveFixture(name);
             testCase.verifyEqual(f, string(fullfile(day, name)));
             testCase.verifyEqual(where, "product folder");
             delete(fullfile(day, name));
-            [f, where] = testRealData.resolveFixture(name);
+            [f, where] = testRealDataFull.resolveFixture(name);
             testCase.verifyEqual(f, string(fullfile(old, name)));
             testCase.verifyEqual(where, "RawData legacy");
             delete(fullfile(old, name));
-            [~, where] = testRealData.resolveFixture(name);
+            [~, where] = testRealDataFull.resolveFixture(name);
             testCase.verifyEqual(where, "root legacy");
-            testCase.verifyEqual(testRealData.resolveFixture("MAS1B_2020-01-01_C_04.txt"), "", ...
+            testCase.verifyEqual(testRealDataFull.resolveFixture("MAS1B_2020-01-01_C_04.txt"), "", ...
                 'a bundled excerpt is not shadowed by the full day in the day folder');
             gz = "GRACEFO-1_kinematicOrbit_2020-01-01.txt";
             itsg = fullfile(testCase.poolA, "ITSG", "operational", "GRACEFO-1", ...
@@ -182,7 +182,7 @@ classdef testPoolResolver < matlab.unittest.TestCase
             mkdir(itsg);
             fid = fopen(fullfile(itsg, gz + ".gz"), 'w');
             fclose(fid);
-            testCase.verifyEqual(testRealData.resolveFixture(gz), ...
+            testCase.verifyEqual(testRealDataFull.resolveFixture(gz), ...
                 string(fullfile(itsg, gz + ".gz")), 'the kept .gz answers the plain name');
         end
     end

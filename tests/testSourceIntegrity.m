@@ -59,7 +59,7 @@ classdef testSourceIntegrity < matlab.unittest.TestCase
 %
 %   Toolbox:  gracefoReading v1.7.0
 %   Created:  2026-09-06
-%   Updated:  2026-09-06
+%   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties (Constant)
@@ -137,6 +137,25 @@ classdef testSourceIntegrity < matlab.unittest.TestCase
                 end
             end
             testCase.verifyEmpty(bad, testCase.report('duplicate help block', bad));
+        end
+
+        function testNoNetworkCallInShippedCode(testCase)
+            % Plan of 2026-11-29, D1: no toolbox code, setup or test
+            % downloads. The same check as docsrc/sourceIntegrity.py
+            % check 4; the names are composed so that this file does not
+            % match itself.
+            names = ["web" + ["save", "read", "write"], "url" + ["read", "write"]];
+            pattern = "\<(" + strjoin(names, "|") + ")\>|matlab\.net" + "\.http|\<ftp\(";
+            bad = strings(0, 2);
+            for k = 1:numel(testCase.Files)
+                lines = splitlines(string(fileread(testCase.Files(k))));
+                hit = find(~cellfun(@isempty, regexp(lines, pattern, 'once')), 1);
+                if ~isempty(hit)
+                    bad(end+1, :) = [testCase.rel(testCase.Files(k)), ...
+                        sprintf('line %d: %s', hit, strtrim(lines(hit)))]; %#ok<AGROW>
+                end
+            end
+            testCase.verifyEmpty(bad, testCase.report('network call', bad));
         end
 
         function testHelpIsReachableForEveryPackageFunction(testCase)

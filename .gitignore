@@ -42,6 +42,17 @@ tests/realdata/*.txt.gz
 !tests/realdata/CLK1B_2020-01-02_C_04.txt
 !tests/realdata/TIM1B_2020-01-02_D_04.txt
 
+# The excerpts of 2.0.0, cut by tests/data/make_excerpts.m (~198 KB
+# together); testExcerpts fails on a checkout that lacks one. Same trap.
+!tests/realdata/ACT1B_2020-01-01_C_04.txt
+!tests/realdata/GNV1B_2020-01-01_C_04.txt
+!tests/realdata/SCA1B_2020-01-01_C_04.txt
+!tests/realdata/KBR1B_2020-01-01_Y_04.txt
+!tests/realdata/LRI1B_2020-01-01_Y_04.txt
+!tests/realdata/AHK1B_2020-01-01_C_04.txt
+!tests/realdata/LHK1B_2020-01-01_C_04.txt
+!tests/realdata/LRI1B_2020-01-01_Y_52.txt
+
 # The classic GRACE fixtures are binary (".dat"), so no rule above
 # touches them; they are named here so the set is visible in one place.
 # Four of them also have a generated ASCII twin (".asc"), produced from

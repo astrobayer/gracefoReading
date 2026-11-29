@@ -2,7 +2,7 @@
 
 Toolbox: gracefoReading v1.7.0
 Developed by Matthias Weigelt with the help of Anthropic Claude Opus 5, 2026-08-14;
-the data-pool sections updated 2026-11-28 (Claude Opus 5.5).
+the data-pool sections updated 2026-11-28, the tiers 2026-11-29 (Claude Opus 5.5).
 
 This document explains how to run the toolbox test suites automatically:
 locally, on GitHub-hosted runners, and on a self-hosted runner at the
@@ -13,34 +13,32 @@ the command is identical in all three places.
 
 ## 1. What CI runs
 
-| Job | What it does | Where |
-|---|---|---|
-| `matlab-tests` | `runCI('Exit', true)` → all suites in `tests/`, JUnit + Cobertura reports in `artifacts/` | self-hosted Windows runner |
-| `documentation` | `docsrc/sourceIntegrity.py`, `docsrc/auditHelp.py` (help-text standard) and regeneration of `html/` with a `git diff --exit-code` check | `ubuntu-latest`, Python 3.11 |
+The tiers (plan of 2026-11-29, D5/D6/D8; `docs/DATA_POOL.md` section 5): a pull
+request runs the static gates and the **fast** tier, which reads only files
+committed to the repository and must finish in 5 min or less on A8 (the job's
+`timeout-minutes: 8` is the hard stop). The **realdata** tier and the **speed**
+benchmark run only when started by hand: Actions → ci → "Run workflow", input
+`tier` = `fast`, `realdata` or `speed`. There is no schedule.
 
-Before the suite, in the same MATLAB session, the job runs
-`ci/reportPool.m`, and the weekly or manual `benchmark` job measures the
-parse time:
+| Job | When | What it does | Where |
+|---|---|---|---|
+| `documentation` (Help audit and docs in sync) | every run | `docsrc/sourceIntegrity.py` (including the D1 check: no `websave`, `webread`, `urlread`, ... in any `.m` file), `docsrc/auditHelp.py` (help-text standard) and regeneration of `html/` with a `git diff --exit-code` check | `ubuntu-latest`, Python 3.11 |
+| `local` (local / MATLAB local) | pull request, or `tier=fast` | `runCI('Exit', true)` → every suite in `tests/` except the tags `realdata` and `speed`; JUnit + Cobertura reports in `artifacts/` | self-hosted Windows runner (A8) |
+| `realdata` | `tier=realdata` | `reportPool(); runCI('Tier', "realdata", ...)` → `testRealDataFull`, the full published days in the runner's pool | self-hosted Windows runner |
+| `benchmark` | `tier=speed` | `benchmarkParse`: `readL1b` on one real ACT1B day, printing the per-day and per-year figures that O-7 is decided from; asserts nothing | A8 (label `speed`) |
 
 | Step | What it does | Can it fail the run? |
 |---|---|---|
-| `reportPool()` (before `runCI`) | names every real-data file the suite looks for as FOUND or ABSENT, and for a found one which layout answered: the **product folder** of `docs/DATA_POOL.md` (1.6.0), or one of the old layouts read for 1.6.0 and 1.7.0 only (`RawData\tests\realdata`, the pool root). It uses `testRealData.resolveFixture`, the suite's own lookup | yes: it refuses (`gracefoReading:ci:dataPoolMissing`) a pool that is set but names no folder |
-| `benchmarkParse` (benchmark job) | `readL1b` on one real ACT1B day, printing the per-day and per-year figures that O-7 is decided from | no: it asserts nothing |
+| `reportPool()` (realdata job, before `runCI`) | names every file the realdata tier looks for (the catalogue's `testFiles`) as FOUND or ABSENT, and for a found one which layout answered: the **product folder** of `docs/DATA_POOL.md` section 6.3, or one of the old layouts read through 2.0.0 (`RawData\tests\realdata`, the pool root). It uses `testRealDataFull.resolveFixture`, the tier's own lookup | yes: it refuses (`gracefoReading:ci:dataPoolMissing`) a pool that is set but names no folder |
 
-**The pool on the runner.** The suite resolves the pool as every
-astrobayer toolbox does (`gracefoReading.dataPool`, `docs/DATA_POOL.md`
-section 1): `DATAPOOL`, then the MATLAB preference `astrobayer/dataPool`
-of the runner's user, then — for 1.6.0 and 1.7.0 only — `READING_DATA_POOL`, the
-variable the workflow used to pass. Set `DATAPOOL` as a system variable
-for the runner service (`setx /M DATAPOOL E:\DATAPOOL`, then restart the
-service); a runner with no pool still runs every suite, and the
-real-data points skip (9 of them at 1.6.0 and 1.7.0). The pool on the runner is
-filled by `setupGraceFOReading` run once by hand as the runner user, or
-copied; **CI itself never downloads**: the suite job does not call the
-setup (`runCI` adds the root and restores the path), and the benchmark
-job calls `setupGraceFOReading('Save', false, 'TestData', false,
-'Fetch', "none")`. Every test that exercises a download injects its
-downloader (`testFetchL1b`, `testSetupData`).
+**The pool on the runner** is read by the realdata tier and the benchmark only.
+They resolve it as every astrobayer toolbox does (`gracefoReading.dataPool`,
+`docs/DATA_POOL.md` section 1): `DATAPOOL`, then the MATLAB preference
+`astrobayer/dataPool` of the runner's user, then — through 2.0.0 —
+`READING_DATA_POOL`. Set `DATAPOOL` as a system variable for the runner service
+(`setx /M DATAPOOL E:\DATAPOOL`, then restart the service); a runner with no pool
+runs the realdata tier with all 9 points skipped. The pool is filled by hand, as
+`setupGraceFOReading` prints; **nothing in CI or in the toolbox downloads**.
 
 *Correction, 2026-09-22:* the job table above said Linux + Windows with
 an extra R2020b run. That has not been true since the suites moved to
@@ -107,7 +105,7 @@ The workflow `.github/workflows/ci.yml` is ready to use. Requirements:
      better fit for an institute with a network licence server.
 
 Enabling: push the repository to GitHub — the workflow runs on every
-push and pull request, weekly on Mondays, and on demand via the Actions
+pull request, and on demand via the Actions
 tab ("Run workflow", from `workflow_dispatch`).
 
 Artifacts: each matrix job uploads `artifacts/` (JUnit XML and Cobertura
@@ -232,7 +230,7 @@ the exit status and attach `artifacts/testresults.xml`.
 | Symptom | Cause and fix |
 |---|---|
 | Job green although tests failed | `'Exit'` not passed to `runCI`; MATLAB `-batch` always exits 0 otherwise. |
-| Real-data points skip on the runner | No pool resolved: `reportPool` says `no data pool is set`. Set `DATAPOOL` for the runner service (section 1) and restart it; `READING_DATA_POOL` still works for 1.6.0 and warns. |
+| Real-data points skip on the runner | No pool resolved: `reportPool` says `no data pool is set`. Set `DATAPOOL` for the runner service (section 1) and restart it; `READING_DATA_POOL` still works through 2.0.0 and warns. The fast tier never needs a pool. |
 | `gracefoReading:ci:dataPoolMissing` | `DATAPOOL` (or the preference) names a folder that does not exist on the runner; fix the variable, do not unset it. |
 | `License checkout failed` | `MLM_LICENSE_FILE` not visible to the runner service; set it in `.env` (Linux) or as a system variable (Windows) and restart the service. |
 | `Undefined function 'runCI'` | `addpath('ci')` missing, or the job did not start in the repository root. |

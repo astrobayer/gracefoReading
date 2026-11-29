@@ -23,8 +23,8 @@ function [pool, source] = dataPool(options)
 %
 %     When none is set the function refuses with an error that says
 %     how to set one, rather than guessing a folder: a pool chosen by
-%     guess would scatter downloads of several hundred megabytes over
-%     the disk. A candidate that is set but names no folder is refused
+%     guess would let the user's data and the tests look in different
+%     places. A candidate that is set but names no folder is refused
 %     too, and is not passed over for a later one.
 %
 %   INPUT
@@ -62,21 +62,21 @@ function [pool, source] = dataPool(options)
 %   WARNINGS
 %     gracefoReading:dataPool:legacyVariable  the pool came from
 %                                         READING_DATA_POOL; set DATAPOOL
-%                                         instead (read for 1.6.0 and 1.7.0 only)
+%                                         instead (read through 2.0.0)
 %
 %   EXAMPLES
-%     % 1. where downloads and real-data tests look
+%     % 1. where the setup and the realdata tests look
 %     pool = gracefoReading.dataPool()
 %
 %     % 2. check a folder before passing it on
 %     [pool, src] = gracefoReading.dataPool('DataPool', "E:\DATAPOOL");
 %
-%   See also gracefoReading.fetchL1b, setupGraceFOReading,
+%   See also setupGraceFOReading,
 %            gracefoReading.verifyDataPool
 %
 %   Toolbox:  gracefoReading v1.7.0
 %   Created:  2026-11-28
-%   Updated:  2026-11-28
+%   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -102,7 +102,7 @@ end
 if source == "READING_DATA_POOL"
     warning('gracefoReading:dataPool:legacyVariable', ...
         ['The data pool came from READING_DATA_POOL, which is read for ', ...
-         'gracefoReading 1.6.0 and 1.7.0 only. Set DATAPOOL to "%s" instead.'], pool);
+         'gracefoReading through 2.0.0. Set DATAPOOL to "%s" instead.'], pool);
 end
 
 pool = string(localAbsolute(pool));

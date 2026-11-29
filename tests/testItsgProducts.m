@@ -14,8 +14,8 @@ classdef testItsgProducts < matlab.unittest.TestCase
 %     files with the record-count line adjusted to match. Headers and
 %     record text are byte-for-byte as published, so every format claim
 %     is tested on real bytes. Assertions that need a whole day - the
-%     receiver-clock jitter of the kinematic products - use the full
-%     file from the data pool (docs/DATA_POOL.md) and skip when it is absent.
+%     receiver-clock jitter of the kinematic products - are in the
+%     realdata tier (testRealDataFull, tag "realdata"), on the full file.
 %
 %     Run with:
 %       results = runtests('testItsgProducts'); table(results)
@@ -44,7 +44,7 @@ classdef testItsgProducts < matlab.unittest.TestCase
 %       is the printed precision of the files, not a fitted number.
 %     - The trimmed fixtures sample a constant 10 s; the +-291 ns
 %       variation documented for the kinematic products appears later in
-%       the day and is covered only by the pool test.
+%       the day and is covered only by testRealDataFull.
 %     - No frame rotation or interpolation is tested because the
 %       toolbox performs none.
 %
@@ -54,7 +54,7 @@ classdef testItsgProducts < matlab.unittest.TestCase
 %
 %   Toolbox:  gracefoReading v1.7.0
 %   Created:  2026-09-14
-%   Updated:  2026-11-28
+%   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -71,9 +71,8 @@ classdef testItsgProducts < matlab.unittest.TestCase
                 testCase.addTeardown(@() rmpath(codeDir));
             end
             % Bound to the BUNDLED fixture folder on purpose. Resolving through
-            % the data pool first, as testRealData does, would silently swap
-            % in the full 8640-record day when a pool is configured and break
-            % every count asserted here.
+            % the data pool would silently swap in the full 8640-record day
+            % when a pool is configured and break every count asserted here.
             testCase.dataDir = fullfile(here, 'realdata');
         end
     end
@@ -302,24 +301,6 @@ classdef testItsgProducts < matlab.unittest.TestCase
             testCase.verifyEqual(obs, dg(:, 1:6));
         end
 
-        function testFullDayKinematicJitter(testCase)
-            % Needs the whole published day: the +-291 ns receiver-clock
-            % variation does not occur inside the first 60 records.
-            % One authority for the pool AND for the layout below it:
-            % the fixture sits in its product folder
-            % ITSG/operational/GRACEFO-1/kinematicOrbit/2020, kept .gz as
-            % served; the old RawData\tests\realdata is read for 1.6.0 and 1.7.0 only.
-            f = testRealData.resolveFixture('GRACEFO-1_kinematicOrbit_2020-01-01.txt');
-            testCase.assumeTrue(strlength(f) > 0, ...
-                ['GRACEFO-1_kinematicOrbit_2020-01-01.txt[.gz] not found ', ...
-                 'in the data pool (docs/DATA_POOL.md); skipped']);
-            tns = gracefoReading.readItsgProduct(f, 'TimeFormat', 'gpsns');
-            steps = unique(diff(tns));
-            testCase.verifyGreaterThan(numel(steps), 1, ...
-                'kinematic sampling is documented as not constant');
-            testCase.verifyLessThan(max(abs(steps - int64(10) * int64(1e9))), ...
-                int64(1000), 'departures from 10 s should be sub-microsecond');
-        end
 
     end
 

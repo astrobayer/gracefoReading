@@ -10,7 +10,7 @@ function results = runCI(options)
 %     Single point of access for running the toolbox test suites the
 %     same way everywhere: on a developer machine, on a self-hosted
 %     runner and on GitHub-hosted runners. It puts the toolbox on the
-%     path without side effects, runs every suite in tests/, and writes
+%     path without side effects, runs the suites in tests/ of one tier, and writes
 %     machine-readable reports that CI systems can display: JUnit XML
 %     for test results and Cobertura XML for statement coverage of the
 %     +gracefoReading package.
@@ -39,6 +39,15 @@ function results = runCI(options)
 %                test outcome. Use in -batch invocations only, since it
 %                closes an interactive session.
 %                Options: true | false. Default: false.
+%
+%     'Tier' - string, 1x1
+%                Which tests run (docs/DATA_POOL.md section 5):
+%                "fast" - every suite but those tagged "realdata" or
+%                "speed": committed data only, never the pool or the
+%                network, what every pull request runs; "realdata" -
+%                only the tests tagged "realdata", which read the full
+%                days in the user's pool and skip what is absent.
+%                Options: "fast" | "realdata". Default: "fast".
 %
 %     'Strict' - logical, 1x1
 %                Treat uncaught warnings issued during a test as
@@ -81,11 +90,14 @@ function results = runCI(options)
 %     % 3. quick run without coverage instrumentation
 %     results = runCI('Coverage', false);
 %
+%     % 4. the realdata tier, on the full days in the pool
+%     results = runCI('Tier', "realdata", 'Coverage', false);
+%
 %   See also runtests, matlab.unittest.TestRunner, buildfile
 %
 %   Toolbox:  gracefoReading v1.7.0
 %   Created:  2026-08-14
-%   Updated:  2026-08-14
+%   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -93,6 +105,7 @@ arguments
     options.Coverage (1,1) logical = true
     options.Exit (1,1) logical = false
     options.Strict (1,1) logical = false
+    options.Tier (1,1) string {mustBeMember(options.Tier, ["fast", "realdata"])} = "fast"
 end
 
 import matlab.unittest.TestRunner
@@ -121,7 +134,14 @@ fprintf('  version      : %s\n', gracefoReading.version());
 fprintf('  MATLAB       : %s (%s)\n', version('-release'), computer);
 fprintf('  output dir   : %s\n', outDir);
 
+import matlab.unittest.selectors.HasTag
 suite = TestSuite.fromFolder(fullfile(root, 'tests'));
+if options.Tier == "fast"
+    suite = suite.selectIf(~HasTag('realdata') & ~HasTag('speed'));
+else
+    suite = suite.selectIf(HasTag('realdata'));
+end
+fprintf('  tier         : %s (%d tests)\n', options.Tier, numel(suite));
 runner = TestRunner.withTextOutput('OutputDetail', 'Concise');
 runner.addPlugin(XMLPlugin.producingJUnitFormat( ...
     fullfile(outDir, 'testresults.xml')));

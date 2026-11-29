@@ -70,48 +70,53 @@ RL04 files of 2020-01-01 (all seven products above).
 
 `setupGraceFOReading` does the whole installation (the astrobayer data-pool
 convention, `docs/DATA_POOL.md`): it puts the toolbox on the path and saves it,
-registers the documentation, downloads the test data into the pool's product
-folders (from `tests/data/SOURCES.json`, SHA-256 checked, 175 MB on an empty pool)
-and the reference day of every product it owns (2020-01-01 for GRACE-FO Level-1B,
-Level-1A and the ITSG kinematic orbits, 2008-01-01 for GRACE Level-1B, 2020-01 for
-AEI LRI1B v52; 1064 MB on an empty pool, the test data included). It states the size before downloading, skips what is already there, and
-downloads nothing but warns when no pool is set.
+registers the documentation, and checks the data pool. **It downloads nothing**
+(2.0.0): you download the data and place them in the pool. For every product the
+toolbox reads it prints `[ok]` when it is there, and for each missing one where to
+download it, which files, what to do with them and the folder below the pool where
+they go. Without a pool it prints how to set `DATAPOOL`. Missing data never make it
+fail.
 
 ```matlab
 setupGraceFOReading('DataPool', "E:\DATAPOOL")   % first time: name the pool once
-setupGraceFOReading('TestData', false, 'Fetch', "none")   % path and docs only
+setupGraceFOReading('Save', false)                % this session only
+```
+
+```
+Data (pool E:\DATAPOOL)
+  [ok]      GRACE-FO Level-1B RL04, one day per folder   E:\DATAPOOL\GRACEFO\L1B\RL04\
+  [missing] AEI alternative LRI1B v52, one month per folder
+            from  https://data.uni-hannover.de/dataset/aei-lri1b-v52
+            file  AEI-LRI1B_v52_<yyyy>_q<n>.zip
+            then  unzip, unpack the month's AEI-LRI1B_v52_<yyyy-mm>.tgz into the month folder, delete both archives
+            to    E:\DATAPOOL\GRACEFO\LRI1B\AEI_v52\<yyyy-mm>\
 ```
 
 The pool is the `DataPool` argument, else the environment variable `DATAPOOL`, else
 the preference `astrobayer/dataPool` (written by any astrobayer setup given
-`DataPool`); `READING_DATA_POOL` is read for 1.6.0 and 1.7.0 only, with a warning
-(`gracefoReading.dataPool`).
-
-gracefoReading owns the Level-1 day folders, the ITSG kinematic orbits and the AEI
-LRI1B v52 months of the pool, and fetches them for every toolbox:
-
-```matlab
-r = gracefoReading.fetchL1b(datetime(2020,1,1) + caldays(0:6));   % -> GRACEFO/L1B/RL04/2020/<day>/
-gracefoReading.fetchL1b("2020-01-02", 'Level', "L1A", 'Archives', "noLRI");
-gracefoReading.fetchL1b("2008-01-01", 'Mission', "GRACE");          % -> GRACE/L1B/JPL/RL02/2008/<day>/
-gracefoReading.fetchKinematicOrbit("2020-01-01");   % -> ITSG/operational/<sat>/kinematicOrbit/2020/
-gracefoReading.fetchAeiLri1b("2020-01");            % -> GRACEFO/LRI1B/AEI_v52/2020-01/ (the Q1 zip)
-```
+`DataPool`); `READING_DATA_POOL` is read through 2.0.0, with a warning
+(`gracefoReading.dataPool`). gracefoReading documents the Level-1 day folders, the
+ITSG kinematic orbits and the AEI LRI1B v52 months; `docs/DATA_POOL.md` section 6
+is the table the setup prints. The download functions of 1.x (`fetchL1b`,
+`fetchKinematicOrbit`, `fetchAeiLri1b`) and the setup options `TestData`, `Fetch`
+and `Downloader` were removed in 2.0.0.
 
 ## Verify the installation
 
 ```matlab
-results = runtests('tests');  table(results)
+addpath('ci'); results = runCI();   table(results)     % the fast tier
 ```
 
-`tests/testRealData.m` runs against real PO.DAAC files placed in
-`tests/realdata/`, or in the data pool: first in the product folder
-`tests/data/SOURCES.json` gives each file (`schema` 2; per source `id`, `url`,
-`folder`, `files`, `MB`, `sha256`, `licence`, `licenceText`, `description`), then,
-for 1.6.0 and 1.7.0 only, in the old `RawData\tests\realdata\` and at the pool root. Tests
-for absent files are skipped automatically. `tests/testDataSources.m` fails when a
-test looks for a pool file the list does not name, or the list names a file no test
-reads.
+The fast tier reads only the files committed in `tests/realdata/`: whole small
+products and excerpts of the large ones (`tests/realdata/README.md` lists each one's
+source, licence, the original's SHA-256 and the cut; `tests/data/make_excerpts.m`
+cuts them). It never reads the pool or the network. The full published days are
+read by the realdata tier, `tests/testRealDataFull.m` (tag `realdata`), from the
+pool, and skip what is absent:
+
+```matlab
+results = runCI('Tier', "realdata", 'Coverage', false);
+```
 
 ## Documentation
 

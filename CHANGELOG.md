@@ -9,8 +9,10 @@ does the whole installation, and all data follow one convention,
 `docs/DATA_POOL.md` (sections 1-5 verbatim from the approved
 `toolboxInstaller/DATA_POOL_CONVENTION.md`, section 6 this toolbox's own).
 gracefoReading owns `GRACEFO/L1B/RL04/<yyyy>/<yyyy-mm-dd>/`,
-`GRACEFO/L1A/RL04/<yyyy>/<yyyy-mm-dd>/`, `GRACEFO/LRI1B/AEI_v52/<yyyy-mm>/` and
-`GRACE/L1B/JPL/RL02/<yyyy>/<yyyy-mm-dd>/`.
+`GRACEFO/L1A/RL04/<yyyy>/<yyyy-mm-dd>/`, `GRACEFO/LRI1B/AEI_v52/<yyyy-mm>/`,
+`GRACE/L1B/JPL/RL02/<yyyy>/<yyyy-mm-dd>/` and, by the owner's amendment of
+2026-11-29 to convention section 3, `ITSG/operational/<sat>/kinematicOrbit/<yyyy>/`
+(the other ITSG products stay NonGravForces').
 
 - `gracefoReading.dataPool` resolves the pool root: the `DataPool` argument,
   then `DATAPOOL`, then the preference `astrobayer/dataPool`, then
@@ -29,24 +31,36 @@ gracefoReading owns `GRACEFO/L1B/RL04/<yyyy>/<yyyy-mm-dd>/`,
 - `setupGraceFOReading` gains `DataPool`, `TestData = true`,
   `Fetch = "default" | "none"`, `MovePool = false` and `Downloader`. By
   default it downloads the test data (175 MB) and the reference day of every
-  owned product (2020-01-01 for GRACE-FO L1B and L1A, 2008-01-01 for GRACE;
-  752 MB on an empty pool, the test data included), states the size first,
+  owned product (2020-01-01 for GRACE-FO L1B, L1A and both kinematic orbits,
+  2008-01-01 for GRACE, 2020-01 for AEI LRI1B v52; 1064 MB on an empty pool,
+  the test data included), states the size first,
   skips what is there, and warns `setup:noPool` (downloading nothing) when no
   pool is set. A failed item warns `setup:fetchFailed` and the others go on.
   `DataPool` is created when absent and stored in `astrobayer/dataPool`.
   `MovePool = true` moves this toolbox's test files out of
   `RawData/tests/realdata` into their product folders, never over a file.
-- The AEI LRI1B v52 product is owned but has no fetch yet (HANDOVER O-16).
+- `gracefoReading.fetchKinematicOrbit(days, Satellites=, Digests=, DataPool=,
+  Downloader=)` downloads ITSG operational kinematic-orbit day files
+  (GRACE-1/2, GRACEFO-1/2) into `ITSG/operational/<sat>/kinematicOrbit/<yyyy>/`
+  and keeps them `.gz`, after the gzip stream decodes (ITSG publishes no
+  checksum; the engine now refuses a kept `.gz` that does not decode,
+  `gracefoReading:fetchArchive:corruptGzip`).
+- `gracefoReading.fetchAeiLri1b(months, Digests=, DataPool=, Downloader=)`
+  reads the CKAN listing of https://data.uni-hannover.de/dataset/aei-lri1b-v52,
+  finds each quarter's zip by its resource name, checks its size against the
+  listing (and its SHA-256 where recorded: the catalogue records 2020 Q1's),
+  unpacks the monthly `.tgz` of each month asked for into
+  `GRACEFO/LRI1B/AEI_v52/<yyyy-mm>/` with a `SHA256SUMS_AEI-LRI1B_v52_<yyyy-mm>.txt`,
+  and discards both archives. Months of one quarter share one download.
 
 ### Changed — test data in product folders
 
 - `tests/data/SOURCES.json` is schema 2: each source names its product
   `folder` and, for the ISDC archives, `keepChecksumAs`. The two Level-1B
   archives go to `GRACEFO/L1B/RL04/2020/2020-01-01`; the ITSG kinematic orbit
-  is kept as served, `.txt.gz`, in `ITSG/operational/GRACEFO-1/kinematicOrbit/2020`
-  (NonGravForces' folder and naming; NonGravForces offers no single-file
-  fetch, so gracefoReading keeps its own download of that file, into the
-  owner's folder).
+  is kept as served, `.txt.gz`, in `ITSG/operational/GRACEFO-1/kinematicOrbit/2020`,
+  a folder this toolbox owns; `testDataSources` compares its URL with the one
+  `fetchKinematicOrbit` composes.
 - `testRealData.resolveFixture` looks in the product folder first, then, for
   1.6.0 only, in `RawData/tests/realdata` and at the pool root; bundled
   excerpts (MAS1B, THR1B, ACH1B, CLK1B, TIM1B) get no product-folder
@@ -59,8 +73,9 @@ gracefoReading owns `GRACEFO/L1B/RL04/<yyyy>/<yyyy-mm-dd>/`,
 ### Tests
 
 - New: `testPoolResolver` 8, `testFetchL1b` 11, `testSetupData` 7,
-  `testDataPoolConvention` 4; `testDataSources` 4 -> 5
-  (`testLevel1bEntriesAreTheComposedArchives`). `testSetup`'s points switch
+  `testDataPoolConvention` 4, `testFetchKinematicOrbit` 6, `testFetchAeiLri1b` 10;
+  `testDataSources` 4 -> 6 (`testLevel1bEntriesAreTheComposedArchives`,
+  `testKinematicEntriesAreTheComposedFiles`). 221 in all. `testSetup`'s points switch
   the data steps off. Nothing downloads: every fetch runs against an injected
   downloader serving archives the test builds with MATLAB's `tar`/`gzip`, or
   refusing; the setup points use `Save = false` and a temporary `DATAPOOL`.

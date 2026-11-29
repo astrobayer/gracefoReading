@@ -42,7 +42,7 @@ tests/realdata/*.txt.gz
 !tests/realdata/CLK1B_2020-01-02_C_04.txt
 !tests/realdata/TIM1B_2020-01-02_D_04.txt
 
-# The excerpts of 2.0.0, cut by tests/data/make_excerpts.m (~198 KB
+# The excerpts of 2.0.0, cut by tests/data/make_excerpts.m (~192 KB
 # together); testExcerpts fails on a checkout that lacks one. Same trap.
 !tests/realdata/ACT1B_2020-01-01_C_04.txt
 !tests/realdata/GNV1B_2020-01-01_C_04.txt

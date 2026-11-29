@@ -64,7 +64,7 @@ hand. PR #44 (`fetchItsgProduct`) was closed unmerged (D9).
   listed in `tests/realdata/README.md` (source, licence, SHA-256 of the
   original and of the excerpt, cut): ACT1B 120, GNV1B 60, SCA1B 120, KBR1B 60,
   LRI1B 60, AHK1B 120, LHK1B 600 records of 2020-01-01, and AEI LRI1B v52 60
-  records; 198 008 bytes together, the largest 36 989 bytes.
+  records; 191 782 bytes together, the largest 36 989 bytes.
 - The 9 tests that skipped without a pool:
   - `testRealData` ACT1B, GNV1B, SCA1B, KBR1B, LRI1B, AHK1B, LHK1B and
     `testMultiFileMixedProductsRejected` now run in the fast tier on the

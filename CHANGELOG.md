@@ -1,6 +1,19 @@
 # Changelog — gracefoReading
 
-## Unreleased
+## 2.1.0 — 2026-11-29
+
+### Removed — the old pool layouts and `READING_DATA_POOL`
+
+Their drop condition (HANDOVER G-8) is met: the owner moved the last old-layout file, the ITSG kinematic orbit, into its product folder, `reportPool` showed 9 of 9 files in product folders, and the realdata tier ran 9 / 0 / 0.
+
+- `gracefoReading.dataPool` (`internal/resolvePool`) no longer reads `READING_DATA_POOL`; the warning `gracefoReading:dataPool:legacyVariable` is gone. With only that variable set, `dataPool` raises `gracefoReading:dataPool:notSet`.
+- The realdata tier (`testRealDataFull.resolveFixture`) and `ci/reportPool` look only in the catalogue's product folders, not in `RawData/tests/realdata` or at the pool root. `MovePool` stays and moves such a file.
+- MINOR: no public function or setup option is removed (plan section 4, item 7).
+
+### Tests
+
+- `testPoolResolver`: `testLegacyVariableWarns` -> `testOldVariableIsNotRead`, `testPreferenceBeforeLegacy` -> `testPreferenceWhenNoDatapool` (the old variable set, the answer unchanged), and `testFixtureLookupPrefersProductFolder` asserts the old copies are not read. Counts unchanged.
+- Local, R2026a, predicted: fast **193 / 0 / 0**, realdata **9 / 0 / 0** on the owner's pool. Fault-injected: reading the variable again failed exactly `testOldVariableIsNotRead`.
 
 ### Records
 

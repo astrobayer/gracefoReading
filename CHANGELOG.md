@@ -1,5 +1,12 @@
 # Changelog — gracefoReading
 
+## Unreleased
+
+### Records
+
+- The five ITSG excerpts stay (owner, 2026-11-29; HANDOVER O-18 closed): `THIRD_PARTY_NOTICES.md` and `tests/realdata/README.md` say so.
+- 2.0.0 on A8: fast tier 193 / 0 / 0 in 1 min 39 s (CI run 46260152660; O-19 closed).
+
 ## 2.0.0 — 2026-11-29
 
 MAJOR: public functions and setup options are removed. This is wave 1 of

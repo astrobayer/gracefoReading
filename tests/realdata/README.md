@@ -55,8 +55,8 @@ Licences (read 2026-11-29; `THIRD_PARTY_NOTICES.md`):
 - **ITSG** (the five `GRACEFO-1_*` files below, committed since 1.1):
   the server's README grants use "for any application" and asks for an
   acknowledgment, but names no licence and says nothing about
-  redistribution. That question is open (HANDOVER); no new ITSG
-  excerpt was added.
+  redistribution. The owner decided on 2026-11-29 to keep them,
+  with the acknowledgment (HANDOVER O-18, closed).
 
 ## The committed files of 1.x
 

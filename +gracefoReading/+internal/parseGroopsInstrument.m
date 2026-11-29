@@ -60,7 +60,7 @@ function [timeMjd, timeNs, data, info] = parseGroopsInstrument(fileName)
 %
 %   See also gracefoReading.readGroopsInstrument, gracefoReading.readItsgProduct
 %
-%   Toolbox:  gracefoReading v1.7.0
+%   Toolbox:  gracefoReading v2.0.0
 %   Created:  2026-09-14
 %   Updated:  2026-09-14
 %   Author:   Matthias Weigelt with support of Anthropic Claude

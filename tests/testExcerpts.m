@@ -36,7 +36,7 @@ classdef testExcerpts < matlab.unittest.TestCase
 %     results = runtests('testExcerpts');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v1.7.0
+%   Toolbox:  gracefoReading v2.0.0
 %   Created:  2026-11-29
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude

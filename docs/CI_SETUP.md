@@ -1,6 +1,6 @@
 # Continuous integration — setup guide
 
-Toolbox: gracefoReading v1.7.0
+Toolbox: gracefoReading v2.0.0
 Developed by Matthias Weigelt with the help of Anthropic Claude Opus 5, 2026-08-14;
 the data-pool sections updated 2026-11-28, the tiers 2026-11-29 (Claude Opus 5.5).
 

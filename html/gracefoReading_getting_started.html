@@ -37,8 +37,10 @@ deleting the folder (and the pool files) removes the toolbox.</p>
 setupGraceFOReading                          % everything, into the pool already set
 setupGraceFOReading('DataPool', "E:\DATAPOOL")   % first time: name the pool once
 setupGraceFOReading('Save', false, 'TestData', false, 'Fetch', "none")   % session only, no downloads</pre>
-<p>Further Level-1 days come from the same fetch:</p>
-<pre class="example">gracefoReading.fetchL1b(datetime(2020,1,1) + caldays(0:6));</pre>
+<p>Further days come from the fetch functions:</p>
+<pre class="example">gracefoReading.fetchL1b(datetime(2020,1,1) + caldays(0:6));
+gracefoReading.fetchKinematicOrbit(datetime(2020,1,1) + caldays(0:6));
+gracefoReading.fetchAeiLri1b("2020-01");</pre>
 <p>Requires MATLAB R2020b or later or later
 (<code>arguments</code> blocks). Verify with:</p>
 <pre class="example">addpath('ci'); results = runCI();   % all suites, reports in artifacts/
@@ -71,6 +73,6 @@ digest of file content and toolbox version, so it invalidates itself.</p>
 [t2, d2, info] = gracefoReading.readGroopsInstrument('acc.txt');   % verify</pre>
 
 <h2>Function reference</h2>
-<p><a href="gracefoReading.readL1b.html">readL1b</a>, <a href="gracefoReading.readL1bMulti.html">readL1bMulti</a>, <a href="gracefoReading.readItsgProduct.html">readItsgProduct</a>, <a href="gracefoReading.readItsgProductMulti.html">readItsgProductMulti</a>, <a href="gracefoReading.decodeQualFlags.html">decodeQualFlags</a>, <a href="gracefoReading.checkQuaternionNorm.html">checkQuaternionNorm</a>, <a href="gracefoReading.writeGroopsInstrument.html">writeGroopsInstrument</a>, <a href="gracefoReading.version.html">version</a>, <a href="gracefoReading.findGaps.html">findGaps</a>, <a href="gracefoReading.findL1bFiles.html">findL1bFiles</a>, <a href="gracefoReading.findItsgFiles.html">findItsgFiles</a>, <a href="gracefoReading.verifyDataPool.html">verifyDataPool</a>, <a href="gracefoReading.readEventList.html">readEventList</a>, <a href="gracefoReading.readGroopsInstrument.html">readGroopsInstrument</a>, <a href="gracefoReading.dataPool.html">dataPool</a>, <a href="gracefoReading.fetchL1b.html">fetchL1b</a></p>
+<p><a href="gracefoReading.readL1b.html">readL1b</a>, <a href="gracefoReading.readL1bMulti.html">readL1bMulti</a>, <a href="gracefoReading.readItsgProduct.html">readItsgProduct</a>, <a href="gracefoReading.readItsgProductMulti.html">readItsgProductMulti</a>, <a href="gracefoReading.decodeQualFlags.html">decodeQualFlags</a>, <a href="gracefoReading.checkQuaternionNorm.html">checkQuaternionNorm</a>, <a href="gracefoReading.writeGroopsInstrument.html">writeGroopsInstrument</a>, <a href="gracefoReading.version.html">version</a>, <a href="gracefoReading.findGaps.html">findGaps</a>, <a href="gracefoReading.findL1bFiles.html">findL1bFiles</a>, <a href="gracefoReading.findItsgFiles.html">findItsgFiles</a>, <a href="gracefoReading.verifyDataPool.html">verifyDataPool</a>, <a href="gracefoReading.readEventList.html">readEventList</a>, <a href="gracefoReading.readGroopsInstrument.html">readGroopsInstrument</a>, <a href="gracefoReading.dataPool.html">dataPool</a>, <a href="gracefoReading.fetchL1b.html">fetchL1b</a>, <a href="gracefoReading.fetchKinematicOrbit.html">fetchKinematicOrbit</a>, <a href="gracefoReading.fetchAeiLri1b.html">fetchAeiLri1b</a></p>
 <div class="footer">gracefoReading v1.6.0 &middot; 2026-11-28 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
 </body></html>

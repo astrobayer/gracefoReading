@@ -23,8 +23,10 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
 %     - sections 1 to 5 hash to the approved digest
 %     - every catalogue folder and every SOURCES.json folder is named in
 %       section 6
-%     - every catalogue fetch composes (l1bArchive) a folder that its
-%       pattern describes, for each default day and archive
+%     - every download of the catalogue's default extent (bulkItems,
+%       composed by l1bArchive, itsgKinematicFile, aeiMonth) lands in a
+%       folder its entry's pattern describes, and every entry has one
+%       size per download
 %
 %   ACCURACY AND LIMITATIONS
 %     - A change of the convention is a change of APPROVED_SHA256 here,
@@ -40,15 +42,17 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
 %
 %   Toolbox:  gracefoReading v1.6.0
 %   Created:  2026-11-28
-%   Updated:  2026-11-28
+%   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties (Constant)
         % SHA-256 of sections 1-5 of toolboxInstaller/DATA_POOL_CONVENTION.md
-        % as approved 2026-11-28: the lines from "## 1. One root" up to,
-        % not including, "## 6.", trailing blank lines dropped, joined by
-        % LF, with one final LF.
-        APPROVED_SHA256 = "1c8100f2f98d51705976f4773127493fa093359abec0e78890f1f146802aceb8"
+        % as approved 2026-11-28 and amended by the owner 2026-11-29 (the
+        % ITSG kinematic orbits and the AEI fetch go to gracefoReading,
+        % section 3): the lines from "## 1. One root" up to, not
+        % including, "## 6.", trailing blank lines dropped, joined by LF,
+        % with one final LF.
+        APPROVED_SHA256 = "fae107ce03a2d2703e55f87c7ebd80f17a589ed6e7b4dfe2f8ba19317fad170e"
     end
 
     properties
@@ -114,19 +118,22 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
         end
 
         function testFetchesComposeTheirFolderPattern(testCase)
-            for c = gracefoReading.internal.poolCatalogue()'
-                if isempty(c.fetch)
-                    continue
-                end
-                for d = c.fetch.days
-                    for k = 1:numel(c.fetch.archives)
-                        a = gracefoReading.internal.l1bArchive(d, c.fetch.mission, ...
-                            c.fetch.level, c.fetch.release, c.fetch.archives(k));
-                        want = replace(c.folder, ["<yyyy>", "<yyyy-mm-dd>"], ...
-                            [string(year(d)), string(datetime(d, 'Format', 'yyyy-MM-dd'))]);
-                        testCase.verifyEqual(a.folder + "/", want, c.id);
-                        testCase.verifyEqual(numel(c.MB), numel(c.fetch.archives), c.id);
-                    end
+            c = gracefoReading.internal.poolCatalogue();
+            items = gracefoReading.internal.bulkItems(c);
+            for e = c'
+                mine = items([items.id] == e.id);
+                testCase.verifyNotEmpty(mine, sprintf('%s has no fetch', e.id));
+                testCase.verifyEqual(numel(e.MB), numel(mine), e.id);
+                % placeholders become plain tokens before escaping, since
+                % regexptranslate escapes "<" and ">" (word anchors)
+                holders = ["<yyyy-mm-dd>", "<yyyy-mm>", "<yyyy>", "<sat>"];
+                tokens = ["QDAYQ", "QMONTHQ", "QYEARQ", "QSATQ"];
+                pattern = "^" + replace(regexptranslate('escape', ...
+                    replace(e.folder, holders, tokens)), tokens, ...
+                    ["\d{4}-\d{2}-\d{2}", "\d{4}-\d{2}", "\d{4}", "GRACE(FO)?-[12]"]) + "$";
+                for it = mine'
+                    testCase.verifyNotEmpty(regexp(it.folder + "/", pattern, 'once'), ...
+                        sprintf('%s: %s is not %s', e.id, it.folder, e.folder));
                 end
             end
         end

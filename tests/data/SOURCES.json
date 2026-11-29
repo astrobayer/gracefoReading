@@ -45,7 +45,7 @@
       "sha256": "d11835582e019707fed29730d0b9ba8f608244abca3a29dce75f4d1fdec9fb50",
       "licence": "unstated",
       "licenceText": "ITSG (TU Graz) operational GRACE-FO kinematic orbit, served at ftp.tugraz.at. The server's README describes the products and states no licence.",
-      "description": "The full published day of the ITSG kinematic orbit (0.4 MB download, kept gzip-compressed as served: the readers read .gz), for testItsgProducts/testFullDayKinematicJitter: the clock-driven departures from 10 s sampling occur only past the bundled 60-record excerpt. The folder is NonGravForces' ITSG/operational/<sat>/<product>/<yyyy>/; NonGravForces owns the product."
+      "description": "The full published day of the ITSG kinematic orbit (0.4 MB download, kept gzip-compressed as served: the readers read .gz), for testItsgProducts/testFullDayKinematicJitter: the clock-driven departures from 10 s sampling occur only past the bundled 60-record excerpt. The folder is ITSG/operational/<sat>/kinematicOrbit/<yyyy>/, which gracefoReading owns (gracefoReading.fetchKinematicOrbit composes the same URL)."
     }
   ]
 }

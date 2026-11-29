@@ -95,9 +95,10 @@ function report = fetchL1b(days, options)
 %     - Archives are fetched one after another; a failure stops the
 %       call with an error, and the archives fetched before it stay in
 %       the pool (each is complete and verified).
-%     - The AEI LRI1B v52 product (GRACEFO/LRI1B/AEI_v52/<yyyy-mm>/),
-%       which this toolbox also owns, is served as quarterly zip files
-%       by another host and is not fetched here (HANDOVER O-16).
+%     - The AEI LRI1B v52 months (GRACEFO/LRI1B/AEI_v52/<yyyy-mm>/) and
+%       the ITSG kinematic orbits, which this toolbox also owns, come
+%       from other hosts and have their own fetch functions,
+%       gracefoReading.fetchAeiLri1b and gracefoReading.fetchKinematicOrbit.
 %     - Needs the JVM (digests) and network access to isdc-data.gfz.de.
 %
 %   ERRORS
@@ -142,11 +143,12 @@ function report = fetchL1b(days, options)
 %     gracefoReading.fetchL1b("2008-01-01", 'Mission', "GRACE");
 %
 %   See also gracefoReading.dataPool, gracefoReading.findL1bFiles,
+%            gracefoReading.fetchKinematicOrbit, gracefoReading.fetchAeiLri1b,
 %            gracefoReading.verifyDataPool, setupGraceFOReading
 %
 %   Toolbox:  gracefoReading v1.6.0
 %   Created:  2026-11-28
-%   Updated:  2026-11-28
+%   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -189,22 +191,13 @@ if isempty(rows)
 end
 end
 
-function days = localDays(days)
-if isstring(days) || ischar(days) || iscellstr(days)
-    txt = string(days);
-    try
-        days = datetime(txt, 'InputFormat', 'yyyy-MM-dd');
-    catch
-        days = NaT(size(txt));
-    end
-    if any(isnat(days(:))) || any(strlength(txt(:)) ~= 10)
-        error('gracefoReading:fetchL1b:badDay', ...
-            'Days given as text must be yyyy-MM-dd; got "%s".', strjoin(txt(:)', '", "'));
-    end
+function days = localDays(given)
+[days, ok] = gracefoReading.internal.parseDays(given, "day");
+if ~ok
+    txt = string(given);
+    error('gracefoReading:fetchL1b:badDay', ...
+        'Days given as text must be yyyy-MM-dd; got "%s".', strjoin(txt(:)', '", "'));
 end
-mustBeA(days, 'datetime');
-days = unique(dateshift(days(:), 'start', 'day'), 'stable');
-days.Format = 'yyyy-MM-dd';
 end
 
 function [release, kinds] = localValidate(o)

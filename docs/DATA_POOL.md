@@ -46,10 +46,11 @@ of their day or product, and the archive is not kept.
 | `EarthRadiationPressure/` | GROOPS Earth-radiation grids | NonGravForces | |
 | `GRACEFO/L1B/RL04/<yyyy>/<yyyy-mm-dd>/` | GRACE-FO Level-1B, one folder per day | gracefoReading (`fetchL1b`, new) | timeSeriesPreparation, lgdToolbox, NonGravForces, orbitintegration |
 | `GRACEFO/L1A/RL04/<yyyy>/<yyyy-mm-dd>/` | GRACE-FO Level-1A | gracefoReading | timeSeriesPreparation |
-| `GRACEFO/LRI1B/AEI_v52/<yyyy-mm>/` | AEI LRI1B | gracefoReading | orbitintegration |
+| `GRACEFO/LRI1B/AEI_v52/<yyyy-mm>/` | AEI LRI1B | gracefoReading (`fetchAeiLri1b`, new) | orbitintegration |
 | `GRACE/L1B/JPL/RL02/<yyyy>/<yyyy-mm-dd>/` | GRACE Level-1B (gets a day folder) | gracefoReading | timeSeriesPreparation |
 | `AOD1B/<RL06\|RL07>/<yyyy>/` and `AOD1B/RL06/tides/` | 6-hourly AOD1B and its tide set | orbitintegration | |
-| `ITSG/operational/<sat>/<product>/<yyyy>/` | TU Graz kinematic and reduced-dynamic orbits, attitude, non-conservative forces | NonGravForces | timeSeriesPreparation, gracefoReading, orbitintegration |
+| `ITSG/operational/<sat>/kinematicOrbit/<yyyy>/` | TU Graz kinematic orbits | gracefoReading (`fetchKinematicOrbit`, new) | timeSeriesPreparation, NonGravForces, orbitintegration |
+| `ITSG/operational/<sat>/<product>/<yyyy>/` | TU Graz reduced-dynamic orbits, attitude, non-conservative forces (every product but `kinematicOrbit`) | NonGravForces | timeSeriesPreparation, gracefoReading, orbitintegration |
 | `Swarm/DNSxPOD/<yyyy>/`, `TOLEOS/<dataset>/<yyyy>/` | thermospheric densities | NonGravForces | orbitintegration |
 | `GravityField/` | everything gravity-field: `TN/`, `DDK/`, `static/` (all ICGEM static models), `series/<name>/` (ICGEM and ITSG series), `series/GAX/`, `loveNumbers/`, `mascon/`, `GravIS/` | shAnalysis (`fetch*`) | lgdToolbox, orbitintegration |
 | `Tides/<model>/` | ocean and atmospheric tide models (`graz/<MODEL>`, `desai/`, FES2014b, EOT11a) | orbitintegration | lgdToolbox |
@@ -108,18 +109,21 @@ order of section 1; the only old name it reads is its own `READING_DATA_POOL` (f
 
 ### 6.1 Products it owns
 
-All four are open-ended series; the default extent (section 5, step 5) is one
-reference day, the day the real-data tests read. Sizes are the `Content-Length` the
-server returned for exactly these archives on 2026-11-28 (MB = 10^6 bytes). The
+All five are open-ended series; the default extent (section 5, step 5) is one
+reference day, the day the real-data tests read, or for AEI the month of that day.
+Sizes are the `Content-Length` the servers returned for exactly these files (ISDC on
+2026-11-28, ITSG and data.uni-hannover.de on 2026-11-29; MB = 10^6 bytes). The
 authority for this table is `+gracefoReading/+internal/poolCatalogue.m`;
-`tests/testDataPoolConvention.m` checks that the two agree.
+`tests/testDataPoolConvention.m` checks that the two agree. With the test data, the
+defaults come to 1064 MB on an empty pool.
 
 | Folder below the pool | Content | Fetch | Default extent | Size of the default | Host | Licence |
 |---|---|---|---|---|---|---|
 | `GRACEFO/L1B/RL04/<yyyy>/<yyyy-mm-dd>/` | GRACE-FO Level-1B RL04 | `gracefoReading.fetchL1b(days)` | 2020-01-01, archives noLRI, LRI, ACX | 146.8 + 27.6 + 17.3 MB | GFZ ISDC, isdc-data.gfz.de | NASA/JPL, provider's terms, not reviewed |
 | `GRACEFO/L1A/RL04/<yyyy>/<yyyy-mm-dd>/` | GRACE-FO Level-1A RL04 | `gracefoReading.fetchL1b(days, Level="L1A")` | 2020-01-01, archives noLRI, LRI | 423.4 + 106.0 MB | GFZ ISDC | NASA/JPL, provider's terms, not reviewed |
 | `GRACE/L1B/JPL/RL02/<yyyy>/<yyyy-mm-dd>/` | GRACE Level-1B RL02 (classic) | `gracefoReading.fetchL1b(days, Mission="GRACE")` | 2008-01-01, one archive | 29.7 MB | GFZ ISDC | NASA/JPL, provider's terms, not reviewed |
-| `GRACEFO/LRI1B/AEI_v52/<yyyy-mm>/` | AEI alternative LRI1B v52 | none yet (HANDOVER O-16) | - | 312 MB per quarter | data.uni-hannover.de | CC BY 3.0 |
+| `ITSG/operational/<sat>/kinematicOrbit/<yyyy>/` | ITSG operational kinematic orbits, one `.txt.gz` per day, kept compressed | `gracefoReading.fetchKinematicOrbit(days)` | 2020-01-01, GRACEFO-1 and GRACEFO-2 | 0.383 + 0.383 MB | TU Graz, ftp.tugraz.at | unstated |
+| `GRACEFO/LRI1B/AEI_v52/<yyyy-mm>/` | AEI alternative LRI1B v52 | `gracefoReading.fetchAeiLri1b(months)` | 2020-01 | 312.2 MB (the 2020 Q1 zip) | data.uni-hannover.de/dataset/aei-lri1b-v52 | CC BY 3.0 |
 
 What a day folder holds: every file of the unpacked archives under its upstream name,
 and the archive's own MD5 list kept as `checksum.<kind>.md5` (`noLRI`, `LRI`, `ACX`).
@@ -133,21 +137,42 @@ The fetch signature other toolboxes call:
         Level="L1B"|"L1A", Release="RL04"|"RL02", Archives=["noLRI","LRI","ACX"], ...
         Digests=[name sha256], DataPool=folder, Downloader=@(url, file) ...)
 
-The AEI product is served as quarterly zip files under resource identifiers that are
-not derivable from a date, so there is no fetch for it yet. The files that are in the
-pool today sit where timeSeriesPreparation's D-6 put them,
+    report = gracefoReading.fetchKinematicOrbit(days, ...
+        Satellites=["GRACEFO-1","GRACEFO-2"], Digests=[name sha256], ...
+        DataPool=folder, Downloader=@(url, file) ...)
+
+    report = gracefoReading.fetchAeiLri1b(months, Digests=[zipName sha256], ...
+        DataPool=folder, Downloader=@(url, file) ...)
+
+A kinematic-orbit file is kept as served (`.gz`) after its gzip stream decodes; ITSG
+publishes no checksum.
+
+The AEI product is served as one zip per calendar quarter, under a download URL with an
+opaque resource identifier. `fetchAeiLri1b` therefore reads the dataset's CKAN listing
+(`api/3/action/package_show?id=aei-lri1b-v52`) first, finds the quarter by its resource
+name (`AEI-LRI1B_v52_<yyyy>_q<n>.zip`; 2018 Q4 is spelt with a hyphen), checks the size
+of the download against the listing and its SHA-256 where one is recorded (the
+catalogue records the 2020 Q1 digest), unpacks the monthly
+`AEI-LRI1B_v52_<yyyy-mm>.tgz` of each month asked for into the month folder with a
+`SHA256SUMS_AEI-LRI1B_v52_<yyyy-mm>.txt`, and discards both archives. One month costs
+its whole quarter's download.
+
+The AEI files already in the pool sit where timeSeriesPreparation's D-6 put them,
 `GRACEFO/L1B/AEI_v52/LRI1B/<yyyy-mm>/`, with a SHA-256 manifest that names those paths;
 they are not moved by `MovePool`, because moving them would invalidate that manifest.
+The setup's default fetch of 2020-01 downloads the quarter again into the owner's
+folder.
 
 ### 6.2 Products it reads
 
 | Folder | Owner | Read by |
 |---|---|---|
-| the four folders of 6.1 | gracefoReading | `readL1b`, `readL1bMulti`, `findL1bFiles` (any folder a caller names) |
-| `ITSG/operational/<sat>/<product>/<yyyy>/` | NonGravForces | `readItsgProduct`, `readItsgProductMulti`, `findItsgFiles` |
+| the Level-1 and AEI folders of 6.1 | gracefoReading | `readL1b`, `readL1bMulti`, `findL1bFiles` (any folder a caller names) |
+| `ITSG/operational/<sat>/kinematicOrbit/<yyyy>/` | gracefoReading | `readItsgProduct`, `readItsgProductMulti`, `findItsgFiles` |
+| `ITSG/operational/<sat>/<product>/<yyyy>/`, the other products | NonGravForces | `readItsgProduct`, `readItsgProductMulti`, `findItsgFiles` |
 
-The readers take file names, so nothing in the library resolves the pool except
-`fetchL1b` and the setup.
+The readers take file names, so nothing in the library resolves the pool except the
+three fetch functions and the setup.
 
 ### 6.3 Test data
 
@@ -161,11 +186,9 @@ recorded digest of the download, 175.4 MB on an empty pool:
 | `l1b-lri-2020-01-01` (LRI archive) | `GRACEFO/L1B/RL04/2020/2020-01-01` | LHK1B, LRI1B of 2020-01-01 | 28 MB |
 | `itsg-kinematic-2020-01-01` | `ITSG/operational/GRACEFO-1/kinematicOrbit/2020` | `GRACEFO-1_kinematicOrbit_2020-01-01.txt.gz`, kept compressed | 0.4 MB |
 
-The ITSG orbit belongs to NonGravForces (section 3). NonGravForces offers no fetch of a
-single ITSG file that gracefoReading could call (and gracefoReading does not depend on
-NonGravForces), so this toolbox keeps its own download of that one file, written into
-the owner's folder under the owner's naming; when the owner's fetch exists, this
-download goes (section 4).
+All three are products this toolbox owns, and each is the same URL its fetch composes
+(`tests/testDataSources.m` compares them), so the bulk step does not download them a
+second time.
 
 The tests look a pool file up in this order: the product folder above, then, for 1.6.0
 only, `RawData/tests/realdata/` and the pool root (the old layouts). Files bundled in

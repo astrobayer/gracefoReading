@@ -24,6 +24,10 @@
 %                                          (DataPool, DATAPOOL, astrobayer/dataPool).
 %   gracefoReading.fetchL1b              - Download GRACE-FO / GRACE Level-1 day
 %                                          archives into the pool's day folders.
+%   gracefoReading.fetchKinematicOrbit   - Download ITSG kinematic-orbit day files
+%                                          into the pool, kept compressed.
+%   gracefoReading.fetchAeiLri1b         - Download months of the AEI alternative
+%                                          LRI1B v52 into the pool.
 %
 % Utilities
 %   gracefoReading.decodeQualFlags       - Decode bit-string quality/product flags

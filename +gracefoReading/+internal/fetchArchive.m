@@ -6,14 +6,18 @@ function rec = fetchArchive(url, folder, options)
 %     rec = gracefoReading.internal.fetchArchive(url, folder, Name, Value)
 %
 %   DESCRIPTION
-%     The one download path of the toolbox: gracefoReading.fetchL1b
-%     and setupGraceFOReading's test-data step both call it, so the
+%     The one download path of the toolbox: gracefoReading.fetchL1b,
+%     gracefoReading.fetchKinematicOrbit, gracefoReading.fetchAeiLri1b
+%     and setupGraceFOReading's test-data step all call it, so the
 %     rules of docs/DATA_POOL.md section 2 live in one place:
 %
 %       - an archive (.tgz, .tar.gz, .tar) is unpacked into folder and
 %         the archive itself is not kept;
 %       - any other file (a .gz product, which the readers read
 %         compressed) is kept as it was served, under its upstream name;
+%         a .gz file must decode (gunzip into the temporary folder)
+%         before it is kept, the one check a product without a
+%         published digest gets;
 %       - nothing that is already in folder is overwritten: a file with
 %         the same SHA-256 is left as it is, a different one is kept
 %         and reported as a conflict.
@@ -35,7 +39,8 @@ function rec = fetchArchive(url, folder, options)
 %   INPUT
 %     url - string, 1x1
 %                https URL of the file. Its last path element is the
-%                upstream file name. Required, positional.
+%                upstream file name unless 'Name' gives it.
+%                Required, positional.
 %     folder - string, 1x1
 %                Absolute pool folder the file belongs in; created when
 %                absent. Required, positional.
@@ -56,6 +61,10 @@ function rec = fetchArchive(url, folder, options)
 %                served bytes in file. Tests inject one; nothing else
 %                should need to.
 %                Default: [] (websave with a 300 s timeout).
+%     'Name' - string, 1x1
+%                Upstream file name, for a URL whose last element is not
+%                it (a CKAN resource, a member of an archive already
+%                downloaded). Default: "" (the URL's last path element).
 %     'CheckOnly' - logical, 1x1
 %                Decide present or missing, download nothing.
 %                Options: true | false. Default: false.
@@ -98,6 +107,8 @@ function rec = fetchArchive(url, folder, options)
 %                                         are not "<digest>  <name>"
 %     gracefoReading:fetchArchive:unsafeMember          an archive member
 %                                         would land outside folder
+%     gracefoReading:fetchArchive:corruptGzip           a kept .gz file
+%                                         does not decode
 %
 %   WARNINGS
 %     gracefoReading:fetchArchive:conflict   folder already held a file
@@ -113,7 +124,7 @@ function rec = fetchArchive(url, folder, options)
 %
 %   Toolbox:  gracefoReading v1.6.0
 %   Created:  2026-11-28
-%   Updated:  2026-11-28
+%   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -123,10 +134,14 @@ arguments
     options.Expect (:,1) string = strings(0, 1)
     options.ChecksumName (1,1) string = "checksum"
     options.Downloader = []
+    options.Name (1,1) string = ""
     options.CheckOnly (1,1) logical = false
 end
 
-name = localUrlName(url);
+name = options.Name;
+if strlength(name) == 0
+    name = localUrlName(url);
+end
 [isArchive, base] = localArchiveBase(name);
 manifestName = "SHA256SUMS_" + base + ".txt";
 
@@ -191,6 +206,16 @@ else
     rel = name;
     source = tmp;
     written = strings(0, 1);
+    if endsWith(name, ".gz")
+        try
+            gunzip(char(download), char(fullfile(tmp, "gz")));
+        catch err
+            error('gracefoReading:fetchArchive:corruptGzip', ...
+                '%s does not decode as gzip (%s); nothing was written to %s.', ...
+                url, err.message, folder);
+        end
+        checks(end+1) = "gzip stream decodes";
+    end
 end
 
 % ---- move into folder, never overwriting

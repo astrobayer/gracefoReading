@@ -14,7 +14,8 @@ classdef testSetupData < matlab.unittest.TestCase
 %
 %     The URLs the setup asks for are compared with what
 %     tests/data/SOURCES.json lists and what the catalogue's fetches
-%     compose (gracefoReading.internal.poolCatalogue and l1bArchive),
+%     compose (gracefoReading.internal.poolCatalogue, expanded by
+%     bulkItems; for AEI the first URL asked for is the listing's),
 %     so this suite checks that the setup fetches EVERYTHING, not a
 %     list of its own.
 %
@@ -53,7 +54,7 @@ classdef testSetupData < matlab.unittest.TestCase
 %
 %   Toolbox:  gracefoReading v1.6.0
 %   Created:  2026-11-28
-%   Updated:  2026-11-28
+%   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -108,18 +109,11 @@ classdef testSetupData < matlab.unittest.TestCase
                 mb = sum([s.MB]);
             end
             if bulk
-                for c = gracefoReading.internal.poolCatalogue()'
-                    if isempty(c.fetch)
-                        continue
-                    end
-                    for k = 1:numel(c.fetch.archives)
-                        a = gracefoReading.internal.l1bArchive(c.fetch.days, ...
-                            c.fetch.mission, c.fetch.level, c.fetch.release, ...
-                            c.fetch.archives(k));
-                        if ~any(urls == a.url)
-                            urls(end+1, 1) = a.url; %#ok<AGROW>
-                            mb = mb + c.MB(k);
-                        end
+                for b = gracefoReading.internal.bulkItems( ...
+                        gracefoReading.internal.poolCatalogue())'
+                    if ~any(urls == b.url)
+                        urls(end+1, 1) = b.url; %#ok<AGROW>
+                        mb = mb + b.MB;
                     end
                 end
             end
@@ -143,8 +137,9 @@ classdef testSetupData < matlab.unittest.TestCase
             want = testCase.expected(true, true);
             testCase.verifyEqual(sort(testCase.log), sort(want), ...
                 'test data and the catalogue''s bulk days, each asked for once');
-            testCase.verifyEqual(numel(want), 7, ...
-                '3 test sources + ACX + 2 L1A archives + 1 GRACE archive');
+            testCase.verifyEqual(numel(want), 9, ...
+                ['3 test sources + ACX + 2 L1A archives + 1 GRACE archive + ', ...
+                 'GRACEFO-2 kinematic orbit + the AEI listing']);
             testCase.verifyEmpty(dir(fullfile(testCase.pool, '**', '*.txt')), ...
                 'a refused download leaves nothing in the pool');
         end
@@ -174,8 +169,9 @@ classdef testSetupData < matlab.unittest.TestCase
             testCase.verifyWarning(@() testCase.setup('TestData', false), ...
                 'gracefoReading:setup:fetchFailed');
             testCase.verifyEqual(sort(testCase.log), sort(testCase.expected(false, true)));
-            testCase.verifyEqual(numel(testCase.log), 6, ...
-                'without the test data, the bulk step brings noLRI and LRI itself');
+            testCase.verifyEqual(numel(testCase.log), 9, ...
+                ['without the test data, the bulk step brings noLRI, LRI and ', ...
+                 'the GRACEFO-1 kinematic orbit itself']);
         end
 
         function testPresentItemIsNotAskedFor(testCase)

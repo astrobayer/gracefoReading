@@ -16,10 +16,10 @@ function [pool, source] = dataPool(options)
 %       2. the environment variable DATAPOOL;
 %       3. the MATLAB preference astrobayer/dataPool, which
 %          setupGraceFOReading (and every other astrobayer setup)
-%          writes when it is given 'DataPool';
-%       4. READING_DATA_POOL, the name this toolbox used until 1.5.0,
-%          read for this release only and with a warning naming the
-%          replacement.
+%          writes when it is given 'DataPool'.
+%
+%     READING_DATA_POOL, the name this toolbox used until 1.5.0, was
+%     read with a warning through 2.0.0 and is not read since 2.1.0.
 %
 %     When none is set the function refuses with an error that says
 %     how to set one, rather than guessing a folder: a pool chosen by
@@ -31,15 +31,14 @@ function [pool, source] = dataPool(options)
 %     'DataPool' - string | char, 1x1
 %                Pool root to use for this call; it is checked, not
 %                stored (setupGraceFOReading stores it).
-%                Default: "" (look up DATAPOOL, the preference, then
-%                READING_DATA_POOL).
+%                Default: "" (look up DATAPOOL, then the preference).
 %
 %   OUTPUT
 %     pool - string, 1x1
 %                Absolute path of the pool root, an existing folder.
 %     source - string, 1x1
 %                Where it came from: "argument", "DATAPOOL",
-%                "preference" or "READING_DATA_POOL".
+%                or "preference".
 %
 %   ACCURACY AND LIMITATIONS
 %     - The folder must exist; this function never creates it
@@ -53,16 +52,10 @@ function [pool, source] = dataPool(options)
 %       restarted.
 %
 %   ERRORS
-%     gracefoReading:dataPool:notSet      no argument, no DATAPOOL, no
-%                                         preference and no
-%                                         READING_DATA_POOL
+%     gracefoReading:dataPool:notSet      no argument, no DATAPOOL and
+%                                         no preference
 %     gracefoReading:dataPool:notFolder   the candidate that decided
 %                                         names no existing folder
-%
-%   WARNINGS
-%     gracefoReading:dataPool:legacyVariable  the pool came from
-%                                         READING_DATA_POOL; set DATAPOOL
-%                                         instead (read through 2.0.0)
 %
 %   EXAMPLES
 %     % 1. where the setup and the realdata tests look
@@ -74,7 +67,7 @@ function [pool, source] = dataPool(options)
 %   See also setupGraceFOReading,
 %            gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v2.0.0
+%   Toolbox:  gracefoReading v2.1.0
 %   Created:  2026-11-28
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -97,12 +90,6 @@ if ~isfolder(pool)
     error('gracefoReading:dataPool:notFolder', ...
         'The data pool from %s is "%s", which is not an existing folder.', ...
         source, pool);
-end
-
-if source == "READING_DATA_POOL"
-    warning('gracefoReading:dataPool:legacyVariable', ...
-        ['The data pool came from READING_DATA_POOL, which is read for ', ...
-         'gracefoReading through 2.0.0. Set DATAPOOL to "%s" instead.'], pool);
 end
 
 pool = string(localAbsolute(pool));

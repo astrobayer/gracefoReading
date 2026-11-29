@@ -46,7 +46,7 @@ classdef testSetupData < matlab.unittest.TestCase
 %     results = runtests('testSetupData');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.0.0
+%   Toolbox:  gracefoReading v2.1.0
 %   Created:  2026-11-28
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -61,7 +61,6 @@ classdef testSetupData < matlab.unittest.TestCase
             import matlab.unittest.fixtures.EnvironmentVariableFixture
             testCase.pool = string(testCase.applyFixture(TemporaryFolderFixture).Folder);
             testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', testCase.pool));
-            testCase.applyFixture(EnvironmentVariableFixture('READING_DATA_POOL', ""));
             p = path;
             testCase.addTeardown(@() path(p));
         end

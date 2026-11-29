@@ -11,9 +11,10 @@ function [pool, source] = resolvePool(given)
 %
 %       1. given, the DataPool argument of the caller;
 %       2. the environment variable DATAPOOL;
-%       3. the MATLAB preference astrobayer/dataPool;
-%       4. the environment variable READING_DATA_POOL, this toolbox's
-%          old name, read through 2.0.0.
+%       3. the MATLAB preference astrobayer/dataPool.
+%
+%     READING_DATA_POOL, this toolbox's old name, is not read since
+%     2.1.0.
 %
 %     Nothing is raised and nothing is printed: gracefoReading.dataPool
 %     turns the answer into an error or a warning, and the tests use
@@ -32,7 +33,7 @@ function [pool, source] = resolvePool(given)
 %                set. Not checked for being a folder.
 %     source - string, 1x1
 %                Which candidate answered: "argument", "DATAPOOL",
-%                "preference", "READING_DATA_POOL", or "" when none.
+%                "preference", or "" when none.
 %
 %   ACCURACY AND LIMITATIONS
 %     - A candidate set to the empty text counts as unset; one set to a
@@ -50,7 +51,7 @@ function [pool, source] = resolvePool(given)
 %
 %   See also gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v2.0.0
+%   Toolbox:  gracefoReading v2.1.0
 %   Created:  2026-11-28
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -79,11 +80,6 @@ if ispref('astrobayer', 'dataPool')
     end
 end
 
-pool = string(getenv('READING_DATA_POOL'));
-source = "READING_DATA_POOL";
-if strlength(pool) > 0
-    return
-end
 
 pool = "";
 source = "";

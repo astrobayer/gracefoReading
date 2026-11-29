@@ -97,11 +97,10 @@ when its data are absent.
 
 ## 6. This toolbox's products
 
-gracefoReading 2.0.0 downloads nothing. The pool root is resolved by
-`gracefoReading.dataPool` in the order of section 1; the only old name it reads is its
-own `READING_DATA_POOL` (through 2.0.0, with the warning
-`gracefoReading:dataPool:legacyVariable`). It never read `E:\DATAPOOL` or another
-toolbox's preference, so it does not read them now.
+gracefoReading downloads nothing (2.0.0). The pool root is resolved by
+`gracefoReading.dataPool` in the order of section 1. It reads no old name: its own
+`READING_DATA_POOL` was read through 2.0.0 and is not read since 2.1.0, and it never
+read `E:\DATAPOOL` or another toolbox's preference.
 
 ### 6.1 Products it documents
 
@@ -154,8 +153,8 @@ and skips what is absent:
 | `ITSG/operational/GRACEFO-1/kinematicOrbit/2020` | `GRACEFO-1_kinematicOrbit_2020-01-01.txt.gz`, kept compressed |
 
 They come from the 2020-01-01 noLRI, LRI and ACX archives and the ITSG file of 6.1.
-The tier looks a file up in this order: the folder above, then, through 2.0.0,
-`RawData/tests/realdata/` and the pool root (the old layouts).
+The tier looks a file up in the folder above only; the old layouts
+(`RawData/tests/realdata/`, the pool root) are not read since 2.1.0.
 
 ### 6.4 Moving the old folders
 

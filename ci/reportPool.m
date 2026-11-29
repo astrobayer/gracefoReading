@@ -10,8 +10,8 @@ function report = reportPool()
 %     (G-07). The realdata CI job therefore runs this before the suite, in
 %     the same MATLAB session, and it prints for every file the realdata
 %     tier (testRealDataFull) looks for whether it was FOUND - and which candidate
-%     answered: the product folder (docs/DATA_POOL.md section 6.3), the old
-%     RawData\tests\realdata, or the pool root - or is ABSENT.
+%     found: the product folder of docs/DATA_POOL.md section 6.3, the
+%     only place the tier looks since 2.1.0 - or is ABSENT.
 %
 %     The lookup is testRealDataFull.resolveFixture's, the one authority
 %     for the fixture layout, and the pool is testRealDataFull.resolvePool's,
@@ -32,7 +32,7 @@ function report = reportPool()
 %   OUTPUT
 %     report - table, [F x 4]
 %                name (string), found (logical), where (string: "product
-%                folder", "RawData legacy", "root legacy" or ""), and
+%                folder" or ""), and
 %                file (string, the path that answered, or "")
 %
 %   ACCURACY AND LIMITATIONS
@@ -44,15 +44,15 @@ function report = reportPool()
 %
 %   ERRORS
 %     gracefoReading:ci:dataPoolMissing   the pool candidate that decides
-%                                         (DATAPOOL, the preference or
-%                                         READING_DATA_POOL) is no folder
+%                                         (DATAPOOL or the preference) is
+%                                         no folder
 %
 %   EXAMPLE
 %     addpath('ci'); reportPool();
 %
 %   See also benchmarkParse, runCI, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v2.0.0
+%   Toolbox:  gracefoReading v2.1.0
 %   Created:  2026-11-28
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -94,7 +94,5 @@ for k = 1:numel(want)
     d = dir(f);
     fprintf('  FOUND   %-42s %10d B  [%s]\n', want(k), d.bytes, where);
 end
-fprintf('%d of %d found; %d in product folders, %d via an old layout (read through 2.0.0)\n', ...
-    sum(report.found), numel(want), sum(report.where == "product folder"), ...
-    sum(report.found & report.where ~= "product folder"));
+fprintf('%d of %d found in their product folders\n', sum(report.found), numel(want));
 end

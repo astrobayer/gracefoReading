@@ -1,6 +1,6 @@
 # gracefoReading — GRACE-FO Level-1B ASCII reading toolbox for MATLAB
 
-Version 2.0.0 — 2026-11-29 — MIT license — requires MATLAB R2020b+
+Version 2.1.0 — 2026-11-29 — MIT license — requires MATLAB R2020b+
 Developed with Claude Sonnet 5 (Anthropic).
 
 Reads any GRACE-FO Level-1B RL04 ASCII product (ACT1B/ACC1B, SCA1B,
@@ -94,8 +94,8 @@ Data (pool E:\DATAPOOL)
 
 The pool is the `DataPool` argument, else the environment variable `DATAPOOL`, else
 the preference `astrobayer/dataPool` (written by any astrobayer setup given
-`DataPool`); `READING_DATA_POOL` is read through 2.0.0, with a warning
-(`gracefoReading.dataPool`). gracefoReading documents the Level-1 day folders, the
+`DataPool`; `gracefoReading.dataPool`). The old name `READING_DATA_POOL` is not
+read since 2.1.0. gracefoReading documents the Level-1 day folders, the
 ITSG kinematic orbits and the AEI LRI1B v52 months; `docs/DATA_POOL.md` section 6
 is the table the setup prints. The download functions of 1.x (`fetchL1b`,
 `fetchKinematicOrbit`, `fetchAeiLri1b`) and the setup options `TestData`, `Fetch`

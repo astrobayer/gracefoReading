@@ -1,6 +1,6 @@
 # gracefoReading — GRACE-FO Level-1B ASCII reading toolbox for MATLAB
 
-Version 1.6.0 — 2026-11-28 — MIT license — requires MATLAB R2020b+
+Version 1.7.0 — 2026-11-29 — MIT license — requires MATLAB R2020b+
 Developed with Claude Sonnet 5 (Anthropic).
 
 Reads any GRACE-FO Level-1B RL04 ASCII product (ACT1B/ACC1B, SCA1B,
@@ -84,7 +84,7 @@ setupGraceFOReading('TestData', false, 'Fetch', "none")   % path and docs only
 
 The pool is the `DataPool` argument, else the environment variable `DATAPOOL`, else
 the preference `astrobayer/dataPool` (written by any astrobayer setup given
-`DataPool`); `READING_DATA_POOL` is read for 1.6.0 only, with a warning
+`DataPool`); `READING_DATA_POOL` is read for 1.6.0 and 1.7.0 only, with a warning
 (`gracefoReading.dataPool`).
 
 gracefoReading owns the Level-1 day folders, the ITSG kinematic orbits and the AEI
@@ -108,7 +108,7 @@ results = runtests('tests');  table(results)
 `tests/realdata/`, or in the data pool: first in the product folder
 `tests/data/SOURCES.json` gives each file (`schema` 2; per source `id`, `url`,
 `folder`, `files`, `MB`, `sha256`, `licence`, `licenceText`, `description`), then,
-for 1.6.0 only, in the old `RawData\tests\realdata\` and at the pool root. Tests
+for 1.6.0 and 1.7.0 only, in the old `RawData\tests\realdata\` and at the pool root. Tests
 for absent files are skipped automatically. `tests/testDataSources.m` fails when a
 test looks for a pool file the list does not name, or the list names a file no test
 reads.

@@ -52,7 +52,7 @@ function report = reportPool()
 %
 %   See also benchmarkParse, runCI, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v1.6.0
+%   Toolbox:  gracefoReading v1.7.0
 %   Created:  2026-11-28
 %   Updated:  2026-11-28
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -104,7 +104,7 @@ for k = 1:numel(want)
     d = dir(f);
     fprintf('  FOUND   %-42s %10d B  [%s]\n', want(k), d.bytes, where);
 end
-fprintf('%d of %d found; %d in product folders, %d via an old layout (read for 1.6.0 only)\n', ...
+fprintf('%d of %d found; %d in product folders, %d via an old layout (read for 1.6.0 and 1.7.0 only)\n', ...
     sum(report.found), numel(want), sum(report.where == "product folder"), ...
     sum(report.found & report.where ~= "product folder"));
 end

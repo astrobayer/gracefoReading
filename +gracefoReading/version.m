@@ -49,12 +49,12 @@ function [versionString, info] = version()
 %
 %   See also gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v1.6.0
+%   Toolbox:  gracefoReading v1.7.0
 %   Created:  2026-08-01
 %   Updated:  2026-09-08
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
-versionString = '1.6.0';
+versionString = '1.7.0';
 info = struct( ...
     'version', versionString, ...
     'date', '2026-11-28', ...

@@ -59,10 +59,10 @@ classdef testRealData < matlab.unittest.TestCase
 %       under those names.
 %     - The large products are looked up in the data pool (DATAPOOL,
 %       then the preference astrobayer/dataPool, then READING_DATA_POOL
-%       for 1.6.0 only; docs/DATA_POOL.md) before the bundled
+%       for 1.6.0 and 1.7.0 only; docs/DATA_POOL.md) before the bundled
 %       tests/realdata folder: first in the product folder that
 %       tests/data/SOURCES.json gives them (the Level-1B day folder
-%       GRACEFO/L1B/RL04/2020/2020-01-01), then, for 1.6.0 only, in the
+%       GRACEFO/L1B/RL04/2020/2020-01-01), then, for 1.6.0 and 1.7.0 only, in the
 %       old RawData\tests\realdata and at the pool root. The path is
 %       deliberately not in the repository. An unset or wrong variable
 %       is not an error here - the affected points skip - so a run
@@ -76,7 +76,7 @@ classdef testRealData < matlab.unittest.TestCase
 %     results = runtests('testRealData');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v1.6.0
+%   Toolbox:  gracefoReading v1.7.0
 %   Created:  2026-08-01
 %   Updated:  2026-11-28
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -163,7 +163,7 @@ classdef testRealData < matlab.unittest.TestCase
             % authority for it (docs/DATA_POOL.md section 1): DATAPOOL,
             % then the preference astrobayer/dataPool, then
             % READING_DATA_POOL, this toolbox's old name, for 1.6.0
-            % only. The path itself is NOT in the repository. The first
+            % and 1.7.0 only. The path itself is NOT in the repository. The first
             % candidate that is set decides; a set DATAPOOL is not passed
             % over for a later one. The internal resolver is used rather
             % than gracefoReading.dataPool because an unset pool must
@@ -190,7 +190,7 @@ classdef testRealData < matlab.unittest.TestCase
             %   1. <ROOT>/<folder>/<name> - the product folder that
             %      tests/data/SOURCES.json gives the file (1.6.0);
             %   2. <ROOT>/RawData/tests/realdata/<name> - the old shared
-            %      fixture folder, read for one release (1.6.0) only;
+            %      fixture folder, read for 1.6.0 and 1.7.0 only;
             %   3. <ROOT>/<name> - the repository-level variable's old
             %      meaning (G-07), also read for one release only.
             % In each, <name> is tried before <name>.gz: ITSG serves its

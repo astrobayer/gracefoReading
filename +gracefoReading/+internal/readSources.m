@@ -42,7 +42,7 @@ function s = readSources(file)
 %
 %   See also setupGraceFOReading
 %
-%   Toolbox:  gracefoReading v1.6.0
+%   Toolbox:  gracefoReading v1.7.0
 %   Created:  2026-11-28
 %   Updated:  2026-11-28
 %   Author:   Matthias Weigelt with support of Anthropic Claude

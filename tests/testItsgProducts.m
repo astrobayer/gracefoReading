@@ -52,7 +52,7 @@ classdef testItsgProducts < matlab.unittest.TestCase
 %     results = runtests('testItsgProducts');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v1.6.0
+%   Toolbox:  gracefoReading v1.7.0
 %   Created:  2026-09-14
 %   Updated:  2026-11-28
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -308,7 +308,7 @@ classdef testItsgProducts < matlab.unittest.TestCase
             % One authority for the pool AND for the layout below it:
             % the fixture sits in its product folder
             % ITSG/operational/GRACEFO-1/kinematicOrbit/2020, kept .gz as
-            % served; the old RawData\tests\realdata is read for 1.6.0 only.
+            % served; the old RawData\tests\realdata is read for 1.6.0 and 1.7.0 only.
             f = testRealData.resolveFixture('GRACEFO-1_kinematicOrbit_2020-01-01.txt');
             testCase.assumeTrue(strlength(f) > 0, ...
                 ['GRACEFO-1_kinematicOrbit_2020-01-01.txt[.gz] not found ', ...

@@ -102,9 +102,9 @@ before it starts and refuses when the pool is not set.
 
 ## 6. This toolbox's products
 
-gracefoReading 1.6.0. The pool root is resolved by `gracefoReading.dataPool` in the
+gracefoReading 1.7.0. The pool root is resolved by `gracefoReading.dataPool` in the
 order of section 1; the only old name it reads is its own `READING_DATA_POOL` (for
-1.6.0 only, with the warning `gracefoReading:dataPool:legacyVariable`). It never read
+1.6.0 and 1.7.0 only, with the warning `gracefoReading:dataPool:legacyVariable`). It never read
 `E:\DATAPOOL` or another toolbox's preference, so it does not read them now.
 
 ### 6.1 Products it owns
@@ -190,8 +190,8 @@ All three are products this toolbox owns, and each is the same URL its fetch com
 (`tests/testDataSources.m` compares them), so the bulk step does not download them a
 second time.
 
-The tests look a pool file up in this order: the product folder above, then, for 1.6.0
-only, `RawData/tests/realdata/` and the pool root (the old layouts). Files bundled in
+The tests look a pool file up in this order: the product folder above, then, for 1.6.0 and
+1.7.0 only, `RawData/tests/realdata/` and the pool root (the old layouts). Files bundled in
 `tests/realdata` (MAS1B, THR1B, ACH1B, CLK1B, TIM1B excerpts) are not looked up in the
 product folder, where the full published day would shadow the excerpt.
 

@@ -65,7 +65,7 @@ jobs:
   # MATLAB session: a missing pool and a pool with the wrong layout produce the
   # same filtered points in the suite and are otherwise indistinguishable
   # (G-07). The pool path reaches MATLAB through the runner's DATAPOOL (or,
-  # for 1.6.0 only, READING_DATA_POOL), never through the command text.
+  # for 1.6.0 and 1.7.0 only, READING_DATA_POOL), never through the command text.
   local:
     needs: [documentation]
     uses: astrobayer/ci-actions/.github/workflows/matlab-local.yml@v1.5.0

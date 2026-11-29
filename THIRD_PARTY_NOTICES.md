@@ -45,9 +45,9 @@ The server's README grants use "for any application" without registration and
 asks that publications acknowledge the products; it names no licence and says
 nothing about redistribution. Acknowledgment: ITSG, TU Graz, operational
 satellite orbit products, Suesser-Rechberger et al. (2022), Adv. Space Res.
-69(10), 3559-3570, doi:10.1016/j.asr.2022.03.014. **Whether these excerpts may
-be redistributed is open** (HANDOVER, O-18); no new ITSG excerpt was added in
-2.0.0.
+69(10), 3559-3570, doi:10.1016/j.asr.2022.03.014. The owner decided on 2026-11-29
+to keep these excerpts on that grant, with this acknowledgment (HANDOVER
+O-18, closed).
 
 ## TN-01 / TN-01a event lists
 

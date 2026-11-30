@@ -41,7 +41,7 @@ pool = gracefoReading.dataPool(&#x27;DataPool&#x27;, folder)
 <table class="args"><tr><th>Name</th><th>Type</th><th>Size</th><th>Description</th><th>Options</th><th>Default</th></tr><tr><td class="mono">pool</td><td>string</td><td>1x1</td><td>Absolute path of the pool root, an existing folder.</td><td></td><td class="mono"></td></tr><tr><td class="mono">source</td><td>string</td><td>1x1</td><td>Where it came from: &quot;argument&quot;, &quot;DATAPOOL&quot;, or &quot;preference&quot;.</td><td></td><td class="mono"></td></tr></table>
 <h2>Accuracy and Limitations</h2><ul class="limits">
 <li>The folder must exist; this function never creates it (setupGraceFOReading does, when it is given &#x27;DataPool&#x27;).</li>
-<li>Only this toolbox&#x27;s old variable is read as a fallback. The other old names docs/DATA_POOL.md lists (E:\DATAPOOL hard-coded, ORBITINTEGRATION_DATAPOOL, the per-toolbox preferences) were never read by gracefoReading and are not read now.</li>
+<li>No old name is read: not READING_DATA_POOL (since 2.1.0), and not the hard-coded E:\DATAPOOL, ORBITINTEGRATION_DATAPOOL or a per-toolbox preference, which gracefoReading never read.</li>
 <li>The environment is read when the function runs: a variable set with setx after MATLAB started is not seen until MATLAB is restarted.</li>
 </ul>
 <h2>Errors</h2><table class="args"><tr><th>Error identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:dataPool:notSet</td><td>no argument, no DATAPOOL and no preference</td></tr><tr><td class="mono">gracefoReading:dataPool:notFolder</td><td>the candidate that decided names no existing folder</td></tr></table>
@@ -51,5 +51,5 @@ pool = gracefoReading.dataPool(&#x27;DataPool&#x27;, folder)
 <p class="excap">check a folder before passing it on</p>
 <pre class="example">[pool, src] = gracefoReading.dataPool(&#x27;DataPool&#x27;, &quot;E:\DATAPOOL&quot;);</pre>
 <h2>See Also</h2><p><code>setupGraceFOReading</code>, <a href="gracefoReading.verifyDataPool.html"><code>gracefoReading.verifyDataPool</code></a></p>
-<div class="footer">gracefoReading v2.1.0 &middot; 2026-11-28 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+<div class="footer">gracefoReading v2.1.1 &middot; 2026-11-28 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
 </body></html>

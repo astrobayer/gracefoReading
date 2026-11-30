@@ -43,10 +43,9 @@ function [pool, source] = dataPool(options)
 %   ACCURACY AND LIMITATIONS
 %     - The folder must exist; this function never creates it
 %       (setupGraceFOReading does, when it is given 'DataPool').
-%     - Only this toolbox's old variable is read as a fallback. The
-%       other old names docs/DATA_POOL.md lists (E:\DATAPOOL hard-coded,
-%       ORBITINTEGRATION_DATAPOOL, the per-toolbox preferences) were
-%       never read by gracefoReading and are not read now.
+%     - No old name is read: not READING_DATA_POOL (since 2.1.0), and
+%       not the hard-coded E:\DATAPOOL, ORBITINTEGRATION_DATAPOOL or a
+%       per-toolbox preference, which gracefoReading never read.
 %     - The environment is read when the function runs: a variable set
 %       with setx after MATLAB started is not seen until MATLAB is
 %       restarted.
@@ -67,9 +66,9 @@ function [pool, source] = dataPool(options)
 %   See also setupGraceFOReading,
 %            gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v2.1.0
+%   Toolbox:  gracefoReading v2.1.1
 %   Created:  2026-11-28
-%   Updated:  2026-11-29
+%   Updated:  2026-11-30
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

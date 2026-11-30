@@ -41,21 +41,20 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
 %     results = runtests('testDataPoolConvention');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.1.0
+%   Toolbox:  gracefoReading v2.1.1
 %   Created:  2026-11-28
-%   Updated:  2026-11-29
+%   Updated:  2026-11-30
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties (Constant)
-        % SHA-256 of sections 1-5 of docs/DATA_POOL.md: sections 1-3 as
-        % approved 2026-11-28 and amended by the owner 2026-11-29 (the
-        % ITSG kinematic orbits and the AEI LRI1B go to gracefoReading,
-        % section 3), sections 4 and 5 replaced by the text of
-        % toolboxInstaller/PLAN_USER_DATA_LEAN_CI.md section 5 (approved
-        % 2026-11-29): the lines from "## 1. One root" up to, not
-        % including, "## 6.", trailing blank lines dropped, joined by LF,
-        % with one final LF.
-        APPROVED_SHA256 = "8cfbf369223f6414f897f80503211dac61c67ce8329ac0f2a879485768292e21"
+        % SHA-256 of sections 1-5 of docs/DATA_POOL.md: the text of
+        % toolboxInstaller/docs/rollout/DATA_POOL_CONVENTION.md sections
+        % 1-5 as revised 2026-11-30 (sections 3-5 after the rollout of
+        % PLAN_USER_DATA_LEAN_CI; owners "document" their products, and
+        % referenceSystem.downloadData is the one download function):
+        % the lines from "## 1. One root" up to, not including, "## 6.",
+        % trailing blank lines dropped, joined by LF, with one final LF.
+        APPROVED_SHA256 = "b6811aba7d0ea9a8def92660843865ebfd3aa249868c8ecd990703d5a1ea112b"
     end
 
     properties

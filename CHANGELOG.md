@@ -1,5 +1,19 @@
 # Changelog — gracefoReading
 
+## 2.1.1 — 2026-11-30
+
+Cleanup after the user-provides-data rollout (toolboxInstaller `docs/rollout/CLEANUP_PROMPTS.md`). No behaviour changes.
+
+### Changed
+
+- CI: every `astrobayer/ci-actions` reference is pinned to `v1.6.0`. That release exports the organisation variable `DATAPOOL` to the MATLAB job. The three `matlab-local.yml` jobs in `ci.yml` move up from `v1.5.0`, and `matlab-release` in `release.yml` moves up from `v1.3.0`; that action is unchanged between those two tags. This repository had no workaround of its own for the variable.
+- `docs/DATA_POOL.md` sections 1 to 5 are the convention as revised on 2026-11-30, word for word. Owners now *document* their products rather than fetching them. The removed functions `downloadEop`, `downloadKernels`, `fetchL1b`, `fetchAeiLri1b`, `fetchKinematicOrbit` and `fetch*` are no longer named, and section 4 names `referenceSystem.downloadData` as the one download function. `testDataPoolConvention.APPROVED_SHA256` now carries the digest of the new text.
+- `gracefoReading.dataPool` help: the LIMITATIONS entry said the toolbox's old variable was still read as a fallback. It now says no old name is read.
+
+### Tests
+
+- Local, R2026a, `matlab -batch` `runCI`, no pool: fast **193 / 0 / 0**, as predicted (no test added or removed). Fault-injected: one changed character in section 1 of `docs/DATA_POOL.md` failed exactly `testSectionsOneToFiveAsApproved`.
+
 ## 2.1.0 — 2026-11-29
 
 ### Removed — the old pool layouts and `READING_DATA_POOL`

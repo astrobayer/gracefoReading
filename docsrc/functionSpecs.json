@@ -2,8 +2,8 @@
   "toolbox": {
     "name": "gracefoReading",
     "title": "GRACE-FO Level-1B ASCII data reading toolbox",
-    "version": "2.1.1",
-    "date": "2026-11-28",
+    "version": "2.2.0",
+    "date": "2026-12-01",
     "developedWith": "Matthias Weigelt with the help of Anthropic Claude Opus 5",
     "license": "MIT",
     "matlabRelease": "R2020b or later",

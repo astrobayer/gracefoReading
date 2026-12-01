@@ -26,6 +26,15 @@ name: pool-sync
 on:
   workflow_dispatch:
     inputs:
+      products:
+        description: "Products, space-separated: l1b l1a grace aei (empty = all)"
+        default: ""
+      years:
+        description: "Years of the Level-1 days, space-separated, e.g. 2020 (empty = every year)"
+        default: ""
+      minutes:
+        description: "Time budget of the downloads in minutes; the run stops cleanly and resumes next time"
+        default: "90"
       prune:
         description: "Also delete the old copies the archives replace (otherwise only listed)"
         type: boolean
@@ -56,6 +65,16 @@ jobs:
         nFetched = 0; nPresent = 0; failed = strings(1, 0); stopped = false;
         prune = "${{ (inputs.prune || github.event.label.name == 'prune-pool') && 'true' || 'false' }}" == "true";
         doneDays = containers.Map();
+        % STAGES (owner, 2026-12-01: A8 runs one job at a time, so a sync must not hold it for
+        % hours): a time budget for the downloads, and a choice of products and years.
+        budget = str2double("${{ inputs.minutes || '90' }}");
+        products = split(strtrim("${{ inputs.products || 'l1b l1a grace aei' }}"))';
+        years = split(strtrim("${{ inputs.years }}"))'; years = years(strlength(years) > 0);
+        t0 = tic; outOfTime = false;
+        yrs = strjoin(years, " "); if isempty(years), yrs = "(all)"; end
+        fprintf('stage: products %s, years %s, budget %g min\n', strjoin(products, " "), yrs, budget);
+        key = containers.Map({'GRACE-FO L1B', 'GRACE-FO L1A', 'GRACE L1B RL02'}, ...
+            {'l1b', 'l1a', 'grace'});
         % id, folders scanned for days, day patterns, server folder, file pattern, pool folder
         P = { ...
           "GRACE-FO L1B", ["GRACEFO/L1B/RL04" "RawData/tests/realdata"], ...
@@ -72,6 +91,7 @@ jobs:
             "grace_1B_<date>_02\.tar\.gz", "GRACE/L1B/JPL/RL02/<yyyy>"};
         for p = 1:size(P, 1)
             [id, scan, pats, srv, filePat, dstPat] = P{p, :};
+            if ~ismember(string(key(char(id))), products), continue, end
             days = strings(1, 0);
             for s = scan
                 f = dir(fullfile(pool, s, '**', '*'));
@@ -83,6 +103,7 @@ jobs:
                 end
             end
             days = unique(days);
+            if ~isempty(years), days = days(ismember(extractBefore(days, 5), years)); end
             doneDays(id) = strings(1, 0);
             fprintf('\n=== %s: %d day(s) in the pool ===\n', id, numel(days));
             index = containers.Map();
@@ -105,6 +126,7 @@ jobs:
                 for w = want
                     dst = fullfile(dstDir, w);
                     if isfile(dst), nPresent = nPresent + 1; continue, end
+                    if toc(t0) / 60 > budget, outOfTime = true; break, end
                     if java.io.File(char(pool)).getUsableSpace() < spare
                         stopped = true; break
                     end
@@ -125,13 +147,13 @@ jobs:
                 if ~isempty(want) && all(arrayfun(@(w) isfile(fullfile(dstDir, w)), want))
                     doneDays(id) = [doneDays(id), d];
                 end
-                if stopped, break, end
+                if stopped || outOfTime, break, end
             end
-            if stopped, break, end
+            if stopped || outOfTime, break, end
         end
         % AEI LRI1B v54: the public share, read over its WebDAV interface (curl, which
         % Windows carries), every .tgz below it into GRACEFO/LRI1B/AEI_v54/<yyyy>/.
-        if ~stopped
+        if ~stopped && ~outOfTime && ismember("aei", products)
             fprintf('\n=== AEI LRI1B v54 ===\n');
             token = "fDbWiMDKzEH56JK";
             dav = "https://wolke7.aei.mpg.de/public.php/webdav";
@@ -169,6 +191,7 @@ jobs:
                 dstDir = fullfile(pool, "GRACEFO", "LRI1B", "AEI_v54", yyyy);
                 dst = fullfile(dstDir, nm);
                 if isfile(dst), nPresent = nPresent + 1; continue, end
+                if toc(t0) / 60 > budget, outOfTime = true; break, end
                 if java.io.File(char(pool)).getUsableSpace() < spare, stopped = true; break, end
                 if ~isfolder(dstDir), mkdir(dstDir); end
                 tmp = dst + ".part";
@@ -245,6 +268,10 @@ jobs:
         if stopped
             fprintf(2, ['STOPPED: less than %.0f GB free on the pool disk; ' ...
                 'run again after freeing space.\n'], spare / 1e9);
+        end
+        if outOfTime
+            fprintf(['\nINCOMPLETE: the time budget of %g min is used up after %d fetched; ' ...
+                'run again to continue (nothing fetched is fetched twice).\n'], budget, nFetched);
         end
         assert(isempty(failed) && ~stopped, 'gracefoReading:poolSync:incomplete', ...
             'The pool is not complete; see FAILED/STOPPED above.');

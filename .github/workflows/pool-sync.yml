@@ -161,7 +161,7 @@ jobs:
             while ~isempty(todo)
                 here = todo(1); todo(1) = [];
                 [st, out] = system(sprintf(['curl.exe -s -S -f -X PROPFIND -H "Depth: 1" ' ...
-                    '-u "%s:" "%s%s"'], token, dav, here));
+                    '-u "%s:" "%s%s"'], token, dav, strrep(here, " ", "%20")));
                 if st ~= 0
                     failed(end + 1) = "AEI v54 listing " + here + ": " + strtrim(string(out)); %#ok<AGROW>
                     continue
@@ -247,7 +247,8 @@ jobs:
         end
         fprintf('%s %d old file(s), %.1f GB\n', verb, nPruned, nBytes / 1e9);
         v52 = fullfile(pool, "GRACEFO", "L1B", "AEI_v52");
-        v54 = dir(fullfile(pool, "GRACEFO", "LRI1B", "AEI_v54", "**", "*.tgz"));
+        % only release 54 counts: the first run left RL50/RL51 archives there (removed below)
+        v54 = dir(fullfile(pool, "GRACEFO", "LRI1B", "AEI_v54", "**", "*_RL54_Level1B.tgz"));
         if isfolder(v52) && ~isempty(v54)
             fprintf('%s %s (AEI v52, replaced by %d v54 month(s))\n', verb, v52, numel(v54));
             if prune, rmdir(v52, 's'); end

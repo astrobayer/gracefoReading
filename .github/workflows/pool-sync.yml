@@ -11,7 +11,8 @@
 #
 # A file already in place is skipped, so a stopped run resumes. Each download lands in a
 # .part file, must start with the gzip magic bytes, and is moved into place only then. It
-# deletes nothing: the old unpacked copies stay until the owner removes them. Before every
+# deletes nothing unless asked: with the label "prune-pool" (or the dispatch input prune) it
+# deletes the old copies the archives replace (see PRUNE below); without it, it lists them. Before every
 # transfer it checks the free space and stops (red, with the list of what is left) when
 # less than 30 GB would remain. The run ends red if anything failed, naming each item.
 #
@@ -24,6 +25,11 @@
 name: pool-sync
 on:
   workflow_dispatch:
+    inputs:
+      prune:
+        description: "Also delete the old copies the archives replace (otherwise only listed)"
+        type: boolean
+        default: false
   pull_request:
     types: [labeled]
 
@@ -33,7 +39,9 @@ permissions:
 
 jobs:
   sync:
-    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'sync-pool'
+    if: >-
+      github.event_name == 'workflow_dispatch' || github.event.label.name == 'sync-pool' ||
+      github.event.label.name == 'prune-pool'
     uses: astrobayer/ci-actions/.github/workflows/matlab-local.yml@v1.6.0
     with:
       timeout-minutes: 1440
@@ -46,6 +54,8 @@ jobs:
         opt = weboptions('Timeout', 900);
         isdc = "https://isdc-data.gfz.de/";
         nFetched = 0; nPresent = 0; failed = strings(1, 0); stopped = false;
+        prune = "${{ (inputs.prune || github.event.label.name == 'prune-pool') && 'true' || 'false' }}" == "true";
+        doneDays = containers.Map();
         % id, folders scanned for days, day patterns, server folder, file pattern, pool folder
         P = { ...
           "GRACE-FO L1B", ["GRACEFO/L1B/RL04" "RawData/tests/realdata"], ...
@@ -73,6 +83,7 @@ jobs:
                 end
             end
             days = unique(days);
+            doneDays(id) = strings(1, 0);
             fprintf('\n=== %s: %d day(s) in the pool ===\n', id, numel(days));
             index = containers.Map();
             for d = days
@@ -110,6 +121,9 @@ jobs:
                         if isfile(tmp), delete(tmp); end
                         failed(end + 1) = id + " " + w + ": " + err.message; %#ok<AGROW>
                     end
+                end
+                if ~isempty(want) && all(arrayfun(@(w) isfile(fullfile(dstDir, w)), want))
+                    doneDays(id) = [doneDays(id), d];
                 end
                 if stopped, break, end
             end
@@ -171,6 +185,57 @@ jobs:
                 else
                     if isfile(tmp), delete(tmp); end
                     failed(end + 1) = "AEI v54 " + nm + ": " + strtrim(string(out)); %#ok<AGROW>
+                end
+            end
+        end
+        % --- PRUNE: the old copies the archives replace. A file goes only when its day's
+        % archives are ALL in place: a loose Level-1A/1B file named for that day, or any file
+        % in an unpacked day folder below the product's own folder. The archives themselves
+        % and every other file (ITSG products in RawData, caches) stay. Without the label
+        % prune-pool (or the dispatch input prune) this only lists what it would delete.
+        if prune, verb = "deleted"; else, verb = "WOULD DELETE"; end
+        fprintf('\n=== PRUNE (%s) ===\n', verb);
+        nPruned = 0; nBytes = 0;
+        isArchive = @(n) ~isempty(regexp(n, '^(gracefo_1[AB]|grace_1B)_', 'once'));  % as served
+        for p = 1:size(P, 1)
+            [id, scan, pats] = P{p, 1:3};
+            if ~isKey(doneDays, id) || isempty(doneDays(id)), continue, end
+            dd = doneDays(id);
+            for s = scan
+                f = dir(fullfile(pool, s, '**', '*'));
+                f = f(~[f.isdir]);
+                for k = 1:numel(f)
+                    nm = string(f(k).name);
+                    if isArchive(nm), continue, end
+                    hit = false;
+                    for pat = pats
+                        t = regexp(nm, pat, 'tokens', 'once');
+                        hit = hit || (~isempty(t) && ismember(string(t{1}), dd));
+                    end
+                    [~, parent] = fileparts(f(k).folder);
+                    hit = hit || (~startsWith(s, "RawData") && ismember(string(parent), dd));
+                    if ~hit, continue, end
+                    q = fullfile(f(k).folder, f(k).name);
+                    nPruned = nPruned + 1; nBytes = nBytes + f(k).bytes;
+                    if prune, delete(q); end
+                end
+            end
+        end
+        fprintf('%s %d old file(s), %.1f GB\n', verb, nPruned, nBytes / 1e9);
+        v52 = fullfile(pool, "GRACEFO", "L1B", "AEI_v52");
+        v54 = dir(fullfile(pool, "GRACEFO", "LRI1B", "AEI_v54", "**", "*.tgz"));
+        if isfolder(v52) && ~isempty(v54)
+            fprintf('%s %s (AEI v52, replaced by %d v54 month(s))\n', verb, v52, numel(v54));
+            if prune, rmdir(v52, 's'); end
+        end
+        if prune      % folders left empty, deepest first
+            for s = ["GRACEFO/L1B/RL04" "GRACEFO/L1A/RL04" "GRACE/L1B/JPL/RL02" "RawData/tests/realdata"]
+                g = dir(fullfile(pool, s, '**'));
+                g = g([g.isdir] & ~ismember({g.name}, {'.', '..'}));
+                [~, o] = sort(cellfun(@numel, {g.folder}), 'descend'); g = g(o);
+                for k = 1:numel(g)
+                    q = fullfile(g(k).folder, g(k).name);
+                    if isfolder(q) && numel(dir(q)) == 2, rmdir(q); end
                 end
             end
         end

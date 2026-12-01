@@ -17,9 +17,11 @@ function setupGraceFOReading(options)
 %       2. registers the HTML documentation with the doc browser (the
 %          toolbox compiles nothing);
 %       3. checks the data pool. For every product the toolbox reads it
-%          prints [ok] when the product's folder holds something, and
-%          for each missing one where to download it, which files, what
-%          to do with them and the folder below the pool where they go.
+%          prints [ok] when the product's folder holds a file named like
+%          the product's downloads, and for each missing one where to
+%          download it, which files and the folder below the pool where
+%          they go, as they are (nothing is unpacked or renamed,
+%          docs/DATA_POOL.md section 2).
 %          Without a pool it prints how to set DATAPOOL, and the folders
 %          below <pool>.
 %
@@ -54,7 +56,9 @@ function setupGraceFOReading(options)
 %     'MovePool' - logical, 1x1
 %                Move the files the realdata tests read from the old
 %                shared folder <pool>/RawData/tests/realdata into their
-%                product folders. A file is moved only when its product
+%                product folders: since 2.2.0 only the ITSG kinematic
+%                orbit, because the Level-1 products are read from their
+%                archives as downloaded and a loose file is not read. A file is moved only when its product
 %                folder does not already hold that name; nothing is
 %                deleted or overwritten, and nothing is downloaded.
 %                Options: true | false. Default: false.
@@ -73,8 +77,10 @@ function setupGraceFOReading(options)
 %       failure is reported by a warning, not raised: the toolbox IS on
 %       the path for this session. Use Save = false there, or add the
 %       addpath call to startup.m.
-%     - [ok] means the product's folder holds at least one entry; it
-%       says nothing about which days are there.
+%     - [ok] means the product's folder holds at least one file named
+%       like its downloads; it says nothing about which days are there.
+%       An unpacked day folder of the layout before 2.2.0 is reported
+%       [missing]: it is not read (no fallback).
 %       gracefoReading.verifyDataPool checks files against their
 %       published checksums on request.
 %     - Documentation registration calls builddocsearchdb, which is
@@ -110,9 +116,9 @@ function setupGraceFOReading(options)
 %   See also gracefoReading.dataPool, gracefoReading.verifyDataPool,
 %            runCI, savepath
 %
-%   Toolbox:  gracefoReading v2.1.1
+%   Toolbox:  gracefoReading v2.2.0
 %   Created:  2026-08-01
-%   Updated:  2026-11-29
+%   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -203,7 +209,7 @@ for c = gracefoReading.internal.poolCatalogue()'
     if strlength(pool) == 0
         mark = "[no pool]";
     else
-        here = localHolds(pool, c.folder);
+        here = localHolds(pool, c);
         if strlength(here) > 0
             fprintf('  %-9s %s   %s\n', '[ok]', c.name, here);
             continue
@@ -222,34 +228,30 @@ for c = gracefoReading.internal.poolCatalogue()'
 end
 end
 
-function here = localHolds(pool, pattern)
-% The first product folder of the pattern that holds an entry, or "".
-% The pattern is followed down to its first date placeholder; <sat> and
-% <product> stand for any subfolder.
+function here = localHolds(pool, c)
+% The first folder of the product that holds a file named like one of
+% its files (placeholders as "*"), or "". A product without file names
+% (another toolbox's) is there when its folder holds any entry. An
+% unpacked day folder of an older layout does not count: the readers
+% read the archives as downloaded (docs/DATA_POOL.md section 2).
 here = "";
-dirs = string(pool);
-for seg = split(strip(pattern, "/"), "/")'
-    if startsWith(seg, "<yyyy")
-        break
+folder = regexprep(strip(c.folder, "/"), "<[^>]*>", "*");
+if isempty(c.files)
+    % followed down to its first date placeholder, as before 2.2.0
+    folder = strip(extractBefore(c.folder + "<yyyy", "<yyyy"), "/");
+    folder = regexprep(folder, "<[^>]*>", "*");
+    d = dir(fullfile(pool, replace(folder, "/", filesep), '*'));
+    d = d(~ismember({d.name}, {'.', '..'}));
+else
+    d = [];
+    for f = c.files
+        hit = dir(fullfile(pool, replace(folder, "/", filesep), ...
+            regexprep(f, "<[^>]*>", "*")));
+        d = [d; hit(~[hit.isdir])]; %#ok<AGROW>
     end
-    next = strings(0, 1);
-    for d = dirs(:)'
-        if startsWith(seg, "<")
-            sub = dir(d);
-            sub = sub([sub.isdir] & ~ismember({sub.name}, {'.', '..'}));
-            next = [next; string(fullfile(d, {sub.name}'))]; %#ok<AGROW>
-        elseif isfolder(fullfile(d, seg))
-            next(end+1, 1) = string(fullfile(d, seg)); %#ok<AGROW>
-        end
-    end
-    dirs = next;
 end
-for d = dirs(:)'
-    e = dir(d);
-    if any(~ismember({e.name}, {'.', '..'}))
-        here = d + filesep;
-        return
-    end
+if ~isempty(d)
+    here = string(d(1).folder) + filesep;
 end
 end
 
@@ -258,6 +260,9 @@ old = fullfile(pool, 'RawData', 'tests', 'realdata');
 nMoved = 0;
 nKept = 0;
 for c = gracefoReading.internal.poolCatalogue()'
+    if c.archived
+        continue        % only the archives as downloaded are read
+    end
     for f = c.testFiles
         for name = [f, f + ".gz"]
             from = fullfile(old, name);

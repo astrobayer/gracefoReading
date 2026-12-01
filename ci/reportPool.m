@@ -10,8 +10,10 @@ function report = reportPool()
 %     (G-07). The realdata CI job therefore runs this before the suite, in
 %     the same MATLAB session, and it prints for every file the realdata
 %     tier (testRealDataFull) looks for whether it was FOUND - and which candidate
-%     found: the product folder of docs/DATA_POOL.md section 6.3, the
-%     only place the tier looks since 2.1.0 - or is ABSENT.
+%     found: inside its day's archive as downloaded ("archive", extracted
+%     into the pool's cache by gracefoReading.poolFiles) or in its
+%     product folder ("product folder"), the places of docs/DATA_POOL.md
+%     section 6.3 - or is ABSENT.
 %
 %     The lookup is testRealDataFull.resolveFixture's, the one authority
 %     for the fixture layout, and the pool is testRealDataFull.resolvePool's,
@@ -31,16 +33,18 @@ function report = reportPool()
 %
 %   OUTPUT
 %     report - table, [F x 4]
-%                name (string), found (logical), where (string: "product
-%                folder" or ""), and
-%                file (string, the path that answered, or "")
+%                name (string), found (logical), where (string:
+%                "archive", "product folder" or ""), and
+%                file (string, the path that answered, in the cache for
+%                an archive member, or "")
 %
 %   ACCURACY AND LIMITATIONS
 %     - A realdata test that reads a file the catalogue does not list
 %       is not reported here; such a file also has no product folder in
 %       testRealDataFull.resolveFixture.
 %     - A file counts as found when it exists; its content is not
-%       checked (gracefoReading.verifyDataPool does that).
+%       checked (gracefoReading.verifyDataPool does that). The first
+%       run extracts the 2020-01-01 archives into the pool's cache.
 %
 %   ERRORS
 %     gracefoReading:ci:dataPoolMissing   the pool candidate that decides
@@ -52,9 +56,9 @@ function report = reportPool()
 %
 %   See also benchmarkParse, runCI, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v2.1.1
+%   Toolbox:  gracefoReading v2.2.0
 %   Created:  2026-11-28
-%   Updated:  2026-11-29
+%   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 c = gracefoReading.internal.poolCatalogue();
@@ -94,5 +98,6 @@ for k = 1:numel(want)
     d = dir(f);
     fprintf('  FOUND   %-42s %10d B  [%s]\n', want(k), d.bytes, where);
 end
-fprintf('%d of %d found in their product folders\n', sum(report.found), numel(want));
+fprintf('%d of %d found (in their archives or product folders)\n', ...
+    sum(report.found), numel(want));
 end

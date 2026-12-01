@@ -1,5 +1,5 @@
 % GRACEFOREADING  GRACE-FO Level-1B ASCII data reading toolbox (+gracefoReading).
-% Version 2.1.1  2026-11-30
+% Version 2.2.0  2026-12-01
 %
 % Reading
 %   gracefoReading.readL1b               - Read one Level-1B ASCII product file.
@@ -22,8 +22,10 @@
 % Data pool
 %   gracefoReading.dataPool              - Root folder of the astrobayer data pool
 %                                          (DataPool, DATAPOOL, astrobayer/dataPool).
+%   gracefoReading.poolFiles             - The files of a day of a product, taken
+%                                          from its archives in the pool as downloaded.
 %   (gracefoReading downloads nothing; setupGraceFOReading prints where
-%   to get each product and where in the pool it goes.)
+%   to get each product and where in the pool it goes, as it is.)
 %
 % Utilities
 %   gracefoReading.decodeQualFlags       - Decode bit-string quality/product flags
@@ -42,7 +44,7 @@
 % THR1B, MAS1B, MAG1B, AHK1B) are validated against real 2008 files in
 % BOTH the binary and the ASCII variant; see tests/testClassicProducts.m.
 %
-%   Toolbox:  gracefoReading v2.1.1
+%   Toolbox:  gracefoReading v2.2.0
 %   Created:  2026-08-01
-%   Updated:  2026-11-29
+%   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude

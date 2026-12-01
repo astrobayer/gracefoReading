@@ -26,8 +26,11 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
 %     - every catalogue folder and every realdata folder is named in
 %       section 6
 %     - every product the toolbox documents has a row in table 6.1 that
-%       holds its source, each of its file patterns, its "then" text and
-%       its licence, exactly as the setup prints them
+%       holds its source, each of its file patterns and its licence
+%       (and its "then" text, should one ever be non-empty again),
+%       exactly as the setup prints them
+%     - no product tells the user to unpack, rename, move or delete a
+%       download (the revision of 2026-12-01: files stay as downloaded)
 %
 %   ACCURACY AND LIMITATIONS
 %     - A change of the convention is a change of APPROVED_SHA256 here,
@@ -41,20 +44,19 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
 %     results = runtests('testDataPoolConvention');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.1.1
+%   Toolbox:  gracefoReading v2.2.0
 %   Created:  2026-11-28
-%   Updated:  2026-11-30
+%   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties (Constant)
-        % SHA-256 of sections 1-5 of docs/DATA_POOL.md: the text of
-        % toolboxInstaller/docs/rollout/DATA_POOL_CONVENTION.md sections
-        % 1-5 as revised 2026-11-30 (sections 3-5 after the rollout of
-        % PLAN_USER_DATA_LEAN_CI; owners "document" their products, and
-        % referenceSystem.downloadData is the one download function):
+        % SHA-256 of sections 1-5 of docs/DATA_POOL.md: the convention's
+        % sections 1-5 as revised 2026-12-01 (sections 2-5: every file
+        % stays as it was downloaded; AEI LRI1B v54 in its year folders;
+        % three download functions):
         % the lines from "## 1. One root" up to, not including, "## 6.",
         % trailing blank lines dropped, joined by LF, with one final LF.
-        APPROVED_SHA256 = "b6811aba7d0ea9a8def92660843865ebfd3aa249868c8ecd990703d5a1ea112b"
+        APPROVED_SHA256 = "b18fa2b0e64f1bc10be979cd6ea1d6ac1a21f6beecedeb2f269a5f2c90579015"
     end
 
     properties
@@ -133,15 +135,36 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
                 testCase.verifyNumElements(row, 1, ...
                     sprintf('table 6.1 has no single row for %s', c.folder));
                 if numel(row) ~= 1, continue; end
-                for want = ["| " + c.name + " |", "`" + c.from + "`", ...
-                            "`" + c.files + "`", "| " + c.unpack + " |", ...
-                            "| " + c.licence + " |"]
+                % unpack is "" since 2.2.0 (nothing is unpacked) and the
+                % table has no "Then" column; a non-empty one must appear
+                wants = ["| " + c.name + " |", "`" + c.from + "`", ...
+                        "`" + c.files + "`", "| " + c.licence + " |"];
+                if strlength(c.unpack) > 0
+                    wants(end+1) = "| " + c.unpack + " |"; %#ok<AGROW>
+                end
+                for want = wants
                     testCase.verifyTrue(contains(row, want), sprintf( ...
                         '%s: table 6.1 does not hold %s', c.id, want));
                 end
             end
             nOwned = sum([gracefoReading.internal.poolCatalogue().owner] == "gracefoReading");
             testCase.verifyNumElements(rows, nOwned, 'one row per documented product');
+        end
+
+        function testNoProductAsksToChangeADownload(testCase)
+            % docs/DATA_POOL.md section 2 (2026-12-01): the code adapts to
+            % the download, the user never unpacks, renames or sorts.
+            bad = "unpack|unzip|rename|move |delete|save as|put side by side";
+            for c = gracefoReading.internal.poolCatalogue()'
+                testCase.verifyEqual(c.unpack, "", sprintf('%s: unpack is set', c.id));
+                txt = strjoin([c.name, c.from, c.files, c.licence], " ");
+                testCase.verifyEmpty(regexpi(txt, bad, 'once'), ...
+                    sprintf('%s asks to change a download: %s', c.id, txt));
+            end
+            s61 = testCase.section("### 6.1", "### 6.2");
+            rows = s61(startsWith(s61, "| `"));
+            testCase.verifyEmpty(regexpi(strjoin(rows, newline), bad, 'once'), ...
+                'table 6.1 asks to change a download');
         end
     end
 end

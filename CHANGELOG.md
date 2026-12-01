@@ -1,5 +1,72 @@
 # Changelog — gracefoReading
 
+## 2.2.0 — 2026-12-01
+
+The data pool "as downloaded" (convention `docs/DATA_POOL.md` sections 2 to 5 as revised
+2026-12-01, copied word for word): every file stays exactly as it was downloaded, and the
+code adapts to the download. New layout only: an unpacked copy is not read.
+
+### Added
+
+- `gracefoReading.poolFiles(product, day, DataPool=..., Pattern=...)`: the files of a
+  day of `"GRACEFO-L1B"`, `"GRACEFO-L1A"`, `"GRACE-L1B"` or `"AEI-LRI1B"`, taken from
+  the day's archives in the pool. Each archive is extracted with `untar`/`unzip` into
+  `<pool>/cache/gracefoReading/<path of the archive below the pool>/` (below
+  `tempdir`, `astrobayer-cache/gracefoReading/`, where the pool is not writable), reused
+  while its size and modification time are unchanged (a marker file records them), and
+  its members are found by name, recursively. Errors: `poolFiles:Missing` (naming the
+  expected archive paths), `poolFiles:unreadableArchive` (naming the archive; nothing
+  degrades silently), `poolFiles:badDay`, `poolFiles:cacheNotWritable`.
+- `internal/extractArchive`, the one place that opens a pool archive (nested archives
+  extracted in turn), used by `poolFiles`, `findL1bFiles` and `verifyDataPool`.
+
+### Changed
+
+- `gracefoReading.findL1bFiles` keeps its signature and also accepts a folder of
+  archives as downloaded (`gracefo_1B_*.tgz`, `gracefo_1A_*.tgz`, `grace_1B_*.tar.gz`,
+  AEI `<yyyy>-month<mm>_RL54_Level1B.tgz`): the archives of the `DateRange` are opened
+  and their members searched like loose files; the pool's cache is never searched
+  directly. The name pattern also accepts the classic `.dat` / `.asc`.
+- `gracefoReading.verifyDataPool` opens every archive of the pool and verifies its
+  members against the checksum list the archive holds itself (whatever its producer
+  named it), not against a renamed copy. Members are reported as
+  `<archive>/<path inside it>`; the report gains the variable `archive` (8 columns); an
+  archive with no list is UNLISTED, one that cannot be opened is UNREADABLE with the
+  warning `verifyDataPool:unreadableArchive`; the option `Archives` (default true)
+  turns this off; the cache folders are never read as data.
+- `internal/poolCatalogue` and `docs/DATA_POOL.md` section 6: folders are the upstream
+  year folders (`GRACEFO/L1B/RL04/<yyyy>/`, `GRACEFO/L1A/RL04/<yyyy>/`,
+  `GRACE/L1B/JPL/RL02/<yyyy>/`), every `unpack` text is empty and the "Then" column is
+  gone; the catalogue gains the field `archived`. The realdata tier
+  (`testRealDataFull.resolveFixture`) and `ci/reportPool` read the 2020-01-01 Level-1B
+  files from their archives (`where` = `"archive"`).
+- **AEI LRI1B is release v54** (owner's decision, 2026-12-01): `GRACEFO/LRI1B/AEI_v54/<yyyy>/<yyyy>-month<mm>_RL54_Level1B.tgz`,
+  one archive per month. Release v52 and its quarterly zips are no longer read or
+  documented. The v54 landing page and licence are not yet recorded (the catalogue says
+  "to be confirmed by the owner"). The committed v52 excerpt
+  (`tests/realdata/LRI1B_2020-01-01_Y_52.txt`) stays as a frozen reader fixture.
+- `setupGraceFOReading`: `[ok]` needs a file named like the product's downloads in its
+  folder (an unpacked day folder is `[missing]`); `MovePool` moves only the ITSG
+  kinematic orbit (a loose Level-1B file is not read any more).
+- `tests/data/make_excerpts.m` takes the originals out of the archives with `poolFiles`.
+
+### Removed
+
+- Reading of unpacked day folders `GRACEFO/L1B/RL04/<yyyy>/<yyyy-mm-dd>/` (and L1A,
+  GRACE RL02) and of `GRACEFO/LRI1B/AEI_v52/`. No fallback (owner: "new layout only").
+
+### Tests
+
+- New `testPoolFiles` (7): archives built in the test with `tar`/`zip` from the committed
+  excerpts; members found and read, cache path, reuse and re-extraction, Missing,
+  corrupt archive, AEI v54 month archive with day filter, day inputs, `findL1bFiles` on
+  archives. `testDataPool` +2 (an archive verified against its own list; an unreadable
+  archive), `testDataPoolConvention` +1 (no product asks to unpack, rename or move), and
+  `testSetupData`, `testPoolResolver` rewritten for the new layout.
+- Predicted fast tier **203 / 0 / 0** (193 + 10), realdata **9** (skip without the
+  archives). MATLAB was not available where this change was written: the suites were
+  not run locally; CI runs the fast tier. Static gates: see the pull request.
+
 ## 2.1.1 — 2026-11-30
 
 Cleanup after the user-provides-data rollout (toolboxInstaller `docs/rollout/CLEANUP_PROMPTS.md`). No behaviour changes.

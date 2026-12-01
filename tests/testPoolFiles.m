@@ -1,0 +1,302 @@
+classdef testPoolFiles < matlab.unittest.TestCase
+%TESTPOOLFILES  gracefoReading.poolFiles reads the pool's archives as downloaded.
+%
+%   DESCRIPTION
+%     docs/DATA_POOL.md section 2 (revised 2026-12-01): every file of the
+%     pool stays as it was downloaded, and the readers open the archives
+%     themselves. This suite builds a tiny pool in a temporary folder:
+%     the archives are made here with tar and zip from the excerpts
+%     committed in tests/realdata, under the upstream names and in the
+%     folders of section 6, and gracefoReading.poolFiles,
+%     gracefoReading.findL1bFiles and the cache behind them are checked
+%     against it. The pool is passed as DataPool (or set through
+%     DATAPOOL for findL1bFiles), so the user's pool is never touched.
+%
+%     Run with:
+%       results = runtests('testPoolFiles'); table(results)
+%
+%   COVERAGE
+%     - a GRACE-FO Level-1B day spread over its noLRI and LRI archives:
+%       the members found by name, recursively, in
+%       <pool>/cache/gracefoReading/<archive path>/, sorted, and read by
+%       readL1b; the product folder holds only the archives afterwards
+%     - the cache is reused while the archive is unchanged and
+%       extracted again when it changes
+%     - Missing: no archive of a day, and no match while one of the
+%       day's archives is absent; no error when the absent archive
+%       cannot matter
+%     - a corrupt archive is refused (unreadableArchive) naming it, and
+%       leaves no cache behind
+%     - AEI LRI1B v54: the month's tgz in its year folder, members found
+%       by "LRI1B_*" below a folder of the archive, filtered by the day
+%     - day inputs: datetime, "yyyy-mm-dd", vectors, repeats; badDay and
+%       an unknown product refused
+%     - findL1bFiles on a folder of archives: members found, archives
+%       outside 'DateRange' not opened
+%
+%   ACCURACY AND LIMITATIONS
+%     - The real archives could not be inspected from where this suite
+%       was written; their internal folders are not assumed, and the
+%       fixtures put members both at the top and in a sub-folder.
+%     - The tempdir fallback for a pool that cannot be written is not
+%       exercised: making a folder unwritable is not portable across
+%       the runners.
+%
+%   EXAMPLE
+%     results = runtests('testPoolFiles');
+%     disp(table(results));
+%
+%   Toolbox:  gracefoReading v2.2.0
+%   Created:  2026-12-01
+%   Updated:  2026-12-01
+%   Author:   Matthias Weigelt with support of Anthropic Claude
+
+    properties
+        pool string
+        realdata string
+        year string
+    end
+
+    methods (TestClassSetup)
+        function addToPath(testCase)
+            here = fileparts(mfilename('fullpath'));
+            codeDir = fileparts(here);
+            testCase.realdata = string(fullfile(here, 'realdata'));
+            if ~any(strcmp(strsplit(path, pathsep), codeDir))
+                addpath(codeDir);
+                testCase.addTeardown(@() rmpath(codeDir));
+            end
+        end
+    end
+
+    methods (TestMethodSetup)
+        function makePool(testCase)
+            import matlab.unittest.fixtures.TemporaryFolderFixture
+            testCase.pool = string(testCase.applyFixture(TemporaryFolderFixture).Folder);
+            testCase.year = string(fullfile(testCase.pool, "GRACEFO", "L1B", "RL04", "2020"));
+            mkdir(testCase.year);
+        end
+    end
+
+    methods (Access = private)
+        function a = makeArchive(testCase, archive, members)
+            % members: [N x 2] string, name inside the archive and the
+            % committed excerpt (or "text:<content>") it is made from.
+            import matlab.unittest.fixtures.TemporaryFolderFixture
+            src = string(testCase.applyFixture(TemporaryFolderFixture).Folder);
+            for k = 1:size(members, 1)
+                to = fullfile(src, replace(members(k, 1), "/", filesep));
+                if ~isfolder(fileparts(to))
+                    mkdir(fileparts(to));
+                end
+                if startsWith(members(k, 2), "text:")
+                    fid = fopen(to, 'w');
+                    fwrite(fid, char(extractAfter(members(k, 2), "text:")), 'char');
+                    fclose(fid);
+                else
+                    copyfile(fullfile(testCase.realdata, members(k, 2)), to);
+                end
+            end
+            a = string(archive);
+            if ~isfolder(fileparts(a))
+                mkdir(fileparts(a));
+            end
+            if endsWith(a, ".zip")
+                zip(a, cellstr(members(:, 1)), src);
+            else
+                tar(a, cellstr(members(:, 1)), src);
+            end
+        end
+
+        function makeL1bDay(testCase)
+            testCase.makeArchive(fullfile(testCase.year, ...
+                "gracefo_1B_2020-01-01_RL04.ascii.noLRI.tgz"), [
+                "ACT1B_2020-01-01_C_04.txt", "ACT1B_2020-01-01_C_04.txt"
+                "GNV1B_2020-01-01_C_04.txt", "GNV1B_2020-01-01_C_04.txt"]);
+            testCase.makeArchive(fullfile(testCase.year, ...
+                "gracefo_1B_2020-01-01_RL04.ascii.LRI.tgz"), [
+                "LRI/LRI1B_2020-01-01_Y_04.txt", "LRI1B_2020-01-01_Y_04.txt"]);
+        end
+
+        function f = files(testCase, product, day, varargin)
+            f = gracefoReading.poolFiles(product, day, 'DataPool', testCase.pool, varargin{:});
+        end
+    end
+
+    methods (Test, TestTags = {'contract'})
+        function testDayIsTakenFromItsArchives(testCase)
+            testCase.makeL1bDay();
+            f = testCase.files("GRACEFO-L1B", "2020-01-01", 'Pattern', "*1B_*");
+            names = regexprep(f, '^.*[\\/]', '');
+            testCase.verifyEqual(sort(names), [
+                "ACT1B_2020-01-01_C_04.txt"; "GNV1B_2020-01-01_C_04.txt"; ...
+                "LRI1B_2020-01-01_Y_04.txt"], 'the members of both archives');
+            testCase.verifyEqual(f, sort(f), 'sorted');
+            cache = string(fullfile(testCase.pool, "cache", "gracefoReading", ...
+                "GRACEFO", "L1B", "RL04", "2020"));
+            testCase.verifyTrue(any(f == string(fullfile(cache, ...
+                "gracefo_1B_2020-01-01_RL04.ascii.noLRI.tgz", "ACT1B_2020-01-01_C_04.txt"))), ...
+                'extracted below <pool>/cache/gracefoReading/<archive path>/');
+            testCase.verifyTrue(any(f == string(fullfile(cache, ...
+                "gracefo_1B_2020-01-01_RL04.ascii.LRI.tgz", "LRI", ...
+                "LRI1B_2020-01-01_Y_04.txt"))), 'found below a folder of the archive');
+
+            act = f(endsWith(f, "ACT1B_2020-01-01_C_04.txt"));
+            [t, ~, aux] = gracefoReading.readL1b(act);
+            testCase.verifySize(t, [120, 2]);
+            testCase.verifyEqual(aux.product, 'ACT1B');
+
+            one = testCase.files("GRACEFO-L1B", datetime(2020, 1, 1, 13, 0, 0), ...
+                'Pattern', "ACT1B_*_C_04.txt");
+            testCase.verifyEqual(one, act);
+
+            left = dir(testCase.year);
+            testCase.verifyEqual(sort(string({left(~[left.isdir]).name}')), [
+                "gracefo_1B_2020-01-01_RL04.ascii.LRI.tgz"
+                "gracefo_1B_2020-01-01_RL04.ascii.noLRI.tgz"], ...
+                'nothing is written into the product folder');
+            testCase.verifyEmpty(left([left.isdir] & ~ismember({left.name}, {'.', '..'})));
+        end
+
+        function testMissingArchivesAreNamed(testCase)
+            try
+                testCase.files("GRACEFO-L1B", "2020-01-02");
+                testCase.verifyFail('no archive of the day must raise Missing');
+            catch err
+                testCase.verifyEqual(err.identifier, 'gracefoReading:poolFiles:Missing');
+                for set = ["noLRI", "LRI", "ACX"]
+                    testCase.verifyTrue(contains(err.message, ...
+                        "gracefo_1B_2020-01-02_RL04.ascii." + set + ".tgz"), err.message);
+                end
+            end
+
+            % only noLRI: a file it holds needs nothing else ...
+            testCase.makeArchive(fullfile(testCase.year, ...
+                "gracefo_1B_2020-01-01_RL04.ascii.noLRI.tgz"), ...
+                ["ACT1B_2020-01-01_C_04.txt", "ACT1B_2020-01-01_C_04.txt"]);
+            testCase.verifyNumElements(testCase.files("GRACEFO-L1B", "2020-01-01", ...
+                'Pattern', "ACT1B_*"), 1);
+            % ... one it does not hold may be in an absent archive
+            try
+                testCase.files("GRACEFO-L1B", "2020-01-01", 'Pattern', "LRI1B_*");
+                testCase.verifyFail('a match missing while an archive is absent is Missing');
+            catch err
+                testCase.verifyEqual(err.identifier, 'gracefoReading:poolFiles:Missing');
+                testCase.verifyTrue(contains(err.message, "ascii.LRI.tgz"), err.message);
+                testCase.verifyTrue(contains(err.message, "ascii.ACX.tgz"), err.message);
+                testCase.verifyFalse(contains(err.message, "ascii.noLRI.tgz"), err.message);
+            end
+            % an unpacked day folder is not read (no fallback)
+            mkdir(fullfile(testCase.year, "2020-01-03"));
+            copyfile(fullfile(testCase.realdata, "ACT1B_2020-01-01_C_04.txt"), ...
+                fullfile(testCase.year, "2020-01-03", "ACT1B_2020-01-03_C_04.txt"));
+            testCase.verifyError(@() testCase.files("GRACEFO-L1B", "2020-01-03"), ...
+                'gracefoReading:poolFiles:Missing');
+        end
+
+        function testAeiV54MonthArchive(testCase)
+            v54 = fullfile(testCase.pool, "GRACEFO", "LRI1B", "AEI_v54", "2020");
+            testCase.makeArchive(fullfile(v54, "2020-month01_RL54_Level1B.tgz"), [
+                "2020-01/LRI1B_2020-01-01_Y_04.txt", "LRI1B_2020-01-01_Y_04.txt"
+                "2020-01/LRI1B_2020-01-02_Y_04.txt", "LRI1B_2020-01-01_Y_04.txt"
+                "2020-01/README.txt", "text:not a product"]);
+            f = testCase.files("AEI-LRI1B", datetime(2020, 1, 2), 'Pattern', "LRI1B_*");
+            testCase.verifyNumElements(f, 1, 'the day, not the whole month');
+            testCase.verifyTrue(endsWith(f, "LRI1B_2020-01-02_Y_04.txt"));
+            testCase.verifyTrue(startsWith(f, string(fullfile(testCase.pool, "cache", ...
+                "gracefoReading", "GRACEFO", "LRI1B", "AEI_v54", "2020", ...
+                "2020-month01_RL54_Level1B.tgz")) + filesep));
+            both = testCase.files("AEI-LRI1B", ["2020-01-02", "2020-01-01", "2020-01-02"], ...
+                'Pattern', "LRI1B_*");
+            testCase.verifyNumElements(both, 2, 'repeated days count once');
+            testCase.verifyTrue(issorted(both));
+            testCase.verifyError(@() testCase.files("AEI-LRI1B", "2020-02-01"), ...
+                'gracefoReading:poolFiles:Missing');
+        end
+
+        function testFindL1bFilesOpensArchives(testCase)
+            import matlab.unittest.fixtures.EnvironmentVariableFixture
+            testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', testCase.pool));
+            testCase.makeL1bDay();
+            testCase.makeArchive(fullfile(testCase.year, ...
+                "gracefo_1B_2020-01-05_RL04.ascii.noLRI.tgz"), ...
+                ["ACT1B_2020-01-05_C_04.txt", "ACT1B_2020-01-01_C_04.txt"]);
+
+            [f, rep] = gracefoReading.findL1bFiles(testCase.year, "ACT1B", ...
+                'Satellite', "C", 'DateRange', [datetime(2020,1,1) datetime(2020,1,2)]);
+            testCase.verifyNumElements(f, 1);
+            testCase.verifyEqual(rep.dates, datetime(2020,1,1));
+            testCase.verifyFalse(isfolder(fullfile(testCase.pool, "cache", "gracefoReading", ...
+                "GRACEFO", "L1B", "RL04", "2020", "gracefo_1B_2020-01-05_RL04.ascii.noLRI.tgz")), ...
+                'an archive outside DateRange is not opened');
+
+            [f, rep] = gracefoReading.findL1bFiles(testCase.pool, "ACT1B", 'Satellite', "C");
+            testCase.verifyNumElements(f, 2, 'the cache is not searched a second time');
+            testCase.verifyEqual(rep.missingDates, datetime(2020,1,2) + caldays(0:2)');
+            [t, ~, aux] = gracefoReading.readL1bMulti(f(1));
+            testCase.verifySize(t, [120, 2]);
+            testCase.verifyEqual(aux.recordsPerFile, 120);
+        end
+    end
+
+    methods (Test, TestTags = {'robustness'})
+        function testCacheIsReusedUntilTheArchiveChanges(testCase)
+            testCase.makeL1bDay();
+            f = testCase.files("GRACEFO-L1B", "2020-01-01", 'Pattern', "ACT1B_*");
+            folder = fileparts(f);
+            sentinel = fullfile(folder, "sentinel.txt");
+            fid = fopen(sentinel, 'w');
+            fclose(fid);
+            testCase.files("GRACEFO-L1B", "2020-01-01", 'Pattern', "ACT1B_*");
+            testCase.verifyTrue(isfile(sentinel), 'an unchanged archive is not extracted again');
+
+            % a different archive under the same name (other size)
+            testCase.makeArchive(fullfile(testCase.year, ...
+                "gracefo_1B_2020-01-01_RL04.ascii.noLRI.tgz"), [
+                "ACT1B_2020-01-01_C_04.txt", "ACT1B_2020-01-01_C_04.txt"
+                "SCA1B_2020-01-01_C_04.txt", "SCA1B_2020-01-01_C_04.txt"]);
+            f2 = testCase.files("GRACEFO-L1B", "2020-01-01", 'Pattern', "SCA1B_*");
+            testCase.verifyNumElements(f2, 1, 'the new member is there');
+            testCase.verifyFalse(isfile(sentinel), 'the old extraction was replaced');
+            testCase.verifyFalse(isfile(fullfile(folder, "GNV1B_2020-01-01_C_04.txt")), ...
+                'no member of the old archive survives');
+        end
+
+        function testCorruptArchiveIsRefused(testCase)
+            bad = fullfile(testCase.year, "gracefo_1B_2020-01-01_RL04.ascii.noLRI.tgz");
+            fid = fopen(bad, 'w');
+            fwrite(fid, uint8(0:255));
+            fclose(fid);
+            try
+                testCase.files("GRACEFO-L1B", "2020-01-01");
+                testCase.verifyFail('a corrupt archive must be refused');
+            catch err
+                testCase.verifyEqual(err.identifier, ...
+                    'gracefoReading:poolFiles:unreadableArchive');
+                testCase.verifyTrue(contains(err.message, ...
+                    "gracefo_1B_2020-01-01_RL04.ascii.noLRI.tgz"), err.message);
+            end
+            testCase.verifyEmpty(dir(fullfile(testCase.pool, "cache", "**", ...
+                ".gracefoReading-extracted.txt")), 'no extraction is recorded');
+        end
+
+        function testDayInputsAndRefusals(testCase)
+            testCase.makeL1bDay();
+            a = testCase.files("GRACEFO-L1B", '2020-01-01', 'Pattern', "GNV1B_*");
+            b = testCase.files("GRACEFO-L1B", {'2020-01-01'}, 'Pattern', "GNV1B_*");
+            c = testCase.files("GRACEFO-L1B", [datetime(2020,1,1); datetime(2020,1,1)], ...
+                'Pattern', "GNV1B_*");
+            testCase.verifyEqual(a, b);
+            testCase.verifyEqual(a, c);
+            testCase.verifySize(a, [1, 1]);
+            testCase.verifyError(@() testCase.files("GRACEFO-L1B", "2020/01/01"), ...
+                'gracefoReading:poolFiles:badDay');
+            testCase.verifyError(@() testCase.files("GRACEFO-L1B", 20200101), ...
+                'gracefoReading:poolFiles:badDay');
+            testCase.verifyError(@() testCase.files("GRACEFO-L1B", strings(0, 1)), ...
+                'gracefoReading:poolFiles:badDay');
+            testCase.verifyError(@() testCase.files("AEI-LRI1B-v52", "2020-01-01"), ...
+                'MATLAB:validators:mustBeMember');
+        end
+    end
+end

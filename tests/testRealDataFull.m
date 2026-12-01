@@ -30,13 +30,17 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 %     - ITSG kinematic orbit: the receiver-clock driven sampling jitter
 %
 %   ACCURACY AND LIMITATIONS
-%     - The files are looked up in the product folders the catalogue
+%     - The files are looked up where the catalogue
 %       (gracefoReading.internal.poolCatalogue, testFiles/testFolder)
-%       names, and only there (the old layouts RawData/tests/realdata
-%       and the pool root are not read since 2.1.0; setupGraceFOReading
-%       MovePool = true moves a file from the first). Nothing falls back
-%       to the bundled excerpts: a point that cannot find the full day
-%       skips.
+%       puts them, and only there: the Level-1B days inside the
+%       2020-01-01 archives as downloaded (GRACEFO/L1B/RL04/2020/
+%       gracefo_1B_2020-01-01_RL04.ascii.<noLRI|LRI|ACX>.tgz, opened by
+%       gracefoReading.poolFiles into the pool's cache), the ITSG
+%       kinematic orbit in its year folder. Unpacked day folders (before
+%       2.2.0) and the old layouts RawData/tests/realdata and the pool
+%       root are not read. Nothing falls back to the bundled excerpts: a
+%       point that cannot find the full day skips; a corrupt archive
+%       fails the point.
 %     - The golden numbers were measured on the runner's pool (CI runs
 %       35696829972, 35697358724, 35707090459) and are unchanged from
 %       testRealData of 1.7.0, where they lived until 2.0.0.
@@ -47,9 +51,9 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 %     results = runtests('testRealDataFull');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.1.1
+%   Toolbox:  gracefoReading v2.2.0
 %   Created:  2026-11-29
-%   Updated:  2026-11-29
+%   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -140,21 +144,24 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
             %RESOLVEFIXTURE  Full path of one realdata file in the pool, or "".
             %
             % SINGLE POINT OF ACCESS for where in the pool a realdata
-            % file lives: <ROOT>/<testFolder>/<name>, the product folder
-            % the catalogue (poolCatalogue, testFiles) gives the file;
-            % <name> is tried before <name>.gz (ITSG serves its products
-            % gzip-compressed and the readers read .gz directly). The old
-            % layouts (RawData/tests/realdata, the pool root) are not read
-            % since 2.1.0.
+            % file lives. For an archived product (poolCatalogue,
+            % archived) the file is a member of that day's archives in
+            % <ROOT>/<testFolder>, taken out by gracefoReading.poolFiles
+            % (cache below <ROOT>/cache/gracefoReading); a missing
+            % archive answers "". For the ITSG kinematic orbit it is
+            % <ROOT>/<testFolder>/<name>, tried before <name>.gz (ITSG
+            % serves its products gzip-compressed and the readers read
+            % .gz directly). Unpacked day folders and the old layouts
+            % (RawData/tests/realdata, the pool root) are not read.
             %
             % INPUT
             %   name - string | char, 1x1. Bare file name.
             %
             % OUTPUT
-            %   f - string, 1x1. Full path of the first candidate that
-            %       exists (possibly the .gz), or "".
-            %   where - string, 1x1. "product folder" or "", for the
-            %       pool report (ci/reportPool.m).
+            %   f - string, 1x1. Full path of the file (in the cache for
+            %       an archive member), or "".
+            %   where - string, 1x1. "archive", "product folder" or "",
+            %       for the pool report (ci/reportPool.m).
             f = "";
             where = "";
             pool = testRealDataFull.resolvePool();
@@ -162,21 +169,35 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
                 return
             end
             name = string(name);
-            candidates = strings(0, 1);
-            kinds = strings(0, 1);
             for c = gracefoReading.internal.poolCatalogue()'
-                if any(c.testFiles == name)
-                    candidates = [candidates
-                                  fullfile(pool, c.testFolder, name)
-                                  fullfile(pool, c.testFolder, name + ".gz")]; %#ok<AGROW>
-                    kinds = [kinds; "product folder"; "product folder"]; %#ok<AGROW>
+                if ~any(c.testFiles == name)
+                    continue
                 end
-            end
-            for k = 1:numel(candidates)
-                if isfile(candidates(k))
-                    f = candidates(k);
-                    where = kinds(k);
-                    return
+                if c.archived
+                    day = string(regexp(name, '\d{4}-\d{2}-\d{2}', 'match', 'once'));
+                    try
+                        hits = gracefoReading.poolFiles(c.id, day, ...
+                            'DataPool', pool, 'Pattern', name);
+                    catch err
+                        if err.identifier ~= "gracefoReading:poolFiles:Missing"
+                            rethrow(err);     % a corrupt archive is loud
+                        end
+                        hits = strings(0, 1);
+                    end
+                    if ~isempty(hits)
+                        f = hits(1);
+                        where = "archive";
+                        return
+                    end
+                    continue
+                end
+                for cand = [fullfile(pool, c.testFolder, name), ...
+                            fullfile(pool, c.testFolder, name + ".gz")]
+                    if isfile(cand)
+                        f = string(cand);
+                        where = "product folder";
+                        return
+                    end
                 end
             end
         end

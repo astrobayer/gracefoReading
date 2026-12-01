@@ -183,6 +183,7 @@ jobs:
             fprintf('the share holds %d .tgz file(s)\n', numel(files));
             for h = files
                 [~, nm, ex] = fileparts(h); nm = nm + ex;
+                if ~contains(nm, "_RL54_"), continue, end     % the share holds RL50 and RL51 too
                 yyyy = string(regexp(nm, '^(\d{4})-month', 'tokens', 'once'));
                 if isempty(yyyy)
                     failed(end + 1) = "AEI v54 " + h + ": no <yyyy>-month in the name"; %#ok<AGROW>
@@ -260,6 +261,16 @@ jobs:
                     q = fullfile(g(k).folder, g(k).name);
                     if isfolder(q) && numel(dir(q)) == 2, rmdir(q); end
                 end
+            end
+        end
+        % A correction of this workflow's own first run (2026-12-01): it took every release of
+        % the AEI share into AEI_v54/. Archives of another release (RL50, RL51) are removed
+        % there; they are not v54, and the share keeps them.
+        w = dir(fullfile(pool, "GRACEFO", "LRI1B", "AEI_v54", "**", "*_Level1B.tgz"));
+        for k = 1:numel(w)
+            if isempty(regexp(w(k).name, '_RL54_', 'once'))
+                fprintf('removed  %s (not release 54)\n', fullfile(w(k).folder, w(k).name));
+                delete(fullfile(w(k).folder, w(k).name));
             end
         end
         fprintf('\n=== SUMMARY: %d fetched, %d already present, %d failed ===\n', ...

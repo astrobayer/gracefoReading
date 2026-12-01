@@ -39,9 +39,19 @@ Why these lengths: 1-2 min of each 1 Hz product, 5 min of KBR1B at 5 s,
 2 min of LRI1B at 2 s; AHK1B keeps all 36 declared variables (they are
 in the header); LHK1B runs to record 600 so that records 427 and 429,
 the first two whose sensor name holds a space (file lines 537 and 539),
-are in it. The AEI file sits in the pool where timeSeriesPreparation's
-D-6 put it (`GRACEFO/L1B/AEI_v52/LRI1B/`), not yet in the owner folder
-`GRACEFO/LRI1B/AEI_v52/`.
+are in it. The AEI file was cut from release v52 where timeSeriesPreparation's
+D-6 had put it (`GRACEFO/L1B/AEI_v52/LRI1B/`).
+
+**Since 2.2.0** the pool keeps every archive as downloaded
+(`docs/DATA_POOL.md` section 2): the "Source" column records where each
+original sat when it was cut (the unpacked day folder of the layout before
+2.2.0); a recut takes the same file out of its day's archive
+(`GRACEFO/L1B/RL04/2020/gracefo_1B_2020-01-01_RL04.ascii.<set>.tgz`) with
+`gracefoReading.poolFiles`. The AEI v52 excerpt is **frozen**: the toolbox
+reads AEI release v54 from the pool since 2.2.0 and v52 is not kept there,
+so `make_excerpts` no longer recuts it. It stays as a committed excerpt
+because `testRealData` checks the reader on its real bytes (AEI and JPL
+sharing their epochs).
 
 Licences (read 2026-11-29; `THIRD_PARTY_NOTICES.md`):
 

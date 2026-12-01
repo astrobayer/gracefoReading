@@ -21,15 +21,18 @@ function report = make_excerpts(pool, outDir)
 %
 %   INPUT
 %     pool   - string | char, 1x1
-%                Pool root holding GRACEFO/L1B/RL04/2020/2020-01-01/ and
-%                the AEI LRI1B v52 month 2020-01 (owner folder, or the
-%                old GRACEFO/L1B/AEI_v52/LRI1B/2020-01/).
+%                Pool root holding the 2020-01-01 archives as downloaded,
+%                GRACEFO/L1B/RL04/2020/gracefo_1B_2020-01-01_RL04.ascii.
+%                <noLRI|LRI>.tgz; gracefoReading.poolFiles opens them.
+%                The AEI v52 excerpt is frozen: v52 is not read from the
+%                pool since 2.2.0, so it is not recut.
 %     outDir - string | char, 1x1
 %                Where to write. Default: tests/realdata.
 %
 %   OUTPUT
 %     report - table, [E x 6]
-%                file, source (below the pool), records (N kept of the
+%                file, source (the member's path below the pool's
+%                cache: <archive path>/<member>), records (N kept of the
 %                total), cut ("1..N"), sha256Original, sha256Excerpt
 %                (of the LF text)
 %
@@ -53,46 +56,55 @@ function report = make_excerpts(pool, outDir)
 %
 %   Toolbox:  gracefoReading v2.1.1
 %   Created:  2026-11-29
-%   Updated:  2026-11-29
+%   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
     pool (1,1) string
     outDir (1,1) string = fullfile(fileparts(fileparts(mfilename('fullpath'))), 'realdata')
 end
+pool = gracefoReading.dataPool('DataPool', pool);    % absolute, as poolFiles answers
 
-day = "GRACEFO/L1B/RL04/2020/2020-01-01/";
-aei = ["GRACEFO/LRI1B/AEI_v52/2020-01/", "GRACEFO/L1B/AEI_v52/LRI1B/2020-01/"];
-% name, folder candidates, records kept, and why that many
+% name, product whose archives hold it ("" = frozen), records kept, and why
 cuts = {
-    "ACT1B_2020-01-01_C_04.txt", day, 120   % 2 min at 1 Hz
-    "GNV1B_2020-01-01_C_04.txt", day, 60    % 1 min at 1 Hz
-    "SCA1B_2020-01-01_C_04.txt", day, 120   % 2 min at 1 Hz
-    "KBR1B_2020-01-01_Y_04.txt", day, 60    % 5 min at 5 s
-    "LRI1B_2020-01-01_Y_04.txt", day, 60    % 2 min at 2 s
-    "AHK1B_2020-01-01_C_04.txt", day, 120   % one prod_flag pattern, 36 variables
-    "LHK1B_2020-01-01_C_04.txt", day, 600   % past record 427, the first space in a name
-    "LRI1B_2020-01-01_Y_52.txt", aei, 60    % AEI v52, 2 min at 2 s
+    "ACT1B_2020-01-01_C_04.txt", "GRACEFO-L1B", 120   % 2 min at 1 Hz
+    "GNV1B_2020-01-01_C_04.txt", "GRACEFO-L1B", 60    % 1 min at 1 Hz
+    "SCA1B_2020-01-01_C_04.txt", "GRACEFO-L1B", 120   % 2 min at 1 Hz
+    "KBR1B_2020-01-01_Y_04.txt", "GRACEFO-L1B", 60    % 5 min at 5 s
+    "LRI1B_2020-01-01_Y_04.txt", "GRACEFO-L1B", 60    % 2 min at 2 s
+    "AHK1B_2020-01-01_C_04.txt", "GRACEFO-L1B", 120   % one prod_flag pattern, 36 variables
+    "LHK1B_2020-01-01_C_04.txt", "GRACEFO-L1B", 600   % past record 427, the first space in a name
+    "LRI1B_2020-01-01_Y_52.txt", "", 60               % AEI v52, frozen (not read since 2.2.0)
     };
 
 n = size(cuts, 1);
 report = table('Size', [n, 6], ...
     'VariableTypes', ["string", "string", "string", "string", "string", "string"], ...
     'VariableNames', ["file", "source", "records", "cut", "sha256Original", "sha256Excerpt"]);
+keepRow = true(n, 1);
 for k = 1:n
-    [name, folders, keep] = cuts{k, :};
-    src = "";
-    for f = folders
-        if isfile(fullfile(pool, f, name))
-            src = f + name;
-            break
+    [name, product, keep] = cuts{k, :};
+    if product == ""
+        fprintf('%s: frozen, not recut (its release is no longer read from the pool)\n', name);
+        keepRow(k) = false;
+        continue
+    end
+    day = string(regexp(name, '\d{4}-\d{2}-\d{2}', 'match', 'once'));
+    try
+        hit = gracefoReading.poolFiles(product, day, 'DataPool', pool, 'Pattern', name);
+    catch err
+        if err.identifier ~= "gracefoReading:poolFiles:Missing"
+            rethrow(err);
         end
+        hit = strings(0, 1);
     end
-    if src == ""
+    if isempty(hit)
         error('gracefoReading:make_excerpts:sourceMissing', ...
-            '%s is in none of %s below %s.', name, strjoin(folders, ", "), pool);
+            '%s is in none of the %s archives of %s below %s.', name, product, day, pool);
     end
-    txt = strrep(string(fileread(fullfile(pool, src))), sprintf('\r\n'), newline);
+    srcFile = hit(1);
+    src = extractAfter(srcFile, strlength(fullfile(pool, "cache", "gracefoReading")) + 1);
+    txt = strrep(string(fileread(srcFile)), sprintf('\r\n'), newline);
     lines = split(txt, newline);
     if lines(end) == ""
         lines(end) = [];
@@ -111,9 +123,10 @@ for k = 1:n
     fclose(fid);
     report(k, :) = {name, src, sprintf("%d of %d", keep, total), ...
         sprintf("1..%d", keep), ...
-        gracefoReading.internal.fileDigest(fullfile(pool, src), "SHA-256"), ...
+        gracefoReading.internal.fileDigest(srcFile, "SHA-256"), ...
         localSha(out)};
 end
+report = report(keepRow, :);
 end
 
 function d = localSha(txt)

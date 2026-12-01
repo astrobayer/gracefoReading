@@ -22,8 +22,10 @@
 % Data pool
 %   gracefoReading.dataPool              - Root folder of the astrobayer data pool
 %                                          (DataPool, DATAPOOL, astrobayer/dataPool).
+%   gracefoReading.poolFiles             - The files of a day of a product, taken
+%                                          from its archives in the pool as downloaded.
 %   (gracefoReading downloads nothing; setupGraceFOReading prints where
-%   to get each product and where in the pool it goes.)
+%   to get each product and where in the pool it goes, as it is.)
 %
 % Utilities
 %   gracefoReading.decodeQualFlags       - Decode bit-string quality/product flags
@@ -44,5 +46,5 @@
 %
 %   Toolbox:  gracefoReading v2.1.1
 %   Created:  2026-08-01
-%   Updated:  2026-11-29
+%   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude

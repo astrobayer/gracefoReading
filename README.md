@@ -35,13 +35,18 @@ RL04 files of 2020-01-01 (all seven products above).
 - `gracefoReading.readL1bMulti` — safe multi-file concatenation with
   cross-file monotonicity check
 - `gracefoReading.findL1bFiles` — archive search by product/date/
-  satellite with missing-day report; `gracefoReading.findGaps` —
+  satellite with missing-day report, in loose files or in a folder of
+  the archives as downloaded; `gracefoReading.findGaps` —
   gap/segment analysis
+- `gracefoReading.poolFiles` — the files of a day of a product, taken
+  from its archives in the pool as downloaded (GRACE-FO Level-1B and
+  Level-1A, GRACE Level-1B, AEI LRI1B v54); extracts into the pool's
+  cache on first use and reuses it
 - `gracefoReading.verifyDataPool` — checks a local data pool against
-  the checksums its sources published (the MD5 lists of the L1B day
-  archives, SHA-256 manifests recorded beside the data), reporting per
-  file OK / MISMATCH / MISSING / UNLISTED with the manifest that made
-  the claim
+  the checksums its sources published (the checksum list inside each
+  Level-1 archive, SHA-256 manifests recorded beside the data),
+  reporting per file OK / MISMATCH / MISSING / UNLISTED with the
+  manifest that made the claim
 - `gracefoReading.decodeQualFlags` — flag meanings from the file's own header
 - `gracefoReading.checkQuaternionNorm` — SCA1B sanity check
 - `gracefoReading.writeGroopsInstrument` / `readGroopsInstrument` —
@@ -73,8 +78,8 @@ convention, `docs/DATA_POOL.md`): it puts the toolbox on the path and saves it,
 registers the documentation, and checks the data pool. **It downloads nothing**
 (2.0.0): you download the data and place them in the pool. For every product the
 toolbox reads it prints `[ok]` when it is there, and for each missing one where to
-download it, which files, what to do with them and the folder below the pool where
-they go. Without a pool it prints how to set `DATAPOOL`. Missing data never make it
+download it, which files and the folder below the pool where they go, as they are:
+nothing is unpacked or renamed (2.2.0); the readers open the archives themselves. Without a pool it prints how to set `DATAPOOL`. Missing data never make it
 fail.
 
 ```matlab
@@ -84,20 +89,31 @@ setupGraceFOReading('Save', false)                % this session only
 
 ```
 Data (pool E:\DATAPOOL)
-  [ok]      GRACE-FO Level-1B RL04, one day per folder   E:\DATAPOOL\GRACEFO\L1B\RL04\
-  [missing] AEI alternative LRI1B v52, one month per folder
-            from  https://data.uni-hannover.de/dataset/aei-lri1b-v52
-            file  AEI-LRI1B_v52_<yyyy>_q<n>.zip
-            then  unzip, unpack the month's AEI-LRI1B_v52_<yyyy-mm>.tgz into the month folder, delete both archives
-            to    E:\DATAPOOL\GRACEFO\LRI1B\AEI_v52\<yyyy-mm>\
+  [ok]      GRACE-FO Level-1B RL04, one archive per day and set, as downloaded   E:\DATAPOOL\GRACEFO\L1B\RL04\2020\
+  [missing] GRACE Level-1B RL02 (classic), one archive per day, as downloaded
+            from  https://isdc-data.gfz.de/grace/Level-1B/JPL/INSTRUMENT/RL02/<yyyy>/
+            file  grace_1B_<yyyy-mm-dd>_02.tar.gz
+            to    E:\DATAPOOL\GRACE\L1B\JPL\RL02\<yyyy>\
+```
+
+Read a day from the pool's archives, and find a range of days:
+
+```matlab
+f = gracefoReading.poolFiles("GRACEFO-L1B", "2020-01-01", 'Pattern', "ACT1B_*_C_04.txt");
+[t, acc, aux] = gracefoReading.readL1b(f);
+files = gracefoReading.findL1bFiles(fullfile(gracefoReading.dataPool(), ...
+    'GRACEFO', 'L1B', 'RL04', '2020'), "KBR1B", ...
+    'DateRange', [datetime(2020,1,1) datetime(2020,1,7)]);
 ```
 
 The pool is the `DataPool` argument, else the environment variable `DATAPOOL`, else
 the preference `astrobayer/dataPool` (written by any astrobayer setup given
 `DataPool`; `gracefoReading.dataPool`). The old name `READING_DATA_POOL` is not
-read since 2.1.0. gracefoReading documents the Level-1 day folders, the
-ITSG kinematic orbits and the AEI LRI1B v52 months; `docs/DATA_POOL.md` section 6
-is the table the setup prints. The download functions of 1.x (`fetchL1b`,
+read since 2.1.0. gracefoReading documents the Level-1 archives, the
+ITSG kinematic orbits and the AEI LRI1B v54 months; `docs/DATA_POOL.md` section 6
+is the table the setup prints. What the readers extract goes to
+`<pool>/cache/gracefoReading/` and is safe to delete. Unpacked day folders of the
+layout before 2.2.0 are not read: keep (or download again) the archives. The download functions of 1.x (`fetchL1b`,
 `fetchKinematicOrbit`, `fetchAeiLri1b`) and the setup options `TestData`, `Fetch`
 and `Downloader` were removed in 2.0.0.
 

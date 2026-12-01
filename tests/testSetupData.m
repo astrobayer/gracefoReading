@@ -27,13 +27,16 @@ classdef testSetupData < matlab.unittest.TestCase
 %       'Downloader') raise gracefoReading:setup:optionRemoved
 %     - an empty pool: every product [missing], with its from, file,
 %       then and to lines, the to line below the pool; no warning
-%     - a product whose folder holds a file is [ok] and gets no
-%       download lines
+%     - a product whose folder holds a file named like its downloads
+%       (an archive as downloaded) is [ok] and gets no download lines;
+%       an unpacked day folder of the layout before 2.2.0 is not
+%       (no fallback); AEI v54 in its year folder
 %     - no pool: how to set DATAPOOL, every product below <pool>, no
 %       error, the toolbox on the path
 %     - 'DataPool' creates the folder and stores it in the preference
-%     - 'MovePool' moves an old RawData/tests/realdata file into its
-%       product folder only when asked, and never over an existing one
+%     - 'MovePool' moves the old RawData/tests/realdata ITSG file into
+%       its product folder only when asked, never over an existing one,
+%       and never moves a loose Level-1B file (read from archives only)
 %
 %   ACCURACY AND LIMITATIONS
 %     - That the setup opens no network connection is checked
@@ -48,7 +51,7 @@ classdef testSetupData < matlab.unittest.TestCase
 %
 %   Toolbox:  gracefoReading v2.1.1
 %   Created:  2026-11-28
-%   Updated:  2026-11-29
+%   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -137,14 +140,34 @@ classdef testSetupData < matlab.unittest.TestCase
             c = gracefoReading.internal.poolCatalogue();
             l1b = c([c.id] == "GRACEFO-L1B");
             year = fullfile(testCase.pool, "GRACEFO", "L1B", "RL04", "2020");
-            mkdir(year);
+            % an unpacked day folder (the layout before 2.2.0) is not read
+            mkdir(fullfile(year, "2020-01-01"));
+            fid = fopen(fullfile(year, "2020-01-01", "ACT1B_2020-01-01_C_04.txt"), 'w');
+            fclose(fid);
             out = testCase.setup();
-            here = string(fullfile(testCase.pool, "GRACEFO", "L1B", "RL04")) + filesep;
+            testCase.verifyTrue(contains(out, "  [missing] " + l1b.name), ...
+                ['an unpacked day folder must not make the archives [ok]', newline, out]);
+
+            % the archive as downloaded is (its bytes are not read here)
+            fid = fopen(fullfile(year, "gracefo_1B_2020-01-01_RL04.ascii.LRI.tgz"), 'w');
+            fclose(fid);
+            out = testCase.setup();
+            here = string(year) + filesep;
             testCase.verifyTrue(contains(out, sprintf("  %-9s %s   %s", "[ok]", ...
                 l1b.name, here)), out);
             testCase.verifyFalse(contains(out, "            from  " + l1b.from), ...
                 'a product that is there gets no download lines');
             testCase.verifyTrue(contains(out, "  [missing] " + c(2).name));
+
+            % AEI v54: a month's tgz in its year folder
+            aei = c([c.id] == "AEI-LRI1B");
+            v54 = fullfile(testCase.pool, "GRACEFO", "LRI1B", "AEI_v54", "2018");
+            mkdir(v54);
+            fid = fopen(fullfile(v54, "2018-month06_RL54_Level1B.tgz"), 'w');
+            fclose(fid);
+            out = testCase.setup();
+            testCase.verifyTrue(contains(out, sprintf("  %-9s %s   %s", "[ok]", ...
+                aei.name, string(v54) + filesep)), out);
 
             % <sat> is followed down to the product: another ITSG product
             % of the satellite does not make the kinematic orbits [ok]
@@ -191,30 +214,36 @@ classdef testSetupData < matlab.unittest.TestCase
         function testMovePoolOnlyWhenAsked(testCase)
             old = fullfile(testCase.pool, "RawData", "tests", "realdata");
             mkdir(old);
-            names = ["ACT1B_2020-01-01_C_04.txt", "GNV1B_2020-01-01_C_04.txt"];
-            for n = names
+            kin = "GRACEFO-1_kinematicOrbit_2020-01-01.txt.gz";
+            l1b = "ACT1B_2020-01-01_C_04.txt";
+            for n = [kin, l1b]
                 fid = fopen(fullfile(old, n), 'w');
                 fprintf(fid, 'old %s', n);
                 fclose(fid);
             end
-            day = fullfile(testCase.pool, "GRACEFO", "L1B", "RL04", "2020", "2020-01-01");
-            mkdir(day);
-            fid = fopen(fullfile(day, names(2)), 'w');
-            fprintf(fid, 'already in the product folder');
-            fclose(fid);
+            to = fullfile(testCase.pool, "ITSG", "operational", "GRACEFO-1", ...
+                "kinematicOrbit", "2020");
 
             testCase.setup();
-            testCase.verifyTrue(isfile(fullfile(old, names(1))), ...
-                'nothing moves by default');
+            testCase.verifyTrue(isfile(fullfile(old, kin)), 'nothing moves by default');
 
             testCase.setup('MovePool', true);
-            testCase.verifyFalse(isfile(fullfile(old, names(1))));
-            testCase.verifyEqual(string(fileread(fullfile(day, names(1)))), ...
-                "old " + names(1), 'moved, bytes unchanged');
-            testCase.verifyTrue(isfile(fullfile(old, names(2))), ...
+            testCase.verifyFalse(isfile(fullfile(old, kin)));
+            testCase.verifyEqual(string(fileread(fullfile(to, kin))), ...
+                "old " + kin, 'moved, bytes unchanged');
+            % a loose Level-1B file is not moved: only the archives are read
+            testCase.verifyTrue(isfile(fullfile(old, l1b)), ...
+                'a Level-1B file is not moved (read from its archive only)');
+            testCase.verifyEmpty(dir(fullfile(testCase.pool, "GRACEFO", "**", l1b)));
+
+            % never over a file the product folder already holds
+            fid = fopen(fullfile(old, kin), 'w');
+            fprintf(fid, 'second copy');
+            fclose(fid);
+            testCase.setup('MovePool', true);
+            testCase.verifyTrue(isfile(fullfile(old, kin)), ...
                 'not moved over a file the product folder already holds');
-            testCase.verifyEqual(string(fileread(fullfile(day, names(2)))), ...
-                "already in the product folder");
+            testCase.verifyEqual(string(fileread(fullfile(to, kin))), "old " + kin);
         end
     end
 end

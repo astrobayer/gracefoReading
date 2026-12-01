@@ -15,6 +15,16 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 %     are ignored, and an empty result is returned rather than raised
 %     as an error, so the function can be used to probe an archive.
 %
+%     The folder may also hold the archives as downloaded
+%     (docs/DATA_POOL.md section 2): gracefo_1B_*.tgz, gracefo_1A_*.tgz,
+%     grace_1B_*.tar.gz and the AEI v54 <yyyy>-month<mm>_RL54_Level1B.tgz.
+%     Each such archive whose day (or month) can fall into 'DateRange' is
+%     extracted into the pool's cache on first use
+%     (<pool>/cache/gracefoReading/..., below tempdir where the archive
+%     is outside the pool or the pool is not writable), and its members
+%     are searched like loose files. The returned paths of those members
+%     point into the cache.
+%
 %   INPUT
 %     archiveRoot - string | char, 1x1
 %                Folder to search.
@@ -65,19 +75,29 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 %       misnamed file is placed wrongly. Content dates are available
 %       from readL1b via the time output.
 %     - Only the PO.DAAC naming convention
-%       PROD1B_yyyy-MM-dd_S_RR.txt[.gz] is recognized. Archives using
+%       PROD1B_yyyy-MM-dd_S_RR.txt[.gz] (and the classic .dat / .asc) is
+%       recognized. Archives using
 %       other conventions need their own listing; the resulting string
 %       array can be passed to readL1bMulti directly.
 %     - Missing-day detection assumes daily files; it is not meaningful
 %       for products delivered at another cadence.
 %     - Recursive search visits every subfolder of archiveRoot and can
 %       be slow on network file systems with very large archives; set
-%       'Recursive' to false when the layout is flat.
+%       'Recursive' to false when the layout is flat. The pool's
+%       extraction cache (<pool>/cache) is never searched directly.
+%     - Without 'DateRange' every product archive in the folder is
+%       extracted on the first call, which for a year of GRACE-FO
+%       Level-1B is tens of GB in the cache; give the range.
 %     - Duplicates of the same date in different subfolders are all
 %       returned; the caller decides which to keep.
 %
 %   ERRORS
-%     (none beyond argument validation; an empty result is not an error)
+%     gracefoReading:findL1bFiles:unreadableArchive  an archive in the
+%                                     folder cannot be opened or holds
+%                                     no file (an empty result is not
+%                                     an error)
+%     gracefoReading:findL1bFiles:cacheNotWritable   no cache folder can
+%                                     be written
 %
 %   EXAMPLES
 %     % 1. one month of ACT1B for GRACE-FO 1, then read it
@@ -86,17 +106,22 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 %         'Satellite', "C");
 %     [t, acc, aux] = gracefoReading.readL1bMulti(files);
 %
-%     % 2. check archive completeness before a long run
+%     % 2. the same from the pool's archives as downloaded
+%     year = fullfile(gracefoReading.dataPool(), 'GRACEFO', 'L1B', 'RL04', '2020');
+%     files = gracefoReading.findL1bFiles(year, "ACT1B", 'Satellite', "C", ...
+%         'DateRange', [datetime(2020,1,1) datetime(2020,1,7)]);
+%
+%     % 3. check archive completeness before a long run
 %     [~, rep] = gracefoReading.findL1bFiles(archive, "KBR1B", 'Satellite', "Y");
 %     fprintf('%s .. %s, %d day(s) missing\n', rep.firstDate, rep.lastDate, ...
 %             numel(rep.missingDates));
 %
 %   See also gracefoReading.readL1bMulti, gracefoReading.readL1b,
-%            gracefoReading.findGaps
+%            gracefoReading.findGaps, gracefoReading.poolFiles
 %
 %   Toolbox:  gracefoReading v2.1.1
 %   Created:  2026-08-01
-%   Updated:  2026-08-14
+%   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -108,16 +133,17 @@ arguments
     options.Recursive (1,1) logical = true
 end
 
-if options.Recursive
-    pattern = fullfile(archiveRoot, '**', product + "_*.txt*");
-else
-    pattern = fullfile(archiveRoot, product + "_*.txt*");
-end
-d = dir(pattern);
-d = d(~[d.isdir]);
+d = localListing(archiveRoot, product + "_*", options.Recursive);
 
-% parse names: PROD1B_yyyy-MM-dd_S_RR.txt[.gz]
-rx = "^" + product + "_(\d{4}-\d{2}-\d{2})_([A-Z])_(\w+)\.txt(\.gz)?$";
+% Archives as downloaded (docs/DATA_POOL.md section 2): open the ones
+% whose name can hold a day of the window, and search their members.
+for a = localArchives(archiveRoot, options.Recursive, options.DateRange)'
+    folder = gracefoReading.internal.extractArchive(a, "", "findL1bFiles");
+    d = [d; localListing(folder, product + "_*", true)]; %#ok<AGROW>
+end
+
+% parse names: PROD1B_yyyy-MM-dd_S_RR.(txt|dat|asc)[.gz]
+rx = "^" + product + "_(\d{4}-\d{2}-\d{2})_([A-Z])_(\w+)\.(txt|dat|asc)(\.gz)?$";
 dates = NaT(numel(d), 1);
 sats = strings(numel(d), 1);
 keep = false(numel(d), 1);
@@ -168,4 +194,64 @@ else
     end
     report.missingDates = span(~ismember(span, dates));
 end
+end
+
+% ========================================================================
+function d = localListing(root, pattern, recursive)
+% Regular files matching the pattern; never the pool's extraction cache,
+% whose members are added from their archives instead.
+if recursive
+    d = dir(fullfile(root, '**', pattern));
+else
+    d = dir(fullfile(root, pattern));
+end
+d = d(~[d.isdir]);
+d = d(:);
+cache = localCacheRoot();
+if strlength(cache) > 0 && ~isempty(d) && ~startsWith(string(root) + filesep, cache)
+    d = d(~startsWith(string({d.folder}') + filesep, cache));
+end
+end
+
+function c = localCacheRoot()
+% <pool>/cache, when a pool is set and exists; "" otherwise.
+c = "";
+pool = gracefoReading.internal.resolvePool("");
+if strlength(pool) > 0 && isfolder(pool)
+    c = string(fullfile(gracefoReading.dataPool('DataPool', pool), 'cache')) + filesep;
+end
+end
+
+function a = localArchives(root, recursive, range)
+% The product archives below root whose day (or month) can fall in range.
+pats = ["gracefo_1B_*.tgz", "gracefo_1A_*.tgz", "grace_1B_*.tar.gz", ...
+        "*-month*_RL54_Level1B.tgz"];
+a = strings(0, 1);
+for p = pats
+    d = localListing(root, p, recursive);
+    if isempty(d)
+        continue
+    end
+    a = [a; string(fullfile({d.folder}, {d.name}))']; %#ok<AGROW>
+end
+a = unique(a);
+if isempty(range) || isempty(a)
+    return
+end
+lo = dateshift(min(range), 'start', 'day');
+hi = dateshift(max(range), 'start', 'day');
+keep = true(size(a));
+for k = 1:numel(a)
+    [~, name] = fileparts(a(k));
+    dTok = regexp(name, '_(\d{4}-\d{2}-\d{2})_', 'tokens', 'once');
+    mTok = regexp(name, '^(\d{4})-month(\d{2})_', 'tokens', 'once');
+    if ~isempty(dTok)
+        t = datetime(dTok{1}, 'InputFormat', 'yyyy-MM-dd');
+        keep(k) = t >= lo && t <= hi;
+    elseif ~isempty(mTok)
+        t0 = datetime(str2double(mTok{1}), str2double(mTok{2}), 1);
+        keep(k) = t0 <= hi && t0 + calmonths(1) > lo;
+    end
+end
+a = a(keep);
 end

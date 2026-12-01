@@ -230,7 +230,7 @@ the exit status and attach `artifacts/testresults.xml`.
 | Symptom | Cause and fix |
 |---|---|
 | Job green although tests failed | `'Exit'` not passed to `runCI`; MATLAB `-batch` always exits 0 otherwise. |
-| Real-data points skip on the runner | No pool resolved: `reportPool` says `no data pool is set`. Set `DATAPOOL` for the runner service (section 1) and restart it; `READING_DATA_POOL` is not read since 2.1.0. A file in the old `RawData\tests\realdata` is ABSENT: move it with `setupGraceFOReading('MovePool', true)`. The fast tier never needs a pool. |
+| Real-data points skip on the runner | No pool resolved: `reportPool` says `no data pool is set`. Set `DATAPOOL` for the runner service (section 1) and restart it; `READING_DATA_POOL` is not read since 2.1.0. A file in the old `RawData\tests\realdata` or in an unpacked day folder is ABSENT: the Level-1B days are read from their archives as downloaded (`GRACEFO\L1B\RL04\2020\gracefo_1B_2020-01-01_RL04.ascii.<set>.tgz`, 2.2.0); the ITSG file moves with `setupGraceFOReading('MovePool', true)`. The fast tier never needs a pool. |
 | `gracefoReading:ci:dataPoolMissing` | `DATAPOOL` (or the preference) names a folder that does not exist on the runner; fix the variable, do not unset it. |
 | `License checkout failed` | `MLM_LICENSE_FILE` not visible to the runner service; set it in `.env` (Linux) or as a system variable (Windows) and restart the service. |
 | `Undefined function 'runCI'` | `addpath('ci')` missing, or the job did not start in the repository root. |

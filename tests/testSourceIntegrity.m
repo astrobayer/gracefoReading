@@ -57,7 +57,7 @@ classdef testSourceIntegrity < matlab.unittest.TestCase
 %
 %   See also gracefoReading.internal.parseDataSection, testDocConsistency
 %
-%   Toolbox:  gracefoReading v2.2.0
+%   Toolbox:  gracefoReading v2.3.0
 %   Created:  2026-09-06
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -140,14 +140,22 @@ classdef testSourceIntegrity < matlab.unittest.TestCase
         end
 
         function testNoNetworkCallInShippedCode(testCase)
-            % Plan of 2026-11-29, D1: no toolbox code, setup or test
-            % downloads. The same check as docsrc/sourceIntegrity.py
-            % check 4; the names are composed so that this file does not
-            % match itself.
+            % Plan of 2026-11-29, D1: no setup or test downloads. Since
+            % 2.3.0 one file holds the HTTP operations of downloadL1a and
+            % downloadL1b and is exempt; the tests replace it through the
+            % 'Transport' option. The same check as
+            % docsrc/sourceIntegrity.py check 4; the names are composed so
+            % that this file does not match itself.
             names = ["web" + ["save", "read", "write"], "url" + ["read", "write"]];
             pattern = "\<(" + strjoin(names, "|") + ")\>|matlab\.net" + "\.http|\<ftp\(";
             bad = strings(0, 2);
+            allowed = fullfile("+gracefoReading", "+internal", "isdcTransport.m");
+            testCase.verifyTrue(any(endsWith(testCase.Files, filesep + allowed)), ...
+                'the exempt transport file must exist');
             for k = 1:numel(testCase.Files)
+                if endsWith(testCase.Files(k), filesep + allowed)
+                    continue
+                end
                 lines = splitlines(string(fileread(testCase.Files(k))));
                 hit = find(~cellfun(@isempty, regexp(lines, pattern, 'once')), 1);
                 if ~isempty(hit)

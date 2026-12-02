@@ -46,7 +46,7 @@ classdef testPoolFiles < matlab.unittest.TestCase
 %     results = runtests('testPoolFiles');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.2.0
+%   Toolbox:  gracefoReading v2.3.0
 %   Created:  2026-12-01
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -164,7 +164,7 @@ classdef testPoolFiles < matlab.unittest.TestCase
                 testCase.verifyFail('no archive of the day must raise Missing');
             catch err
                 testCase.verifyEqual(err.identifier, 'gracefoReading:poolFiles:Missing');
-                for set = ["noLRI", "LRI", "ACX"]
+                for set = ["noLRI", "LRI", "ACX", "ACX2"]
                     testCase.verifyTrue(contains(err.message, ...
                         "gracefo_1B_2020-01-02_RL04.ascii." + set + ".tgz"), err.message);
                 end
@@ -184,6 +184,7 @@ classdef testPoolFiles < matlab.unittest.TestCase
                 testCase.verifyEqual(err.identifier, 'gracefoReading:poolFiles:Missing');
                 testCase.verifyTrue(contains(err.message, "ascii.LRI.tgz"), err.message);
                 testCase.verifyTrue(contains(err.message, "ascii.ACX.tgz"), err.message);
+                testCase.verifyTrue(contains(err.message, "ascii.ACX2.tgz"), err.message);
                 testCase.verifyFalse(contains(err.message, "ascii.noLRI.tgz"), err.message);
             end
             % an unpacked day folder is not read (no fallback)

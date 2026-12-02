@@ -2,8 +2,8 @@
   "toolbox": {
     "name": "gracefoReading",
     "title": "GRACE-FO Level-1B ASCII data reading toolbox",
-    "version": "2.2.0",
-    "date": "2026-12-01",
+    "version": "2.3.0",
+    "date": "2026-12-02",
     "developedWith": "Matthias Weigelt with the help of Anthropic Claude Opus 5",
     "license": "MIT",
     "matlabRelease": "R2020b or later",
@@ -1061,6 +1061,14 @@
     {
       "name": "poolFiles",
       "purpose": "The files of a day of a product, taken from its archives in the pool"
+    },
+    {
+      "name": "downloadL1b",
+      "purpose": "Download GRACE-FO Level-1B RL04 archives from ISDC into the data pool"
+    },
+    {
+      "name": "downloadL1a",
+      "purpose": "Download GRACE-FO Level-1A RL04 archives from ISDC into the data pool"
     }
   ]
 }

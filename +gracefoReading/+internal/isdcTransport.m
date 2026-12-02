@@ -1,0 +1,107 @@
+function t = isdcTransport(timeout)
+%ISDCTRANSPORT  The three HTTP operations the downloaders use, as function handles.
+%
+%   SYNTAX
+%     t = gracefoReading.internal.isdcTransport()
+%     t = gracefoReading.internal.isdcTransport(timeout)
+%
+%   DESCRIPTION
+%     THE ONLY FILE OF THE TOOLBOX THAT TOUCHES THE NETWORK
+%     (docsrc/sourceIntegrity.py check 4 and
+%     testSourceIntegrity/testNoNetworkCallInShippedCode allow network
+%     calls here and nowhere else). It returns a struct of three
+%     function handles; gracefoReading.downloadL1a and downloadL1b take
+%     the struct as their 'Transport' option, so the tests replace it
+%     by one that serves files from tests/data/isdc and never connect.
+%
+%       t.listing(url)        -> char, the page at url (a folder's
+%                                directory index), via webread
+%       t.head(url)           -> struct with fields
+%                                  bytes     double, Content-Length
+%                                  modified  datetime UTC, Last-Modified
+%                                via an HTTP HEAD request
+%                                (matlab.net.http)
+%       t.get(url, file)      -> writes the body of url to file, via
+%                                websave
+%
+%     All three use MATLAB's web preferences, so a proxy configured in
+%     Preferences > Web is used. https is used as given; the server
+%     offers no FTP to this client (the reason these functions exist).
+%
+%   INPUT
+%     timeout - double, 1x1
+%                Seconds to wait for a connection and between received
+%                packets. Optional, positional.
+%                Default: 600.
+%
+%   OUTPUT
+%     t - struct, 1x1
+%                Fields listing, head, get (function handles), as above.
+%
+%   ACCURACY AND LIMITATIONS
+%     - websave cannot resume a partial transfer: an interrupted
+%       download starts again from the first byte.
+%     - A response other than 200 is raised as an error by the handle
+%       (webread/websave raise their own; head raises
+%       gracefoReading:isdcTransport:httpStatus).
+%
+%   ERRORS
+%     gracefoReading:isdcTransport:httpStatus   a HEAD request was not
+%                                               answered with 200
+%     gracefoReading:isdcTransport:noLength     the answer names no
+%                                               Content-Length
+%
+%   EXAMPLE
+%     % internal use only; the default of the 'Transport' option:
+%     t = gracefoReading.internal.isdcTransport(120);
+%     h = t.head("https://isdc-data.gfz.de/grace-fo/Level-1B/JPL/" + ...
+%         "INSTRUMENT/RL04/2026/gracefo_1B_2026-01-01_RL04.ascii.LRI.tgz")
+%
+%   See also gracefoReading.downloadL1a, gracefoReading.downloadL1b,
+%            webread, websave, matlab.net.http.RequestMessage
+%
+%   Toolbox:  gracefoReading v2.3.0
+%   Created:  2026-12-02
+%   Updated:  2026-12-02
+%   Author:   Matthias Weigelt with support of Anthropic Claude
+%             (Claude Opus 5.5, 2026-12-02 10:00)
+
+arguments
+    timeout (1,1) double {mustBePositive} = 600
+end
+
+opts = weboptions('Timeout', timeout, 'ContentType', 'text');
+t = struct( ...
+    'listing', @(url) char(webread(char(url), opts)), ...
+    'head', @(url) localHead(url, timeout), ...
+    'get', @(url, file) localGet(url, file, timeout));
+end
+
+% ========================================================================
+function h = localHead(url, timeout)
+req = matlab.net.http.RequestMessage(matlab.net.http.RequestMethod.HEAD);
+options = matlab.net.http.HTTPOptions('ConnectTimeout', timeout);
+resp = req.send(matlab.net.URI(char(url)), options);
+if resp.StatusCode ~= matlab.net.http.StatusCode.OK
+    error('gracefoReading:isdcTransport:httpStatus', ...
+        'HEAD %s was answered with %d %s.', url, ...
+        double(resp.StatusCode), char(resp.StatusLine.ReasonPhrase));
+end
+len = resp.getFields('Content-Length');
+if isempty(len)
+    error('gracefoReading:isdcTransport:noLength', ...
+        'HEAD %s names no Content-Length.', url);
+end
+h.bytes = str2double(string(len(1).Value));
+lm = resp.getFields('Last-Modified');
+if isempty(lm)
+    h.modified = NaT('TimeZone', 'UTC');
+else
+    h.modified = datetime(string(lm(1).Value), 'InputFormat', ...
+        'eee, dd MMM yyyy HH:mm:ss ''GMT''', 'Locale', 'en_US', 'TimeZone', 'UTC');
+end
+end
+
+function localGet(url, file, timeout)
+websave(char(file), char(url), weboptions('Timeout', timeout));
+end

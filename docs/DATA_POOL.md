@@ -123,7 +123,14 @@ when its data are absent.
 
 ## 6. This toolbox's products
 
-gracefoReading downloads nothing (2.0.0). The pool root is resolved by
+No setup downloads anything (section 5). Since 2.3.0 gracefoReading has two download
+functions, which you call yourself: `gracefoReading.downloadL1b` and
+`gracefoReading.downloadL1a` fetch the GRACE-FO Level-1B and Level-1A RL04 archives from
+ISDC over HTTPS into the folders of table 6.1, exactly as a download by hand would
+(section 2). `Mode="update"` (the default) fetches only archives that are new or
+changed on the server, `Mode="all"` fetches every archive of the range again;
+`DryRun=true` lists the plan. The other products of table 6.1 are downloaded by hand.
+The pool root is resolved by
 `gracefoReading.dataPool` in the order of section 1. It reads no old name: its own
 `READING_DATA_POOL` was read through 2.0.0 and is not read since 2.1.0, and it never
 read `E:\DATAPOOL` or another toolbox's preference.
@@ -141,12 +148,13 @@ The authority for this table is `+gracefoReading/+internal/poolCatalogue.m`;
 `setupGraceFOReading` prints it with `[ok]` or `[missing]` per product, and
 `tests/testDataPoolConvention.m` checks that the two agree. Download the days or months
 you need from the source and put the files, as they are, in the folder; nothing is
-unpacked or renamed.
+unpacked or renamed. For the GRACE-FO Level-1 rows, `gracefoReading.downloadL1b` and
+`gracefoReading.downloadL1a` do this.
 
 | Folder below the pool | Content | From | Files | Licence |
 |---|---|---|---|---|
-| `GRACEFO/L1B/RL04/<yyyy>/` | GRACE-FO Level-1B RL04, one archive per day and set, as downloaded | `https://isdc-data.gfz.de/grace-fo/Level-1B/JPL/INSTRUMENT/RL04/<yyyy>/` | `gracefo_1B_<yyyy-mm-dd>_RL04.ascii.noLRI.tgz`, `gracefo_1B_<yyyy-mm-dd>_RL04.ascii.LRI.tgz`, `gracefo_1B_<yyyy-mm-dd>_RL04.ascii.ACX.tgz` | NASA data policy (no restriction; cite the DOI in each file's header) |
-| `GRACEFO/L1A/RL04/<yyyy>/` | GRACE-FO Level-1A RL04, one archive per day and set, as downloaded | `https://isdc-data.gfz.de/grace-fo/Level-1A/JPL/INSTRUMENT/RL04/<yyyy>/` | `gracefo_1A_<yyyy-mm-dd>_RL04.ascii.noLRI.tgz`, `gracefo_1A_<yyyy-mm-dd>_RL04.ascii.LRI.tgz` | NASA data policy (no restriction; cite the DOI in each file's header) |
+| `GRACEFO/L1B/RL04/<yyyy>/` | GRACE-FO Level-1B RL04, one archive per day and set, as downloaded | `https://isdc-data.gfz.de/grace-fo/Level-1B/JPL/INSTRUMENT/RL04/<yyyy>/` | `gracefo_1B_<yyyy-mm-dd>_RL04.ascii.noLRI.tgz`, `gracefo_1B_<yyyy-mm-dd>_RL04.ascii.LRI.tgz`, `gracefo_1B_<yyyy-mm-dd>_RL04.ascii.ACX.tgz`, `gracefo_1B_<yyyy-mm-dd>_RL04.ascii.ACX2.tgz` | NASA data policy (no restriction; cite the DOI in each file's header) |
+| `GRACEFO/L1A/RL04/<yyyy>/` | GRACE-FO Level-1A RL04, one archive per day and set, as downloaded | `https://isdc-data.gfz.de/grace-fo/Level-1A/JPL/INSTRUMENT/RL04/<yyyy>/` | `gracefo_1A_<yyyy-mm-dd>_RL04.ascii.noLRI.tgz`, `gracefo_1A_<yyyy-mm-dd>_RL04.ascii.LRI.tgz`, `gracefo_1A_<yyyy-mm-dd>_RL04.ascii.ACX2.tgz` | NASA data policy (no restriction; cite the DOI in each file's header) |
 | `GRACE/L1B/JPL/RL02/<yyyy>/` | GRACE Level-1B RL02 (classic), one archive per day, as downloaded | `https://isdc-data.gfz.de/grace/Level-1B/JPL/INSTRUMENT/RL02/<yyyy>/` | `grace_1B_<yyyy-mm-dd>_02.tar.gz` | NASA data policy (no restriction; cite the DOI in each file's header) |
 | `ITSG/operational/<sat>/kinematicOrbit/<yyyy>/` | ITSG (TU Graz) operational kinematic orbits, one .gz file per day | `https://ftp.tugraz.at/pub/ITSG/satelliteOrbitProducts/operational/<sat>/kinematicOrbit/<yyyy>/` | `<sat>_kinematicOrbit_<yyyy-mm-dd>.txt.gz` | none stated; the server's README grants use and asks for an acknowledgment |
 | `GRACEFO/LRI1B/AEI_v54/<yyyy>/` | AEI alternative LRI1B v54, one tgz per month, as downloaded | `AEI Hannover, release v54 (landing page to be confirmed by the owner)` | `<yyyy>-month<mm>_RL54_Level1B.tgz` | to be confirmed by the owner (not read for v54) |
@@ -154,7 +162,8 @@ unpacked or renamed.
 `<sat>` is `GRACEFO-1`, `GRACEFO-2` (also `GRACE-1`, `GRACE-2`). A day's GRACE-FO
 instrument files are spread over the day's noLRI, LRI and ACX archives (measured for
 2020-01-01: ACT1B, AHK1B, GNV1B, KBR1B, SCA1B in noLRI; LHK1B, LRI1B in LRI; ACH1B in
-ACX). Each Level-1 archive holds the checksum list of its members under the name its
+ACX). The server lists ACX up to 2024-05-31 and ACX2 from 2024-01-01 for Level-1B, and
+ACX2 from 2026-06-12 for Level-1A (index read 2026-12-02). Each Level-1 archive holds the checksum list of its members under the name its
 producer gave it; `gracefoReading.verifyDataPool` reads it inside the archive. The AEI
 release read is v54 (since 2.2.0; v52 is not read): one archive per month in a year
 folder, whose members are found by name (`LRI1B_*`) wherever the archive puts them.

@@ -16,7 +16,8 @@
 # transfer it checks the free space and stops (red, with the list of what is left) when
 # less than 30 GB would remain. The run ends red if anything failed, naming each item.
 #
-# gracefoReading downloads nothing itself; this is a workflow the owner starts. On A8, the
+# Since 2.3.0 gracefoReading.downloadL1a/downloadL1b download the Level-1 archives from
+# MATLAB on request; this workflow is separate, one the owner starts. On A8, the
 # one machine that writes the pool (ci-admin CI_GUIDE D-05), through the organisation's
 # shared workflow. A dispatch needs this file on main; on a pull request the label
 # "sync-pool" runs it from the head branch.

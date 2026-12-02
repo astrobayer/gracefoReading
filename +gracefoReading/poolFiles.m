@@ -24,14 +24,14 @@ function files = poolFiles(product, day, options)
 %
 %     Archives per product and day:
 %       "GRACEFO-L1B"  GRACEFO/L1B/RL04/<yyyy>/
-%                      gracefo_1B_<yyyy-mm-dd>_RL04.ascii.<noLRI|LRI|ACX>.tgz
+%                      gracefo_1B_<yyyy-mm-dd>_RL04.ascii.<noLRI|LRI|ACX|ACX2>.tgz
 %       "GRACEFO-L1A"  GRACEFO/L1A/RL04/<yyyy>/
-%                      gracefo_1A_<yyyy-mm-dd>_RL04.ascii.<noLRI|LRI>.tgz
+%                      gracefo_1A_<yyyy-mm-dd>_RL04.ascii.<noLRI|LRI|ACX2>.tgz
 %       "GRACE-L1B"    GRACE/L1B/JPL/RL02/<yyyy>/grace_1B_<yyyy-mm-dd>_02.tar.gz
 %       "AEI-LRI1B"    GRACEFO/LRI1B/AEI_v54/<yyyy>/
 %                      <yyyy>-month<mm>_RL54_Level1B.tgz (release v54)
 %     A day's instrument files may be spread over several archives of
-%     that day (noLRI, LRI, ACX); every one present is opened. The AEI
+%     that day (noLRI, LRI, ACX, ACX2); every one present is opened. The AEI
 %     archive holds a whole month, so of its members only those whose
 %     name contains the day (yyyy-mm-dd) are returned.
 %
@@ -112,12 +112,13 @@ function files = poolFiles(product, day, options)
 %     f = gracefoReading.poolFiles("AEI-LRI1B", datetime(2019,6,1), ...
 %         'Pattern', "LRI1B_*");
 %
-%   See also gracefoReading.findL1bFiles, gracefoReading.readL1bMulti,
+%   See also gracefoReading.downloadL1b, gracefoReading.downloadL1a,
+%            gracefoReading.findL1bFiles, gracefoReading.readL1bMulti,
 %            gracefoReading.dataPool, gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v2.2.0
+%   Toolbox:  gracefoReading v2.3.0
 %   Created:  2026-12-01
-%   Updated:  2026-12-01
+%   Updated:  2026-12-02
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

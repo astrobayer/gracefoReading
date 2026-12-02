@@ -33,6 +33,11 @@ classdef testPoolFiles < matlab.unittest.TestCase
 %       an unknown product refused
 %     - findL1bFiles on a folder of archives: members found, archives
 %       outside 'DateRange' not opened
+%     - concurrent callers (2.3.1, lgdToolbox F423): a half-written cache
+%       folder is replaced, nothing is left beside the cache folder, and
+%       eight process workers opening one archive of a fresh cache at once
+%       each get every member and see no warning (skipped, with the
+%       reason, where no parallel pool can be started)
 %
 %   ACCURACY AND LIMITATIONS
 %     - The real archives could not be inspected from where this suite
@@ -241,6 +246,73 @@ classdef testPoolFiles < matlab.unittest.TestCase
     end
 
     methods (Test, TestTags = {'robustness'})
+        function testHalfWrittenExtractionIsReplaced(testCase)
+            % A cache folder without a marker (a caller killed mid-way, or
+            % another caller's work in 2.3.0) is not trusted: it is replaced.
+            testCase.makeL1bDay();
+            cached = fullfile(testCase.pool, "cache", "gracefoReading", "GRACEFO", "L1B", ...
+                "RL04", "2020", "gracefo_1B_2020-01-01_RL04.ascii.noLRI.tgz");
+            mkdir(cached);
+            fid = fopen(fullfile(cached, "ACT1B_2020-01-01_C_04.txt"), 'w');
+            fwrite(fid, 'half written', 'char');
+            fclose(fid);
+            f = testCase.files("GRACEFO-L1B", "2020-01-01", 'Pattern', "ACT1B_*");
+            testCase.verifyNumElements(f, 1);
+            testCase.verifyNotEqual(string(fileread(f)), "half written", ...
+                'the unmarked folder was used instead of being replaced');
+            testCase.verifyTrue(isfile(fullfile(cached, ...
+                ".gracefoReading-extracted.txt")));
+        end
+
+        function testNothingIsLeftBesideTheCache(testCase)
+            % The private extraction, the folder moved aside and the write
+            % probe all go: the year folder of the cache holds the two
+            % installed extractions and nothing else.
+            testCase.makeL1bDay();
+            testCase.files("GRACEFO-L1B", "2020-01-01");
+            yearCache = fullfile(testCase.pool, "cache", "gracefoReading", "GRACEFO", "L1B", ...
+                "RL04", "2020");
+            d = dir(yearCache);
+            names = sort(string({d(~ismember({d.name}, {'.', '..'})).name}));
+            testCase.verifyEqual(names, ["gracefo_1B_2020-01-01_RL04.ascii.LRI.tgz", ...
+                "gracefo_1B_2020-01-01_RL04.ascii.noLRI.tgz"]);
+        end
+
+        function testConcurrentCallersSeeNoWarning(testCase)
+            % lgdToolbox F423: parallel workers that open the same archive of
+            % a fresh cache at once each extract privately; the first to finish
+            % installs. Every worker gets the day's three members and no warning; 2.3.0
+            % gave OverwriteOpenFile on every worker (HANDOVER, 2026-12-02).
+            testCase.assumeTrue(exist('parpool', 'file') == 2 && canUseParallelPool, ...
+                'no parallel pool can be started here (Parallel Computing Toolbox)');
+            testCase.makeL1bDay();
+            pool = gcp('nocreate');
+            if isempty(pool)
+                pool = parpool('Processes', 4);
+                testCase.addTeardown(@() delete(pool));
+            end
+            codeDir = fileparts(fileparts(mfilename('fullpath')));
+            dataPool = testCase.pool;
+            out = strings(1, 8);
+            parfor k = 1:8
+                addpath(codeDir); %#ok<PFBNS>
+                warning('on', 'all');
+                lastwarn('');
+                msg = "ok";
+                try
+                    f = gracefoReading.poolFiles("GRACEFO-L1B", "2020-01-01", ...
+                        'DataPool', dataPool);
+                    if numel(f) ~= 3
+                        msg = "members " + numel(f);
+                    end
+                catch err
+                    msg = string(err.identifier);
+                end
+                [~, wid] = lastwarn;
+                out(k) = msg + "|" + string(wid);
+            end
+            testCase.verifyEqual(out, repmat("ok|", 1, 8));
+        end
         function testCacheIsReusedUntilTheArchiveChanges(testCase)
             testCase.makeL1bDay();
             f = testCase.files("GRACEFO-L1B", "2020-01-01", 'Pattern', "ACT1B_*");

@@ -384,6 +384,11 @@ classdef testDownloadL1 < matlab.unittest.TestCase
                 'gracefoReading:downloadL1b:badDateRange');
             testCase.verifyError(@() f('DateRange', "1 Jan 2020"), ...
                 'gracefoReading:downloadL1b:badDateRange');
+            % one day as text or char is a valid range
+            r = f('DateRange', "2020-01-02", 'DryRun', true);
+            testCase.verifyEqual(unique(r.day), datetime(2020, 1, 2));
+            r = f('DateRange', '2021-03-01', 'DryRun', true);
+            testCase.verifyEqual(r.day, datetime(2021, 3, 1));
             testCase.verifyError(@() f('Sets', ["LRI", "LRI"]), ...
                 'gracefoReading:downloadL1b:badSets');
             testCase.verifyError(@() f('Mode', "mirror"), ?MException);

@@ -278,7 +278,7 @@ try
         d.TimeZone = '';
     else
         txt = string(range);
-        assert(all(~cellfun(@isempty, regexp(txt(:), '^\d{4}-\d{2}-\d{2}$', 'once'))));
+        assert(all(~cellfun(@isempty, regexp(cellstr(txt(:)), '^\d{4}-\d{2}-\d{2}$', 'once'))));
         d = datetime(txt(:), 'InputFormat', 'yyyy-MM-dd');
     end
     assert(any(numel(d) == [1 2]) && ~any(isnat(d)));

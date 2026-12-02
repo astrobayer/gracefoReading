@@ -90,7 +90,7 @@ function [folder, members] = extractArchive(archive, pool, caller)
 %   See also gracefoReading.poolFiles, gracefoReading.findL1bFiles,
 %            gracefoReading.verifyDataPool, untar, unzip
 %
-%   Toolbox:  gracefoReading v2.3.0
+%   Toolbox:  gracefoReading v2.3.1
 %   Created:  2026-12-01
 %   Updated:  2026-12-02
 %   Author:   Matthias Weigelt with support of Anthropic Claude

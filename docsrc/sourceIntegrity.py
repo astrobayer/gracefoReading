@@ -25,9 +25,11 @@ CHECKS
   3 empty help        - a function file with no help block.
   4 network call      - websave, webread, webwrite, urlread, urlwrite,
       matlab.net.http or ftp( anywhere in a .m file, code or comment
-      (plan of 2026-11-29, D1: no toolbox downloads anything, and no
-      test touches the network). gunzip, untar and unzip of local files
-      are not network calls.
+      (plan of 2026-11-29, D1: no test touches the network). Since 2.3.0
+      one file is exempt, +gracefoReading/+internal/isdcTransport.m: it
+      holds the three HTTP operations of downloadL1a/downloadL1b, which
+      the tests replace through the 'Transport' option. gunzip, untar
+      and unzip of local files are not network calls.
 
 USAGE
   python3 docsrc/sourceIntegrity.py [--root DIR]
@@ -54,6 +56,9 @@ SKIP_DIRS = {'.git', '.github', 'artifacts', 'html', 'doc'}
 STAMP = '%   Toolbox:  gracefoReading'
 NETWORK = re.compile(r'\b(websave|webread|webwrite|urlread|urlwrite)\b'
                      r'|matlab\.net\.http|\bftp\(')
+# The one file allowed to touch the network (2.3.0), '/'-separated,
+# relative to the repository root.
+NETWORK_ALLOWED = {'+gracefoReading/+internal/isdcTransport.m'}
 
 
 def source_files(root):
@@ -72,11 +77,13 @@ def source_files(root):
     return sorted(out)
 
 
-def check(path):
+def check(path, rel=''):
     """Findings for one source file.
 
     INPUT
       path     - str, path to an .m file.
+      rel      - str, its path relative to the repository root, '/'-
+                 separated; decides the network-call exemption.
 
     OUTPUT
       findings - list[str], [K], human-readable, empty when clean.
@@ -101,11 +108,11 @@ def check(path):
     if is_function and stop == first:
         out.append('no help block')
 
-    for i, ln in enumerate(lines):
+    for i, ln in enumerate(lines if rel not in NETWORK_ALLOWED else []):
         m = NETWORK.search(ln)
         if m:
             out.append(f'line {i + 1}: network call "{m.group(0)}" - '
-                       f'no toolbox code or test may download (D1)')
+                       f'only {sorted(NETWORK_ALLOWED)[0]} may (D1, 2.3.0)')
 
     return out
 
@@ -121,7 +128,7 @@ def main(argv=None):
     nbad = 0
     for path in files:
         rel = os.path.relpath(path, args.root)
-        for finding in check(path):
+        for finding in check(path, rel.replace(os.sep, '/')):
             print(f'{rel}: {finding}')
             nbad += 1
 

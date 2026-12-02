@@ -95,7 +95,7 @@ function results = runCI(options)
 %
 %   See also runtests, matlab.unittest.TestRunner, buildfile
 %
-%   Toolbox:  gracefoReading v2.2.0
+%   Toolbox:  gracefoReading v2.3.0
 %   Created:  2026-08-14
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude

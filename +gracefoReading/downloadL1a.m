@@ -1,0 +1,173 @@
+function [report, summary] = downloadL1a(options)
+%DOWNLOADL1A  Download GRACE-FO Level-1A RL04 archives from ISDC into the data pool.
+%
+%   SYNTAX
+%     report = gracefoReading.downloadL1a()
+%     report = gracefoReading.downloadL1a(Name, Value)
+%     [report, summary] = gracefoReading.downloadL1a(___)
+%
+%   DESCRIPTION
+%     Downloads the daily GRACE-FO Level-1A RL04 ASCII archives of JPL
+%     from the GFZ Information System and Data Center over HTTPS (for
+%     clients that cannot use FTP),
+%
+%       https://isdc-data.gfz.de/grace-fo/Level-1A/JPL/INSTRUMENT/RL04/<yyyy>/
+%
+%     into the data pool, exactly as a download by hand would put them
+%     (docs/DATA_POOL.md section 2 and table 6.1):
+%
+%       <pool>/GRACEFO/L1A/RL04/<yyyy>/gracefo_1A_<yyyy-mm-dd>_RL04.ascii.<set>.tgz
+%
+%     where gracefoReading.poolFiles("GRACEFO-L1A", day) then reads them.
+%     Nothing is unpacked or renamed. Which archives exist is read from
+%     the server's directory index, so every set the server offers is
+%     found (noLRI, LRI, and ACX2 from 2026-06-12).
+%
+%     Two modes:
+%       "update"  (default) downloads only archives that are NEW (not in
+%                 the pool) or CHANGED (the pool's copy has another size
+%                 than the server lists, or is older than the server's
+%                 modification time). Run it again at any time to bring
+%                 the pool up to date; current files are not touched.
+%       "all"     downloads every archive of the range again and
+%                 replaces the pool's copies.
+%     With no DateRange, the range is every day the server holds, so
+%     downloadL1a() mirrors the whole release (about 180 GB per year:
+%     noLRI about 390 MB and LRI about 100 MB per day) and downloadL1a() run later fetches only what
+%     has been added or reprocessed since. Use 'DryRun' first to see
+%     the list and the volume.
+%
+%     Each file is written to the pool's cache first, checked against
+%     the server's Content-Length and the gzip signature, and only then
+%     moved into the product folder, so an interrupted or failed
+%     download never leaves a broken archive in the pool. A failure is
+%     reported and the remaining files continue.
+%
+%   INPUT
+%     'Mode' - string | char, 1x1
+%                "update" or "all", as above.
+%                Default: "update".
+%
+%     'DateRange' - datetime | string | char, [1 x 1] | [1 x 2]
+%                One day or the first and last day (inclusive), as
+%                datetime (time of day ignored) or "yyyy-mm-dd" text.
+%                Default: [] (every day on the server).
+%
+%     'Sets' - string | char, [1 x S]
+%                Only these sets, e.g. ["noLRI", "LRI"] or "ACX2".
+%                Default: [] (every set listed).
+%
+%     'DataPool' - string | char, 1x1
+%                Pool root.
+%                Default: "" (DATAPOOL, then the preference
+%                astrobayer/dataPool, as gracefoReading.dataPool
+%                resolves).
+%
+%     'DryRun' - logical, 1x1
+%                true lists what would be downloaded (status "planned")
+%                without downloading anything.
+%                Default: false.
+%
+%     'Timeout' - double, 1x1
+%                Seconds to wait for the server per request.
+%                Default: 600.
+%
+%     'Verbose' - logical, 1x1
+%                Print the plan, one line per file and a summary.
+%                Default: true.
+%
+%     'Transport' - struct, 1x1
+%                The HTTP operations, fields listing, head, get
+%                (function handles, see
+%                gracefoReading.internal.isdcTransport). Replaced by
+%                the tests so that they never connect.
+%                Default: [] (gracefoReading.internal.isdcTransport).
+%
+%   OUTPUT
+%     report - table, [F x 9]
+%                One row per listed archive of the range, sorted by day
+%                and set: file (string, path in the pool), url (string),
+%                day (datetime), set (string), remoteModified (datetime,
+%                UTC), bytes (double), reason ("new" | "changed" |
+%                "current" | "forced"), status ("downloaded" |
+%                "skipped" | "planned" | "failed"), message (string,
+%                why a row failed).
+%     summary - struct, 1x1
+%                Counts listed, new, changed, current, forced,
+%                downloaded, failed; bytesDownloaded (double); pool
+%                (string); seconds (double).
+%
+%   ACCURACY AND LIMITATIONS
+%     - "update" compares with the server's directory index (rounded
+%       size, time to the minute) and downloads nothing to decide. A
+%       reprocessed file of the same rounded size written within the
+%       same minute is not detected; "all" forces it. The members of
+%       each archive are checked against the archive's own checksum
+%       list by gracefoReading.verifyDataPool.
+%     - Archives that the server no longer lists stay in the pool.
+%     - Files are fetched one after the other; an interrupted transfer
+%       starts again from its first byte (the HTTP client used cannot resume). A
+%       stale ".part" file below <pool>/cache/gracefoReading/download/
+%       is overwritten on the next run and is safe to delete.
+%     - The pool's cached extraction of a replaced archive is renewed
+%       by gracefoReading.poolFiles on its next use (size and time
+%       differ).
+%     - Needs a network connection to isdc-data.gfz.de on port 443 and
+%       MATLAB's web preferences for a proxy.
+%
+%   ERRORS
+%     gracefoReading:downloadL1a:listingFailed   an index page of the
+%                                                server could not be read
+%     gracefoReading:downloadL1a:noListing       a page holds no index
+%     gracefoReading:downloadL1a:badDateRange    DateRange is not one or
+%                                                two days in order
+%     gracefoReading:downloadL1a:badSets         Sets repeats a set or
+%                                                holds empty text
+%     gracefoReading:dataPool:notSet             no pool is set
+%     gracefoReading:dataPool:notFolder          the pool is no folder
+%     WARNING gracefoReading:downloadL1a:downloadFailed  at least one
+%                                                file failed (see report)
+%
+%   EXAMPLES
+%     % 1. what is missing or changed for January 2020, without download
+%     r = gracefoReading.downloadL1a('DateRange', ["2020-01-01" "2020-01-31"], ...
+%         'DryRun', true);
+%     groupcounts(r, 'reason')
+%
+%     % 2. bring the pool up to date for 2020 (only new or changed files)
+%     gracefoReading.downloadL1a('DateRange', ["2020-01-01" "2020-12-31"]);
+%
+%     % 3. only the LRI set of one day, then list the day's files
+%     gracefoReading.downloadL1a('DateRange', datetime(2025,3,1), 'Sets', "LRI");
+%     f = gracefoReading.poolFiles("GRACEFO-L1A", "2025-03-01");
+%
+%     % 4. download every archive of a month again, replacing the copies
+%     gracefoReading.downloadL1a('DateRange', ["2024-06-01" "2024-06-30"], ...
+%         'Mode', "all");
+%
+%     % 5. mirror the whole release, later only what is new
+%     gracefoReading.downloadL1a();
+%
+%   See also gracefoReading.downloadL1b, gracefoReading.poolFiles,
+%            gracefoReading.verifyDataPool, gracefoReading.dataPool
+%
+%   Toolbox:  gracefoReading v2.3.0
+%   Created:  2026-12-02
+%   Updated:  2026-12-02
+%   Author:   Matthias Weigelt with support of Anthropic Claude
+%             (Claude Opus 5.5, 2026-12-02 10:00)
+
+arguments
+    options.Mode (1,1) string {mustBeMember(options.Mode, ["update", "all"])} = "update"
+    options.DateRange = []
+    options.Sets string = strings(1, 0)
+    options.DataPool (1,1) string = ""
+    options.DryRun (1,1) logical = false
+    options.Timeout (1,1) double {mustBePositive} = 600
+    options.Verbose (1,1) logical = true
+    options.Transport = []
+end
+
+[report, summary] = gracefoReading.internal.isdcDownload("GRACEFO-L1A", ...
+    "downloadL1a", options);
+end

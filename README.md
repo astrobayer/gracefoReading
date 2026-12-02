@@ -117,6 +117,29 @@ layout before 2.2.0 are not read: keep (or download again) the archives. The dow
 `fetchKinematicOrbit`, `fetchAeiLri1b`) and the setup options `TestData`, `Fetch`
 and `Downloader` were removed in 2.0.0.
 
+### Downloading the GRACE-FO Level-1 archives (2.3.0)
+
+ISDC serves the archives over HTTPS as well as FTP. Two functions download them from
+`https://isdc-data.gfz.de/grace-fo/Level-1<A|B>/JPL/INSTRUMENT/RL04/<yyyy>/` into the
+pool, exactly where `poolFiles` reads them; no setup calls them.
+
+```matlab
+% what is new or changed in January 2020, without downloading
+r = gracefoReading.downloadL1b('DateRange', ["2020-01-01" "2020-01-31"], 'DryRun', true);
+
+% bring the pool up to date (only new or changed archives) - run again at any time
+gracefoReading.downloadL1b('DateRange', ["2020-01-01" "2020-12-31"]);
+
+% the whole Level-1A release, every archive downloaded again
+gracefoReading.downloadL1a('Mode', "all");
+```
+
+`Mode="update"` (default) compares the pool with the server's index (size and time)
+and fetches only archives that are new or changed; `Mode="all"` fetches every
+archive of the range again. `Sets` selects sets (`noLRI`, `LRI`, `ACX`, `ACX2`).
+Every file is checked (length, gzip signature) before it replaces anything in the
+pool.
+
 ## Verify the installation
 
 ```matlab

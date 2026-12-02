@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>gracefoReading.downloadL1b</title>
+<style>
+body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 0 2em 3em 2em;
+       color: #212121; max-width: 62em; }
+h1 { font-size: 1.6em; font-weight: normal; color: #b33; border-bottom: 1px solid #ccc;
+     padding-bottom: 0.2em; margin-top: 1em; }
+h2 { font-size: 1.2em; color: #333; margin-top: 1.6em; border-bottom: 1px solid #eee; }
+p.purpose { font-size: 1.05em; color: #444; }
+pre.syntax, pre.example { background: #f5f5f5; border: 1px solid #e0e0e0;
+     padding: 0.7em 1em; border-radius: 4px; overflow-x: auto;
+     font-family: Consolas, Monaco, monospace; font-size: 0.92em; }
+p.excap { margin-bottom: 0.2em; font-weight: bold; font-size: 0.92em; color: #444; }
+table.args { border-collapse: collapse; width: 100%; margin: 0.6em 0; }
+table.args th { background: #f0f0f0; text-align: left; padding: 0.4em 0.6em;
+     border: 1px solid #ddd; font-size: 0.88em; }
+table.args td { padding: 0.4em 0.6em; border: 1px solid #ddd; font-size: 0.88em;
+     vertical-align: top; }
+td.mono, code { font-family: Consolas, Monaco, monospace; }
+ul.fields { margin: 0.3em 0 0 0; padding-left: 1.1em; font-size: 0.95em; }
+ul.limits li { margin-bottom: 0.35em; }
+div.footer { margin-top: 3em; padding-top: 0.6em; border-top: 1px solid #ccc;
+     color: #888; font-size: 0.8em; }
+a { color: #06c; text-decoration: none; }
+a:hover { text-decoration: underline; }
+</style></head><body>
+<h1>gracefoReading.downloadL1b</h1>
+<p class="purpose">Download GRACE-FO Level-1B RL04 archives from ISDC into the data pool.</p>
+<h2>Syntax</h2>
+<pre class="syntax">report = gracefoReading.downloadL1b()
+report = gracefoReading.downloadL1b(Name, Value)
+[report, summary] = gracefoReading.downloadL1b(___)</pre>
+<h2>Description</h2>
+<p>Downloads the daily GRACE-FO Level-1B RL04 ASCII archives of JPL from the GFZ Information System and Data Center over HTTPS (for clients that cannot use FTP),</p>
+<p>https://isdc-data.gfz.de/grace-fo/Level-1B/JPL/INSTRUMENT/RL04/&lt;yyyy&gt;/</p>
+<p>into the data pool, exactly as a download by hand would put them (docs/DATA_POOL.md section 2 and table 6.1):</p>
+<p>&lt;pool&gt;/GRACEFO/L1B/RL04/&lt;yyyy&gt;/gracefo_1B_&lt;yyyy-mm-dd&gt;_RL04.ascii.&lt;set&gt;.tgz</p>
+<p>where gracefoReading.poolFiles(&quot;GRACEFO-L1B&quot;, day) then reads them. Nothing is unpacked or renamed. Which archives exist is read from the server&#x27;s directory index, so every set the server offers is found (noLRI, LRI, ACX until 2024-05-31, ACX2 from 2024-01-01).</p>
+<p>Two modes: &quot;update&quot;  (default) downloads only archives that are NEW (not in the pool) or CHANGED (the pool&#x27;s copy has another size than the server lists, or is older than the server&#x27;s modification time). Run it again at any time to bring the pool up to date; current files are not touched. &quot;all&quot;     downloads every archive of the range again and replaces the pool&#x27;s copies. With no DateRange, the range is every day the server holds, so downloadL1b() mirrors the whole release (about 140 GB per year, most of it noLRI) and downloadL1b() run later fetches only what has been added or reprocessed since. Use &#x27;DryRun&#x27; first to see the list and the volume.</p>
+<p>Each file is written to the pool&#x27;s cache first, checked against the server&#x27;s Content-Length and the gzip signature, and only then moved into the product folder, so an interrupted or failed download never leaves a broken archive in the pool. A failure is reported and the remaining files continue.</p>
+<h2>Input Arguments</h2>
+<table class="args"><tr><th>Name</th><th>Type</th><th>Size</th><th>Description</th><th>Options</th><th>Default</th></tr><tr><td class="mono">&#x27;Mode&#x27;</td><td>string | char</td><td>1x1</td><td>&quot;update&quot; or &quot;all&quot;, as above.</td><td></td><td class="mono">&quot;update&quot;</td></tr><tr><td class="mono">&#x27;DateRange&#x27;</td><td>datetime | string | char | [1 x 2]</td><td>[1 x 1]</td><td>One day or the first and last day (inclusive), as datetime (time of day ignored) or &quot;yyyy-mm-dd&quot; text.</td><td></td><td class="mono">[] (every day on the server)</td></tr><tr><td class="mono">&#x27;Sets&#x27;</td><td>string | char</td><td>[1 x S]</td><td>Only these sets, e.g. [&quot;noLRI&quot;, &quot;LRI&quot;] or &quot;ACX2&quot;.</td><td></td><td class="mono">[] (every set listed)</td></tr><tr><td class="mono">&#x27;DataPool&#x27;</td><td>string | char</td><td>1x1</td><td>Pool root.</td><td></td><td class="mono">&quot;&quot; (DATAPOOL, then the preference astrobayer/dataPool, as gracefoReading.dataPool resolves)</td></tr><tr><td class="mono">&#x27;DryRun&#x27;</td><td>logical</td><td>1x1</td><td>true lists what would be downloaded (status &quot;planned&quot;) without downloading anything.</td><td></td><td class="mono">false</td></tr><tr><td class="mono">&#x27;Timeout&#x27;</td><td>double</td><td>1x1</td><td>Seconds to wait for the server per request.</td><td></td><td class="mono">600</td></tr><tr><td class="mono">&#x27;Verbose&#x27;</td><td>logical</td><td>1x1</td><td>Print the plan, one line per file and a summary.</td><td></td><td class="mono">true</td></tr><tr><td class="mono">&#x27;Transport&#x27;</td><td>struct</td><td>1x1</td><td>The HTTP operations, fields listing, head, get (function handles, see gracefoReading.internal.isdcTransport). Replaced by the tests so that they never connect.</td><td></td><td class="mono">[] (gracefoReading.internal.isdcTransport)</td></tr></table>
+<h2>Output Arguments</h2>
+<table class="args"><tr><th>Name</th><th>Type</th><th>Size</th><th>Description</th><th>Options</th><th>Default</th></tr><tr><td class="mono">report</td><td>table</td><td>[F x 9]</td><td>One row per listed archive of the range, sorted by day and set: file (string, path in the pool), url (string), day (datetime), set (string), remoteModified (datetime, UTC), bytes (double), reason (&quot;new&quot; | &quot;changed&quot; | &quot;current&quot; | &quot;forced&quot;), status (&quot;downloaded&quot; | &quot;skipped&quot; | &quot;planned&quot; | &quot;failed&quot;), message (string, why a row failed).</td><td></td><td class="mono"></td></tr><tr><td class="mono">summary</td><td>struct</td><td>1x1</td><td>Counts listed, new, changed, current, forced, downloaded, failed; bytesDownloaded (double); pool (string); seconds (double).</td><td></td><td class="mono"></td></tr></table>
+<h2>Accuracy and Limitations</h2><ul class="limits">
+<li>&quot;update&quot; compares with the server&#x27;s directory index (rounded size, time to the minute) and downloads nothing to decide. A reprocessed file of the same rounded size written within the same minute is not detected; &quot;all&quot; forces it. The members of each archive are checked against the archive&#x27;s own checksum list by gracefoReading.verifyDataPool.</li>
+<li>Archives that the server no longer lists stay in the pool.</li>
+<li>Files are fetched one after the other; an interrupted transfer starts again from its first byte (the HTTP client used cannot resume). A stale &quot;.part&quot; file below &lt;pool&gt;/cache/gracefoReading/download/ is overwritten on the next run and is safe to delete.</li>
+<li>The pool&#x27;s cached extraction of a replaced archive is renewed by gracefoReading.poolFiles on its next use (size and time differ).</li>
+<li>Needs a network connection to isdc-data.gfz.de on port 443 and MATLAB&#x27;s web preferences for a proxy.</li>
+</ul>
+<h2>Errors</h2><table class="args"><tr><th>Error identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:downloadL1b:listingFailed</td><td>an index page of the server could not be read</td></tr><tr><td class="mono">gracefoReading:downloadL1b:noListing</td><td>a page holds no index</td></tr><tr><td class="mono">gracefoReading:downloadL1b:badDateRange</td><td>DateRange is not one or two days in order</td></tr><tr><td class="mono">gracefoReading:downloadL1b:badSets</td><td>Sets repeats a set or holds empty text</td></tr><tr><td class="mono">gracefoReading:dataPool:notSet</td><td>no pool is set</td></tr><tr><td class="mono">gracefoReading:dataPool:notFolder</td><td>the pool is no folder WARNING gracefoReading:downloadL1b:downloadFailed  at least one file failed (see report)</td></tr></table>
+<h2>Examples</h2>
+<p class="excap">what is missing or changed for January 2020, without download</p>
+<pre class="example">r = gracefoReading.downloadL1b(&#x27;DateRange&#x27;, [&quot;2020-01-01&quot; &quot;2020-01-31&quot;], ...
+   &#x27;DryRun&#x27;, true);
+groupcounts(r, &#x27;reason&#x27;)</pre>
+<p class="excap">bring the pool up to date for 2020 (only new or changed files)</p>
+<pre class="example">gracefoReading.downloadL1b(&#x27;DateRange&#x27;, [&quot;2020-01-01&quot; &quot;2020-12-31&quot;]);</pre>
+<p class="excap">only the LRI and ACX2 sets of one day, then read ACH1B</p>
+<pre class="example">%    (each archive also holds a .rpt report per product, so the
+%    pattern names the .txt)
+gracefoReading.downloadL1b(&#x27;DateRange&#x27;, datetime(2025,3,1), ...
+   &#x27;Sets&#x27;, [&quot;LRI&quot;, &quot;ACX2&quot;]);
+f = gracefoReading.poolFiles(&quot;GRACEFO-L1B&quot;, &quot;2025-03-01&quot;, ...
+   &#x27;Pattern&#x27;, &quot;ACH1B_*_04.txt&quot;);
+[t, ach] = gracefoReading.readL1b(f);</pre>
+<p class="excap">download every archive of a month again, replacing the copies</p>
+<pre class="example">gracefoReading.downloadL1b(&#x27;DateRange&#x27;, [&quot;2024-06-01&quot; &quot;2024-06-30&quot;], ...
+   &#x27;Mode&#x27;, &quot;all&quot;);</pre>
+<p class="excap">mirror the whole release, later only what is new</p>
+<pre class="example">gracefoReading.downloadL1b();</pre>
+<h2>See Also</h2><p><a href="gracefoReading.downloadL1a.html"><code>gracefoReading.downloadL1a</code></a>, <a href="gracefoReading.poolFiles.html"><code>gracefoReading.poolFiles</code></a>, <a href="gracefoReading.verifyDataPool.html"><code>gracefoReading.verifyDataPool</code></a>, <a href="gracefoReading.dataPool.html"><code>gracefoReading.dataPool</code></a></p>
+<div class="footer">gracefoReading v2.3.0 &middot; 2026-12-02 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+</body></html>

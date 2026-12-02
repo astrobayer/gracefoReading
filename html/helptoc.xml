@@ -18,5 +18,7 @@
         <tocitem target="gracefoReading.readGroopsInstrument.html">gracefoReading.readGroopsInstrument</tocitem>
         <tocitem target="gracefoReading.dataPool.html">gracefoReading.dataPool</tocitem>
         <tocitem target="gracefoReading.poolFiles.html">gracefoReading.poolFiles</tocitem>
+        <tocitem target="gracefoReading.downloadL1b.html">gracefoReading.downloadL1b</tocitem>
+        <tocitem target="gracefoReading.downloadL1a.html">gracefoReading.downloadL1a</tocitem>
     </tocitem>
 </toc>

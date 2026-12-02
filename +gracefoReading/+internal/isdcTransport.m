@@ -60,7 +60,7 @@ function t = isdcTransport(timeout)
 %   See also gracefoReading.downloadL1a, gracefoReading.downloadL1b,
 %            webread, websave, matlab.net.http.RequestMessage
 %
-%   Toolbox:  gracefoReading v2.3.0
+%   Toolbox:  gracefoReading v2.3.1
 %   Created:  2026-12-02
 %   Updated:  2026-12-02
 %   Author:   Matthias Weigelt with support of Anthropic Claude

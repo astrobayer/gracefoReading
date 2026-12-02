@@ -1,5 +1,25 @@
 # Changelog — gracefoReading
 
+## 2.3.1 — 2026-12-02
+
+An archive of the pool is extracted safely by concurrent callers (lgdToolbox F423: 16 parallel
+workers opening the same day of a fresh pool failed on extraction warnings).
+
+### Fixed
+
+- `internal/extractArchive` (behind `poolFiles`, `findL1bFiles`, `verifyDataPool`): each caller
+  extracts into a private folder `<cache folder>.part-<unique>`, writes the marker there and
+  installs it by one rename that refuses an existing target; a caller that finds the folder
+  installed with a matching marker discards its copy. Until 2.3.0 every caller that found no
+  marker extracted INTO the shared folder, deleting what another was writing
+  (`OverwriteOpenFile`, `unableToCreate`, `openEntryError`, `DELETE:FileNotFound` on the write
+  probe, which now has a unique name). Measured: 8 process workers on the real 2020-01-01 LRI
+  archive, fresh cache, 3 of 3 repeats with warnings on every worker before; 6 repeats at 8
+  workers and 5 at 16 clean after, nothing left beside the cache folder.
+- `tests/testPoolFiles` +3: a half-written cache folder is replaced, nothing is left beside the
+  cache folder, eight process workers see no warning (skipped where no parallel pool can start;
+  fails on 2.3.0).
+
 ## 2.3.0 — 2026-12-02
 
 Download of the GRACE-FO Level-1 archives over HTTPS (the owner: ISDC's FTP is not

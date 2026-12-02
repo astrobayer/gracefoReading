@@ -28,9 +28,19 @@ function [folder, members] = extractArchive(archive, pool, caller)
 %     archive's internal folder structure is not assumed: callers find
 %     members by name, recursively.
 %
+%     CONCURRENT CALLERS ARE SAFE (2.3.1, lgdToolbox F423). The archive
+%     is never extracted into the cache folder itself: each caller
+%     extracts into a private sibling folder <folder>.part-<unique>,
+%     writes the marker there, and installs it with one rename. A caller
+%     that finds the folder installed with a matching marker discards its
+%     own copy; a stale or half-written folder is first renamed aside and
+%     then removed. So parallel workers that open the same archive of a
+%     fresh pool at once each get the complete members, and none writes
+%     into a folder another one is reading.
+%
 %     An archive that cannot be opened, or that holds no file, is
-%     refused with an error naming it, and the half-written cache folder
-%     is removed; nothing degrades silently. Internal function - the
+%     refused with an error naming it, and the half-written private
+%     folder is removed; nothing degrades silently. Internal function - the
 %     public interfaces are gracefoReading.poolFiles,
 %     gracefoReading.findL1bFiles and gracefoReading.verifyDataPool.
 %
@@ -58,8 +68,11 @@ function [folder, members] = extractArchive(archive, pool, caller)
 %       archive replaced by one of the same size within the same
 %       timestamp resolution is not seen as changed. Deleting the cache
 %       folder always forces a fresh extraction.
-%     - Two MATLAB sessions extracting the same archive at the same
-%       moment are not coordinated.
+%     - Callers that open the same archive at the same moment each
+%       extract it once (the first to finish installs its copy): the
+%       work is repeated, the result is not mixed. A caller killed during
+%       its extraction leaves its <folder>.part-<unique> beside the cache
+%       folder; it is not read and may be deleted.
 %     - Nested archives are followed four levels deep.
 %
 %   ERRORS
@@ -77,9 +90,9 @@ function [folder, members] = extractArchive(archive, pool, caller)
 %   See also gracefoReading.poolFiles, gracefoReading.findL1bFiles,
 %            gracefoReading.verifyDataPool, untar, unzip
 %
-%   Toolbox:  gracefoReading v2.3.0
+%   Toolbox:  gracefoReading v2.3.1
 %   Created:  2026-12-01
-%   Updated:  2026-12-01
+%   Updated:  2026-12-02
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -116,12 +129,58 @@ if folder == ""
             'Neither %s nor %s can be written; "%s" cannot be extracted.', ...
             primary, fallback, archive);
     end
-    localExtract(archive, folder, idBad);
-    fid = fopen(fullfile(folder, localMarker()), 'w');
+    % F423: extract privately, then install by one rename
+    [~, token] = fileparts(tempname);
+    part = folder + ".part-" + token;
+    localExtract(archive, part, idBad);
+    fid = fopen(fullfile(part, localMarker()), 'w');
     fwrite(fid, stamp, 'char');
     fclose(fid);
+    localInstall(part, folder, stamp, token, idBad, archive);
 end
 members = localMembers(folder);
+end
+
+% ========================================================================
+function localInstall(part, folder, stamp, token, idBad, archive)
+% Rename the private extraction PART onto FOLDER, unless another caller
+% installed a matching one first. Every install is one rename of a complete
+% folder that already holds its marker, so an existing FOLDER without a
+% matching marker is an older archive's (or a 2.3.0 half-written one) and is
+% renamed aside and removed - after the marker is read once more, since
+% another caller may have installed it a moment ago. The rename refuses an
+% existing target (localRename), so no caller's copy ever appears inside
+% another's folder. PART goes whatever happens.
+cleanPart = onCleanup(@() localRemove(part));   %#ok<NASGU> removes PART on every exit
+[~, leaf, ext] = fileparts(part);
+leaf = leaf + ext;
+for attempt = 1:8
+    switch localMarkerState(folder, stamp)
+        case "match"
+            return
+        case "unknown"
+            pause(0.1);
+            continue
+        case "stale"
+            pause(0.05);
+            if localMarkerState(folder, stamp) == "stale"
+                aside = folder + ".old-" + token + "-" + attempt;
+                if localRename(folder, aside)
+                    localRemove(aside);
+                end
+            end
+            continue
+    end
+    if ~localRename(part, folder)
+        inner = fullfile(folder, leaf);    % the fallback moved PART into a folder
+        if isfolder(inner)                 % another caller had just installed
+            localRemove(inner);
+        end
+    end
+end
+if localMarkerState(folder, stamp) ~= "match"
+    error(idBad, 'The extraction of "%s" could not be installed in %s.', archive, folder);
+end
 end
 
 % ========================================================================
@@ -156,20 +215,67 @@ else
 end
 end
 
+function ok = localRename(from, to)
+% Rename FROM to TO, refusing an existing TO: java.io.File.renameTo (MoveFileEx
+% without replacing on Windows, rename(2) on a non-empty target elsewhere).
+% Without a JVM, movefile behind an existence check; it never throws.
+ok = false;
+if usejava('jvm')
+    try
+        ok = java.io.File(char(from)).renameTo(java.io.File(char(to)));
+    catch
+        ok = false;
+    end
+elseif ~isfolder(to) && ~isfile(to)
+    [ok, ~, ~] = movefile(from, to);
+end
+end
+
 function tf = localMarkerMatches(folder, stamp)
+tf = localMarkerState(folder, stamp) == "match";
+end
+
+function state = localMarkerState(folder, stamp)
+% "absent" (no folder), "match", "stale" (no marker, or another archive's),
+% or "unknown" (the marker could not be read just now: another caller is
+% renaming the folder).
+if ~isfolder(folder)
+    state = "absent";
+    return
+end
 m = fullfile(folder, localMarker());
-tf = isfile(m) && strcmp(fileread(m), stamp);
+if ~isfile(m)
+    state = "stale";
+    return
+end
+state = "unknown";
+for k = 1:3
+    try
+        if strcmp(fileread(m), stamp)
+            state = "match";
+        else
+            state = "stale";
+        end
+        return
+    catch
+        pause(0.05);
+    end
+end
 end
 
 function tf = localWritable(folder)
+% Probes the PARENT of the cache folder: the folder itself is created only
+% by the install (localInstall), so no caller ever sees it half made.
 tf = false;
-if ~isfolder(folder)
-    [ok, ~] = mkdir(folder);
+parent = fileparts(folder);
+if ~isfolder(parent)
+    [ok, ~] = mkdir(parent);
     if ~ok
         return
     end
 end
-probe = fullfile(folder, ".write-probe");
+[~, token] = fileparts(tempname);
+probe = fullfile(parent, ".write-probe-" + token);    % unique: callers may probe at once
 fid = fopen(probe, 'w');
 if fid < 0
     return
@@ -180,18 +286,9 @@ tf = true;
 end
 
 function localExtract(archive, folder, idBad)
-% A stale extraction is removed first, so no member of an older version
-% of the archive survives the new one.
-old = dir(folder);
-old = old(~ismember({old.name}, {'.', '..'}));
-for k = 1:numel(old)
-    p = fullfile(old(k).folder, old(k).name);
-    if old(k).isdir
-        rmdir(p, 's');
-    else
-        delete(p);
-    end
-end
+% FOLDER is this caller's private, new folder; no member of an older
+% version of the archive can be in it.
+mkdir(folder);
 try
     localUnpack(archive, folder);
     done = strings(0, 1);

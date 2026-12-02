@@ -137,10 +137,14 @@ function [report, summary] = downloadL1b(options)
 %     % 2. bring the pool up to date for 2020 (only new or changed files)
 %     gracefoReading.downloadL1b('DateRange', ["2020-01-01" "2020-12-31"]);
 %
-%     % 3. only the LRI and ACX2 sets of one day, then read LRI1B
+%     % 3. only the LRI and ACX2 sets of one day, then read ACH1B
+%     %    (each archive also holds a .rpt report per product, so the
+%     %    pattern names the .txt)
 %     gracefoReading.downloadL1b('DateRange', datetime(2025,3,1), ...
 %         'Sets', ["LRI", "ACX2"]);
-%     f = gracefoReading.poolFiles("GRACEFO-L1B", "2025-03-01", 'Pattern', "LRI1B_*");
+%     f = gracefoReading.poolFiles("GRACEFO-L1B", "2025-03-01", ...
+%         'Pattern', "ACH1B_*_04.txt");
+%     [t, ach] = gracefoReading.readL1b(f);
 %
 %     % 4. download every archive of a month again, replacing the copies
 %     gracefoReading.downloadL1b('DateRange', ["2024-06-01" "2024-06-30"], ...

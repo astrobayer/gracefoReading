@@ -1,5 +1,53 @@
 # Changelog — gracefoReading
 
+## 2.3.0 — 2026-12-02
+
+Download of the GRACE-FO Level-1 archives over HTTPS (the owner: ISDC's FTP is not
+reachable from his machines). This reverses the 2.0.0 decision "gracefoReading downloads
+nothing" for these two products, on the owner's request; no setup downloads.
+
+### Added
+
+- `gracefoReading.downloadL1b(Name=Value)` and `gracefoReading.downloadL1a(Name=Value)`:
+  the daily RL04 archives from `https://isdc-data.gfz.de/grace-fo/Level-1<B|A>/JPL/INSTRUMENT/RL04/<yyyy>/`
+  into `<pool>/GRACEFO/L1<B|A>/RL04/<yyyy>/`, upstream names, nothing unpacked
+  (docs/DATA_POOL.md section 2). `Mode="update"` (default) fetches only archives that
+  are new or changed (the pool's copy differs from the index in size, beyond the index's
+  rounding, or is older than the server's time minus 60 s); `Mode="all"` fetches every
+  archive of the range again. Options `DateRange` (default: every day on the server),
+  `Sets`, `DryRun`, `DataPool`, `Timeout`, `Verbose`, `Transport`. Each file goes to
+  `<pool>/cache/gracefoReading/download/<name>.part`, must match the HEAD
+  Content-Length and start with the gzip signature, and only then replaces anything in
+  the pool; a failure keeps the previous copy and warns `<fn>:downloadFailed`.
+  Errors `<fn>:listingFailed`, `noListing`, `badDateRange`, `badSets`.
+- `internal/isdcDownload` (the engine, single point of access), `internal/parseIsdcListing`
+  (Apache index; times Europe/Berlin -> UTC; sizes with their rounding tolerance),
+  `internal/isdcTransport` (the three HTTP operations; the only file allowed to call the
+  network).
+- `tests/testDownloadL1` (11) against a simulated server; `tests/data/isdc/` two real
+  index pages (2026-12-02) with the rows the independent Python reference
+  `tests/python_reference/isdc_listing.py` writes; its `--check` compares the parse
+  with five exact HTTP headers.
+
+### Changed
+
+- `internal/poolCatalogue`, `docs/DATA_POOL.md` table 6.1: the ACX2 sets, read from the
+  server's index (Level-1B ACX to 2024-05-31 and ACX2 from 2024-01-01; Level-1A ACX2
+  from 2026-06-12). `poolFiles` therefore opens a day's ACX2 archive too; before, the
+  ACH1B, AC01B, ... of every day since 2024-06 were not found.
+- `docsrc/sourceIntegrity.py` check 4 and `testSourceIntegrity/testNoNetworkCallInShippedCode`
+  exempt exactly `+gracefoReading/+internal/isdcTransport.m`.
+
+### Measured
+
+- fast tier **214 / 0 / 0, as predicted** (203 + 11), `runCI('Coverage', false)`, R2026a
+  Update 4, matthiaspc, 2026-12-02, `DATAPOOL` and `READING_DATA_POOL` cleared with
+  `setenv`, 21.4 s of test time. Fault-injected: dropping the time rule of "update"
+  failed exactly `testUpdateFetchesChangedAndNewOnly` and `testFailedDownloadKeepsPreviousCopy`.
+- Against the real server: whole-release Level-1B DryRun 9633 archives (2018-05-22 to
+  2026-11-12, ~491 GB) in 2.9 s; one day's LRI and ACX2 downloaded, a second run found
+  both current, `verifyDataPool` 24 / 24 members OK against the archives' own lists.
+
 ## 2.2.0 — 2026-12-01
 
 The data pool "as downloaded" (convention `docs/DATA_POOL.md` sections 2 to 5 as revised

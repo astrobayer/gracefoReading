@@ -152,7 +152,19 @@ function layout = classicLayout(product)
 %     - RL03 SCA1B samples at 1 Hz where the RL02 file samples at 5 s,
 %       and its sca_id uses head codes RL02 does not (1, 4, 5, 6, 7,
 %       8 against 1, 2, 4). Both are properties of the product, not of
-%       the record layout.
+%       the record layout. D-22027 6.10 defines only codes 1-4 (SCA1,
+%       SCA2, IMU, combination); 5-8 are undocumented there.
+%     - **Checked against D-22027 v1.3 (2026-12-03)**, chapter 6 record
+%       tables: ACC1B, SCA1B, GNV1B, KBR1B, THR1B, MAS1B and MAG1B match
+%       in field order, names, byte sizes, signedness and units; byte
+%       order big-endian (1.5.6), bit 0 the least significant (1.5.7).
+%       Three conflicts inside the handbook, resolved by the tables
+%       and the bytes: 1.5.1 states nT and A, table 6.8 microT and mA
+%       (the measured |B| of 18-54 is physical only in microT); MAG1B
+%       and MAS1B qualflg bits 6-7 are "Not Defined" in chapter 6 but
+%       named in Appendix B (the chapter-6 text is kept); 5.2 lists
+%       only GPS1B, TNK1B and MAS1B as variable-length, but AHK1B is
+%       measured variable-length on four files (exact record walk).
 %     - **Two integer types were corrected on 2026-09-22** against the
 %       JPL read software, which declares them unsigned where this
 %       table had them signed: KBR1B's four SNR columns are uint16_t
@@ -170,8 +182,11 @@ function layout = classicLayout(product)
 %       "milliseconds"), so a caller meets one vocabulary; the others
 %       keep the handbook's (0.1 dB-Hz, microT, mA). MAG1B's time_frac
 %       has no unit in 6.8 and is given microseconds, as its siblings
-%       6.9 and 6.11 state for the same column. AHK1B has no chapter-6
-%       table and gets no units beyond that: stated, not guessed.
+%       6.9 and 6.11 state for the same column (6.8 itself says
+%       "microseconds part" in the definition). AHK1B has no chapter-6
+%       table and gets no units beyond that: stated, not guessed. Its
+%       qualflg meanings (2.5.0) are Appendix B's, the only AHK1B
+%       description in the handbook.
 %     - Classic qualflg is a single BYTE bitmask in the binary files,
 %       not an 8-character bit string; parseClassicBinary renders it
 %       as the same 8-character string the GRACE-FO products use, so
@@ -187,9 +202,9 @@ function layout = classicLayout(product)
 %            gracefoReading.internal.parseClassicBinary,
 %            gracefoReading.internal.parseClassicProduct
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-09-22
-%   Updated:  2026-09-27
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -392,8 +407,9 @@ switch upper(product)
         % variable-length classic product and are why this one could
         % not be inferred: prod_flag is FOUR bytes, so there are 32
         % conditional columns and not 8, and they do NOT share a type
-        % - seven doubles, eighteen floats, then int8/uint16/int8/
-        % int32. Bits 29-31 are undefined; a file that sets one is an
+        % - seven doubles, eighteen floats, then uint8/uint16/uint8/
+        % int32, as GRACEiolib.h declares them (HANDOVER O-15; an
+        % earlier version of this comment said int8). Bits 29-31 are undefined; a file that sets one is an
         % error rather than a guess, because their width is unknown.
         spec = { {'rcvtime_intg'}, 'int32'
                  {'rcvtime_frac'}, 'int32'
@@ -417,6 +433,16 @@ switch upper(product)
         % units: only the split time tag's microseconds are known.
         unitSource = 'none (not in D-22027 chapter 6)';
         units = {'rcvtime_frac','microseconds'};
+        % D-22027 Appendix B, AHK1B (the handbook's only AHK1B entry)
+        meanings.qualflg = { ...
+            'bit 0 = 0 -> GPS Receiver Time; 1 -> Space Craft Elapsed Time'
+            'bit 1 = 0 -> Pulse Sync; 1 -> no Pulse Sync'
+            'bit 2 = ICU board (0 = nominal, 1 = redundant)'
+            'bit 3 = Invalid ACC (GDEL) timing'
+            'bit 4 = ACC Mode (0 = Normal Range Mode; 1 = Low Range Mode)'
+            'bit 5 = Not Defined'
+            'bit 6 = No OBDH->Receiver time mapping'
+            'bit 7 = No Clock correction available'};
         % WrAsciiACC1AFRecord.c case 25 writes `status` as an
         % 8-character bit string, not a number. Parsed as a number it
         % would read 10111111 instead of 191 - silently, which is why
@@ -505,7 +531,8 @@ end
 function names = localThrusterNames()
 % The 42 counter columns, in record order. Named from the GRACE-FO
 % THR1B header, which declares exactly these 42 between GRACEFO_id and
-% qualflg; the classic record carries exactly 42 int32 in the same
+% qualflg; the classic record carries exactly 42 uint32 (D-22027 6.11,
+% "Unsigned Integer 4", [MAXTHRSTRS] each of three) in the same
 % position, and its first six counters repeat in two branches as the
 % attitude-thruster naming implies.
 att = {};

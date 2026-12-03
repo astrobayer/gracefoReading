@@ -29,6 +29,8 @@ classdef testEventLists < matlab.unittest.TestCase
 %       reported as "date" and not as a time scale the file never gives
 %     - format auto-detection from content, and the explicit override
 %     - a malformed row reported by line number instead of guessed at
+%     - TN-01 epochs at LRI precision against the token's own digits
+%       (2.5.0), an impossible TN-01a date reported, not shifted
 %
 %   ACCURACY AND LIMITATIONS
 %     - The fixtures are extracts: TN-01 keeps the leading defaults
@@ -43,9 +45,9 @@ classdef testEventLists < matlab.unittest.TestCase
 %     results = runtests('testEventLists');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-09-22
-%   Updated:  2026-09-22
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -130,8 +132,50 @@ classdef testEventLists < matlab.unittest.TestCase
             testCase.verifyEqual(numel(manv.values{1}), 4);
             testCase.verifyEqual(manv.values{1}, [127.000 0.0988 0 0], ...
                 'AbsTol', 1e-12);
-            testCase.verifyEqual(manv.time(1,:), [58262, 22784.60003399849], ...
-                'AbsTol', 1e-6);
+            testCase.verifyEqual(manv.time(1,:), [58262, 22784.600034], ...
+                'AbsTol', 1e-11);
+        end
+
+        function testSoeEpochsAtLriPrecision(testCase)
+            % Oracle: the token's digits, split exactly into int64 ns. Up
+            % to 2.4.0 the whole tag went through one double near 5.8e8 s
+            % and the 2018-05-24 GRACED manoeuvre was 45 ns early.
+            f = testCase.fixture('TN-01_SOE.txt');
+            ev = gracefoReading.readEventList(f);
+            manv = ev(ev.key == "MANV", :);
+            lines = readlines(f);
+            for k = 1:height(manv)
+                tok = extractBefore(strtrim(lines(manv.line(k))) + " ", " ");
+                ip = int64(str2double(extractBefore(tok, ".")));
+                fp = extractAfter(tok, ".");
+                ns = ip * int64(1e9) + int64(str2double(fp)) * int64(10)^(9 - strlength(fp));
+                x = ns + int64(43200) * int64(1e9);
+                dayNs = int64(86400) * int64(1e9);
+                d = idivide(x, dayNs, 'floor');
+                testCase.verifyEqual(manv.time(k, 1), 51544 + double(d), tok);
+                testCase.verifyEqual(manv.time(k, 2), double(x - d * dayNs) / 1e9, ...
+                    'AbsTol', 1.5e-11, tok);
+            end
+            testCase.verifyEqual(manv.time(2, :), [58262, 39375.598931], 'AbsTol', 1e-11);
+        end
+
+        function testSceImpossibleDateIsReportedNotShifted(testCase)
+            % The civil-date formula maps 2018-02-30 to 2018-03-02; the
+            % reader must report it, with the entry lines under it.
+            f = fullfile(testCase.workDir, 'TN-01a_SCE.txt');
+            fid = fopen(f, 'wt');
+            fprintf(fid, '# GRACE-FO SPACECRAFT_EVENTS\n');
+            fprintf(fid, '2018-02-28 first entry\n');
+            fprintf(fid, '2018-02-30 impossible date\n');
+            fprintf(fid, '           an entry under it\n');
+            fprintf(fid, '2016-02-29 leap day is a date\n');
+            fclose(fid);
+            w = warning('off', 'gracefoReading:readEventList:unparsableLines');
+            c = onCleanup(@() warning(w)); %#ok<NASGU>
+            [ev, aux] = gracefoReading.readEventList(f, 'Format', "sce");
+            testCase.verifyEqual(height(ev), 2);
+            testCase.verifyEqual(ev.time(:, 1), [58177; 57447]);
+            testCase.verifyEqual(aux.unparsableLines, [3; 4]);
         end
 
         function testSoeDisabledRowsAreKeptAndMarked(testCase)

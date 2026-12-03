@@ -91,9 +91,9 @@ classdef testClassicProducts < matlab.unittest.TestCase
 %     results = runtests('testClassicProducts');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-09-22
-%   Updated:  2026-09-27
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -757,12 +757,16 @@ classdef testClassicProducts < matlab.unittest.TestCase
 
         function testAhk1bStatesNoUnits(testCase)
             % AHK1B has no table in D-22027 chapter 6; the read software
-            % it is named from states no units. Nothing is guessed.
+            % it is named from states no units. Nothing is guessed. Its
+            % qualflg bits ARE described, in Appendix B (2.5.0).
             [~, ~, a] = gracefoReading.readL1b(testCase.fixture('AHK1B_2008-01-01_A_02.dat'));
             u = a.variableUnits;
             testCase.verifyEqual(u.rcvtime_frac, 'microseconds');
             testCase.verifyFalse(isfield(u, 'lin_accl_x'));
-            testCase.verifyFalse(isfield(a.variableAttributes.qualflg, 'flag_meanings'));
+            [~, r] = gracefoReading.decodeQualFlags(a);
+            testCase.verifyEqual(r.meaning(3), "ICU board (0 = nominal, 1 = redundant)");
+            testCase.verifyEqual(r.meaning(7), "No OBDH->Receiver time mapping");
+            testCase.verifyFalse(any(r.meaning == "(not documented)"));
         end
 
         function testTimeRangeAndQualityStillApply(testCase)

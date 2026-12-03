@@ -60,9 +60,9 @@ function [timeMjd, timeNs, data, info] = parseGroopsInstrument(fileName)
 %
 %   See also gracefoReading.readGroopsInstrument, gracefoReading.readItsgProduct
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-09-14
-%   Updated:  2026-09-14
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -132,6 +132,16 @@ n = numel(recLines);
 % diagnostic has to win, or the message names the wrong cause.
 [mjd, nsOfDay] = localExactMjd(recLines, fileName);
 
+% every record line must carry the time and the declared data columns: a
+% total count alone would let one line too long and one too short pass,
+% and reshape would shift the values of every row in between
+perLine = count(strip(regexprep(recLines, '\s+', ' ')), " ") + 1;
+badLine = find(perLine ~= expectedCols + 1, 1);
+if ~isempty(badLine)
+    error('gracefoReading:readGroopsInstrument:countMismatch', ...
+        ['%s record %d has %d value(s); the time and %d data column(s) ', ...
+         'were declared.'], fileName, badLine, perLine(badLine), expectedCols);
+end
 vals = sscanf(char(join(recLines, newline)), '%f');
 nCols = numel(vals) / max(n, 1);
 if n ~= info.numRecords || mod(numel(vals), max(n,1)) ~= 0 || nCols ~= expectedCols + 1
@@ -187,26 +197,24 @@ if ~all(valid)
          'nanosecond output exact.'], fileName, k, first(k));
 end
 
-% Beyond 15 digits str2double would no longer be exact, and the 15th digit of
-% a day is already 86 ps - far below the nanosecond the result is quoted in.
-long = strlength(fpStr) > 15;
-fpStr(long) = extractBefore(fpStr(long), 16);
-
-d = strlength(fpStr);
-fracInt = int64(str2double(fpStr));
-fracInt(d == 0) = 0;                       % str2double("") is NaN
-
-% nsOfDay = frac * 86400e9 / 10^d, rearranged as frac * 864 * 10^(11-d) so the
-% intermediate stays in int64: the worst case, 15 nines, reaches 8.64e17
-% against an int64 ceiling of 9.22e18.
-nsOfDay = zeros(numel(d), 1, 'int64');
-lo = d <= 11;
-nsOfDay(lo)  = fracInt(lo) .* int64(864) .* int64(10 .^ (11 - d(lo)));
-nsOfDay(~lo) = idivide(fracInt(~lo) .* int64(864), int64(10 .^ (d(~lo) - 11)), 'round');
+% The fraction of the day as an exact 18-digit integer F (digits past the
+% 18th, below 8.6e-14 s, are dropped; shorter fractions are padded), read
+% as two 9-digit halves so that each str2double is exact. Then
+% nsOfDay = round(F * 86400e9 / 1e18) = round(F * 864 / 1e7), formed as
+% a*864 + round(b*864/1e7) with F = a*1e7 + b, all in int64 (b*864 < 8.64e9).
+% Up to 2.4.0 the digits were cut at 15 BEFORE rounding, which could round
+% the nanosecond the wrong way (.9999999999999949 of a day: 0.559 ns).
+fp18 = extractBefore(fpStr + repmat('0', 1, 18), 19);
+hi = int64(str2double(extractBefore(fp18, 10)));
+lo = int64(str2double(extractAfter(fp18, 9)));
+F = hi .* int64(1e9) + lo;
+a = idivide(F, int64(1e7), 'floor');
+b = F - a .* int64(1e7);
+nsOfDay = a .* int64(864) + idivide(b .* int64(864), int64(1e7), 'round');
 
 mjd = str2double(ipStr);
 
-% A tag within ~43 ps of midnight rounds up to a whole day; carry it so
+% A tag within 0.5 ns of midnight rounds up to a whole day; carry it so
 % seconds of day stays in [0, 86400) rather than reporting 86400.0.
 carry = nsOfDay >= dayNs;
 mjd(carry) = mjd(carry) + 1;

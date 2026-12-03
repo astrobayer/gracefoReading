@@ -9,8 +9,10 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %     Calls gracefoReading.readL1b on each file (e.g. consecutive daily
 %     ACT1B files) and concatenates the results into one continuous
 %     record. All files must expose the same observation columns
-%     (aux.obsNames); a mismatch raises an error rather than silently
-%     joining incompatible data. Per-file provenance is preserved in
+%     (aux.obsNames) and be of one product and one satellite (the
+%     product and satellite segments of the L1B file name); a mismatch
+%     raises an error rather than silently joining incompatible data:
+%     the ACT1B of GRACE-FO C and D, joined, would read as one series. Per-file provenance is preserved in
 %     aux, and the concatenated time series is checked for strict
 %     monotonicity, which catches wrong file order and duplicate days.
 %     All name-value options are forwarded unchanged to readL1b.
@@ -107,6 +109,10 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %   ERRORS
 %     gracefoReading:readL1bMulti:inconsistentVariables
 %       observation columns differ between files
+%     gracefoReading:readL1bMulti:inconsistentProduct
+%       two files are of different products (file name)
+%     gracefoReading:readL1bMulti:inconsistentSatellite
+%       two files are of different satellites (file name)
 %
 %   WARNINGS
 %     gracefoReading:readL1bMulti:fieldDropped      aux field not concatenable
@@ -138,9 +144,9 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %   See also gracefoReading.readL1b, gracefoReading.findL1bFiles,
 %            gracefoReading.findGaps
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-08-01
-%   Updated:  2026-09-27
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -181,6 +187,8 @@ for i = 2:nFiles
             fileNames(1), strjoin(refObsNames, ', '));
     end
 end
+
+localAssertSameIdentity(fileNames);
 
 time = vertcat(timeAll{:});
 obs  = vertcat(obsAll{:});
@@ -262,6 +270,35 @@ for f = 1:numel(candidates)
     if ~consistent
         warning('gracefoReading:readL1bMulti:fieldDropped', ...
             'Auxiliary field "%s" is missing or inconsistently typed in at least one file and was not concatenated.', fn);
+    end
+end
+end
+
+% ========================================================================
+function localAssertSameIdentity(fileNames)
+% Product and satellite from the L1B name, <PRD>1B_<yyyy-mm-dd>_<S>_<rel>;
+% a name that does not follow it (a renamed file) is not judged.
+tok = cell(1, numel(fileNames));
+for k = 1:numel(fileNames)
+    [~, base] = fileparts(char(fileNames(k)));
+    tok{k} = regexp(base, '^([A-Z0-9]{3}1B)_\d{4}-\d{2}-\d{2}_([A-Z])_', ...
+        'tokens', 'once');        % {product, satellite} or {}
+end
+known = find(~cellfun(@isempty, tok));
+if numel(known) < 2, return; end
+ref = tok{known(1)};
+for k = known(2:end)
+    what = '';
+    if ~strcmp(tok{k}{1}, ref{1})
+        id = 'inconsistentProduct'; what = 'product'; j = 1;
+    elseif ~strcmp(tok{k}{2}, ref{2})
+        id = 'inconsistentSatellite'; what = 'satellite'; j = 2;
+    end
+    if ~isempty(what)
+        error(['gracefoReading:readL1bMulti:', id], ...
+            ['File "%s" is of %s %s, file "%s" of %s. Files of different ', ...
+             'products or satellites are not joined into one series.'], ...
+            fileNames(k), what, tok{k}{j}, fileNames(known(1)), ref{j});
     end
 end
 end

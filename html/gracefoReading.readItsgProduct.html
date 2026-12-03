@@ -44,7 +44,7 @@ a:hover { text-decoration: underline; }
 <li>The frame and the time system are NOT in the file. They are taken from the product README of 2025-10-16 and are therefore only as current as that document; aux.frameSource and aux.timeSystemSource say so rather than presenting them as file content. Verify against the README before a result depends on the frame.</li>
 <li>The two are not documented the same way and are not treated the same way here. The time system is stated once for the whole product set - &quot;All times are GPS times&quot; - so aux.timeSystem is &#x27;GPS&#x27; for every file this function reads, recognised product or not. The frame is stated per product, so an unrecognised product gets no frame at all.</li>
 <li>Which columns a product carries is likewise documentation, not file content, but it is verified against the data on every read. The reverse is not checked: a column documented as carried that happens to be all zero in one file is not reported, because a genuinely zero observation is legitimate.</li>
-<li>One file per call. Reading a date range means calling this once per file and concatenating; there is no ITSG counterpart to readL1bMulti or findL1bFiles yet (HANDOVER.md, O-9).</li>
+<li>One file per call. A date range is read with gracefoReading.findItsgFiles and gracefoReading.readItsgProductMulti.</li>
 <li>No frame rotation and no interpolation are performed, and none are planned here - both are out of scope for this toolbox.</li>
 <li>neutralDensity is published by the same server but is not in the product table, because no real file was available to read. It parses as a generic GROOPS file and warns productNotRecognised.</li>
 <li>Epoch tags are exact to 1 ns of what the file prints. The files carry 18 decimals of a day, finer than a nanosecond, so the nanosecond outputs round; at most the first 15 decimals are used (86 ps, see readGroopsInstrument).</li>
@@ -66,5 +66,5 @@ fprintf(&#x27;sampling is constant: %d\n&#x27;, numel(unique(diff(tns))) == 1);<
    &#x27;GRACEFO-1_kinematicOrbitCovariance_2020-01-01.txt&#x27;);
 % cov columns are xx yy zz xy xz yz in m^2, on the same epochs as pos</pre>
 <h2>See Also</h2><p><a href="gracefoReading.readGroopsInstrument.html"><code>gracefoReading.readGroopsInstrument</code></a>, <a href="gracefoReading.readL1b.html"><code>gracefoReading.readL1b</code></a></p>
-<div class="footer">gracefoReading v2.4.0 &middot; 2026-12-03 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+<div class="footer">gracefoReading v2.5.0 &middot; 2026-12-03 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
 </body></html>

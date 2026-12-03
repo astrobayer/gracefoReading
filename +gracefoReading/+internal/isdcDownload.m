@@ -97,6 +97,8 @@ function [report, summary] = isdcDownload(product, caller, options)
 %   ERRORS
 %     gracefoReading:<caller>:listingFailed  an index page could not be
 %                                            read
+%     gracefoReading:<caller>:unparsableListing  an index page links
+%                                            entries it cannot read
 %     gracefoReading:<caller>:noListing      an index page holds no
 %                                            entries
 %     gracefoReading:<caller>:badDateRange   DateRange is not one or two
@@ -119,9 +121,9 @@ function [report, summary] = isdcDownload(product, caller, options)
 %            gracefoReading.internal.isdcTransport,
 %            gracefoReading.poolFiles, gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-12-02
-%   Updated:  2026-12-02
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 %             (Claude Opus 5.5, 2026-12-02 10:00)
 
@@ -307,6 +309,16 @@ end
 lst = gracefoReading.internal.parseIsdcListing(html);
 if isempty(lst) && ~allowEmpty && ~contains(string(html), "Index of")
     error(id("noListing"), 'The page %s holds no directory index.', url);
+end
+% Every entry link must have become a row. A server that changes its date
+% or size layout would otherwise list nothing and the run would report
+% "nothing to fetch" (no query links, no parent, no absolute paths).
+links = regexp(string(html), '<a href="(?![?/]|\.\./)[^"]+">', 'match');
+if numel(links) > height(lst)
+    error(id("unparsableListing"), ...
+        ['The index %s links %d entries, of which %d could be read (date ', ...
+         'and size layout "yyyy-MM-dd HH:mm  <size>"). Refusing to treat ', ...
+         'the rest as absent.'], url, numel(links), height(lst));
 end
 end
 

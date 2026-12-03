@@ -28,7 +28,8 @@ classdef testItsgBatch < matlab.unittest.TestCase
 %     - readItsgProductMulti: concatenation and record counts, aux
 %       merging and per-file fields, a [K x 1] column of file names
 %       accepted, TimeFormat forwarding, noFiles error,
-%       inconsistentProduct and inconsistentColumns refusals, the frame
+%       inconsistentProduct, inconsistentSatellite and
+%       inconsistentColumns refusals, the frame
 %       being consistent by construction rather than by a check, and the
 %       timeNotMonotonic warning on a duplicated day
 %
@@ -42,9 +43,9 @@ classdef testItsgBatch < matlab.unittest.TestCase
 %     results = runtests('testItsgBatch');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-09-14
-%   Updated:  2026-09-14
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -254,6 +255,16 @@ classdef testItsgBatch < matlab.unittest.TestCase
             testCase.verifyError(@() gracefoReading.readItsgProductMulti( ...
                 [string(rd), string(kn)]), ...
                 'gracefoReading:readItsgProductMulti:inconsistentProduct');
+        end
+
+        function testRefusesDifferentSatellites(testCase)
+            % findItsgFiles without 'Satellite' lists both satellites; two
+            % orbits joined would look like one with a jump (2.5.0).
+            a = testCase.writeDay('GRACEFO-1', 'reducedDynamicOrbit', '2020-01-01', 58849, 2);
+            b = testCase.writeDay('GRACEFO-2', 'reducedDynamicOrbit', '2020-01-02', 58850, 2);
+            testCase.verifyError(@() gracefoReading.readItsgProductMulti( ...
+                [string(a), string(b)]), ...
+                'gracefoReading:readItsgProductMulti:inconsistentSatellite');
         end
 
         function testRefusesSameProductWithDifferentColumns(testCase)

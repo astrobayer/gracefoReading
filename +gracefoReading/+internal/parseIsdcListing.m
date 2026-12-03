@@ -54,8 +54,11 @@ function entries = parseIsdcListing(html)
 %       02:00-03:00 Berlin) a printed time is ambiguous; MATLAB takes
 %       one of the two instants, so such a time can be off by one hour.
 %     - Only the <pre> layout of mod_autoindex is read (the one the
-%       server sends without "?F=1"/"?F=2"); a page in another layout
-%       yields no entries, which the caller treats as an error.
+%       server sends without "?F=1"/"?F=2"); a page in another layout,
+%       or with another date or size format, yields fewer entries than
+%       it links. isdcDownload compares the two and raises
+%       unparsableListing (since 2.5.0; before, such a page read as an
+%       empty folder and the download reported nothing to fetch).
 %
 %   EXAMPLE
 %     % internal use only; called by gracefoReading.internal.isdcDownload:
@@ -64,9 +67,9 @@ function entries = parseIsdcListing(html)
 %
 %   See also gracefoReading.downloadL1a, gracefoReading.downloadL1b
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-12-02
-%   Updated:  2026-12-02
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 %             (Claude Opus 5.5, 2026-12-02 10:00)
 

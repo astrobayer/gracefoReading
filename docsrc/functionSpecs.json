@@ -2,7 +2,7 @@
   "toolbox": {
     "name": "gracefoReading",
     "title": "GRACE-FO Level-1B ASCII data reading toolbox",
-    "version": "2.4.0",
+    "version": "2.5.0",
     "date": "2026-12-03",
     "developedWith": "Matthias Weigelt with the help of Anthropic Claude Opus 5",
     "license": "MIT",
@@ -270,6 +270,10 @@
         {
           "id": "gracefoReading:readL1b:badTimeRange",
           "cond": "'TimeRange' is not two finite epochs."
+        },
+        {
+          "id": "gracefoReading:readL1b:badTimeVariable",
+          "cond": "'TimeVariable' has more than two parts, or an empty part."
         }
       ],
       "examples": [
@@ -434,6 +438,14 @@
         {
           "id": "gracefoReading:readL1bMulti:timeNotMonotonic",
           "cond": "(Warning) Concatenated time not strictly increasing (file order or duplicate days)."
+        },
+        {
+          "id": "gracefoReading:readL1bMulti:inconsistentProduct",
+          "cond": "Two files are of different products (by file name)."
+        },
+        {
+          "id": "gracefoReading:readL1bMulti:inconsistentSatellite",
+          "cond": "Two files are of different satellites (by file name)."
         }
       ],
       "examples": [

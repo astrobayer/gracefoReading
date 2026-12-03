@@ -73,8 +73,13 @@ function c = poolCatalogue()
 %       licence. AEI LRI1B is release v54 since 2.2.0 (the owner's
 %       decision of 2026-12-01; v52 is no longer read). Its layout was
 %       given by the owner (GRACEFO/LRI1B/AEI_v54/2018/
-%       2018-month06_RL54_Level1B.tgz); its landing page and licence have
-%       not been read here, and the catalogue says so.
+%       2018-month06_RL54_Level1B.tgz). The owner named AEI's share
+%       (wolke7) on 2026-12-03; read then: v54 has four sub-releases
+%       under the same file names (2023-04-04 to 2025-08-01), the share
+%       marks 2024-09-01_05Hz as recommended, and neither the files'
+%       header (license: N/A) nor the release notes state a licence.
+%       A month's archive holds its days flat as LRI1B_<date>_Y_54.txt;
+%       the header names the sub-release in product_version.
 %
 %   EXAMPLE
 %     % internal use only; called by setupGraceFOReading:
@@ -84,9 +89,9 @@ function c = poolCatalogue()
 %   See also setupGraceFOReading, gracefoReading.dataPool,
 %            gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v2.5.0
+%   Toolbox:  gracefoReading v2.5.1
 %   Created:  2026-11-28
-%   Updated:  2026-12-02
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 isdc = "https://isdc-data.gfz.de/";
@@ -130,9 +135,11 @@ c(end+1) = localEntry("ITSG-kinematic", ...
 c(end+1) = localEntry("AEI-LRI1B", ...
     "AEI alternative LRI1B v54, one tgz per month, as downloaded", ...
     "GRACEFO/LRI1B/AEI_v54/<yyyy>/", ...
-    "AEI Hannover, release v54 (landing page to be confirmed by the owner)", ...
+    "https://wolke7.aei.mpg.de/s/fDbWiMDKzEH56JK, folder " + ...
+    "v54 RECOMMENDED VERSION/2024-09-01_05Hz RECOMMENDED VERSION/<yyyy>/", ...
     "<yyyy>-month<mm>_RL54_Level1B.tgz", ...
-    "to be confirmed by the owner (not read for v54)", strings(1, 0), "", true);
+    "none stated: the files' header says license N/A and the release " + ...
+    "notes 2024-09-01 name none", strings(1, 0), "", true);
 % Read, not documented here: the owner's section 6 says where to get it.
 c(end+1) = localEntry("ITSG-other", ...
     "ITSG (TU Graz) operational orbits, attitude, forces (every product but kinematicOrbit)", ...

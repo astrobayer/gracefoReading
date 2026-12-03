@@ -2,7 +2,7 @@
   "toolbox": {
     "name": "gracefoReading",
     "title": "GRACE-FO Level-1B ASCII data reading toolbox",
-    "version": "2.5.0",
+    "version": "2.5.1",
     "date": "2026-12-03",
     "developedWith": "Matthias Weigelt with the help of Anthropic Claude Opus 5",
     "license": "MIT",

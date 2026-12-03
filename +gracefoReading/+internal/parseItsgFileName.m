@@ -65,7 +65,7 @@ function [product, satellite, epochDate, ok] = parseItsgFileName(fileName)
 %
 %   See also gracefoReading.readItsgProduct, gracefoReading.findItsgFiles
 %
-%   Toolbox:  gracefoReading v2.5.0
+%   Toolbox:  gracefoReading v2.5.1
 %   Created:  2026-09-14
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

@@ -1,5 +1,19 @@
 # Changelog — gracefoReading
 
+## 2.5.1 — 2026-12-03
+
+### Changed
+
+- AEI LRI1B v54: the catalogue (`setupGraceFOReading`, `docs/DATA_POOL.md` 6.1) names where
+  to get it, AEI's share https://wolke7.aei.mpg.de/s/fDbWiMDKzEH56JK (named by the owner),
+  folder `v54 RECOMMENDED VERSION/2024-09-01_05Hz RECOMMENDED VERSION/<yyyy>/`, and that no
+  licence is stated (each file's header: `license: N/A`; the release notes 2024-09-01 name
+  none). Read 2026-12-03: the file names match the catalogue; v54 exists in several
+  sub-releases under the same names (2023-04-04, 2024-06-01, 2024-09-01 at 0.5 and 0.2 Hz,
+  2025-08-01), and only each file's header (`product_version`) says which one a pool holds.
+  The header of `LRI1B_2020-01-01_Y_54.txt` (2024-09-01_05Hz) has the same keys and the
+  same 16 columns as the committed v52 excerpt; 43 200 records at 2 s.
+
 ## 2.5.0 — 2026-12-03
 
 Follow-up to the 2.4.0 numerics review: the readers that review had not reached (ITSG, event

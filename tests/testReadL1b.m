@@ -17,6 +17,9 @@ classdef testReadL1b < matlab.unittest.TestCase
 %     - time tags: single gps_time and split intg+frac, unit-aware
 %       fractional scaling, MJD conversion, day rollover; CLK1B's single
 %       rcv_time column detected without an override (#29)
+%     - a time token that is not a finite number and a malformed
+%       'TimeRange' are refused (numerics review R-003, 2026-12-03);
+%       the parts of the cache key cannot run together (L-002)
 %     - zero time tags (#29): counted in aux.numRecordsZeroTime and
 %       reported by the zeroTime warning; 'DropZeroTime' removes
 %       exactly those records and the warning says so
@@ -58,7 +61,7 @@ classdef testReadL1b < matlab.unittest.TestCase
 %     results = runtests('testReadL1b');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.3.1
+%   Toolbox:  gracefoReading v2.4.0
 %   Created:  2026-08-01
 %   Updated:  2026-09-27
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -822,6 +825,48 @@ classdef testReadL1b < matlab.unittest.TestCase
             testCase.verifyEqual(aux.numRecordsZeroTime, 2);
             testCase.verifyEqual(aux.numRecordsActual, 5);
             testCase.verifySize(aux.qualflg, [3, 8]);   % per-record aux filtered too
+        end
+
+        function testBadTimeTokenIsRefused(testCase)
+            % review R-003: a token str2double cannot read made the whole
+            % time column NaN and every gpsns tag 0, reported as "time tag
+            % 0"; a literal NaN did so for one record. Both now refuse,
+            % naming the line.
+            for bad = ["631108804.x", "NaN"]
+                f = testCase.writeActLike(631108800 + (0:9)');
+                txt = string(fileread(f));
+                txt = replace(txt, "631108804.000000 C", bad + " C");
+                fid = fopen(f, 'w'); fwrite(fid, char(txt)); fclose(fid);
+                testCase.verifyError(@() gracefoReading.readL1b(f), ...
+                    'gracefoReading:readL1b:badTimeToken', bad);
+                try
+                    gracefoReading.readL1b(f);
+                catch err
+                    testCase.verifySubstring(err.message, char(bad));
+                end
+            end
+        end
+
+        function testBadTimeRangeIsRefused(testCase)
+            f = testCase.writeActLike((0:3600:7200)');
+            for tr = {[51544 NaN], 51544.5, [NaT NaT], [1 2 3]}
+                testCase.verifyError(@() gracefoReading.readL1b(f, 'TimeRange', tr{1}), ...
+                    'gracefoReading:readL1b:badTimeRange');
+            end
+            % reversed bounds still mean the same window
+            t = gracefoReading.readL1b(f, 'TimeRange', [51545, 51544.5]);
+            testCase.verifySize(t, [3, 2]);
+        end
+
+        function testCacheKeyPartsDoNotRunTogether(testCase)
+            % review L-002: the parts of the cache key were concatenated
+            % bare, so ("ab","c") and ("a","bc") shared a key
+            h = @gracefoReading.internal.contentHash;
+            testCase.verifyNotEqual(h('ab', 'c'), h('a', 'bc'));
+            testCase.verifyNotEqual(h('x', ''), h('', 'x'));
+            testCase.verifyEqual(strlength(h('a')), 64);
+            % non-Latin-1 text no longer saturates to the same bytes
+            testCase.verifyNotEqual(h(char(8364)), h(char(8482)));
         end
 
         function testLargeFileSmokeTest(testCase)

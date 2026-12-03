@@ -75,7 +75,8 @@ function [timeMjd, timeNs, obs, aux] = parseDataSection(dataLines, dataLineNos, 
 %     Raised with gracefoReading:readL1b:* identifiers so that the
 %     public function's documented error contract holds regardless of
 %     which internal path produced them: badBitString, columnMismatch,
-%     noData, noTime, timeVariableNotFound, unknownFracUnit.
+%     noData, noTime, timeVariableNotFound, unknownFracUnit,
+%     badTimeToken.
 %
 %   EXAMPLE
 %     % internal use only; called by gracefoReading.readL1b:
@@ -85,9 +86,9 @@ function [timeMjd, timeNs, obs, aux] = parseDataSection(dataLines, dataLineNos, 
 %   See also gracefoReading.readL1b, gracefoReading.internal.parseYamlProduct,
 %            gracefoReading.internal.parseClassicProduct
 %
-%   Toolbox:  gracefoReading v2.3.1
+%   Toolbox:  gracefoReading v2.4.0
 %   Created:  2026-08-01
-%   Updated:  2026-09-22
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 nVar = numel(varNames);
@@ -292,6 +293,24 @@ for k = 1:nVar
         isNumericCol(k) = false;
     else
         data(:, k) = vals;
+    end
+end
+
+% ---- every time-tag token must be a finite number ----------------------
+% A token str2double cannot read made the whole column non-numeric, and a
+% NaN tag became int64 0, the tag-0 placeholder: refused here with its line
+% instead (review R-003, 2026-12-03).
+for c = timeColIdx
+    tv = data(:, c);
+    if ~isNumericCol(c)
+        tv = str2double(colTok{c});
+    end
+    bad = find(~isfinite(tv), 1);
+    if ~isempty(bad)
+        error('gracefoReading:readL1b:badTimeToken', ...
+            ['Data line %d of %s: time-tag column "%s" holds "%s", which is ', ...
+             'not a finite number. Refusing to invent an epoch for it.'], ...
+            dataLineNos(bad), fileName, varNames{c}, colTok{c}{bad});
     end
 end
 

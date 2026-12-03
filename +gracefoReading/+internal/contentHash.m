@@ -5,7 +5,8 @@ function key = contentHash(varargin)
 %     key = gracefoReading.internal.contentHash(txt1, txt2, ...)
 %
 %   DESCRIPTION
-%     Returns the SHA-256 digest of the concatenation of all inputs.
+%     Returns the SHA-256 digest of all inputs, each preceded by its
+%     length in bytes, so that the parts cannot run into each other.
 %     readL1b uses it as the parse-cache key over file content,
 %     toolbox version and the parse-relevant options, which makes the
 %     key simultaneously a cache identifier and a provenance
@@ -15,8 +16,9 @@ function key = contentHash(varargin)
 %
 %   INPUT
 %     varargin - char | string, 1x1 each
-%                Any number of text inputs, concatenated in the order
-%                given. Empty inputs contribute nothing.
+%                Any number of text inputs, hashed in the order given,
+%                each as an 8-byte length followed by its bytes; an
+%                empty input contributes its zero length.
 %                Required, positional.
 %
 %   OUTPUT
@@ -28,14 +30,16 @@ function key = contentHash(varargin)
 %     - Requires the JVM (java.security.MessageDigest). Under -nojvm
 %       the function returns "" instead of raising, and readL1b then
 %       parses normally after a cacheUnavailable warning.
-%     - Inputs are hashed as raw bytes of their char representation;
-%       non-ASCII text is therefore hashed by its char codes, which is
-%       stable within MATLAB but not necessarily identical to a hash
-%       computed on the UTF-8 encoding of the same string.
-%     - Concatenation without a separator means that the pair
-%       ("ab","c") and ("a","bc") produce the same digest. All current
-%       callers pass fixed-position fields, so this cannot occur; keep
-%       it in mind when adding new key components.
+%     - An input whose char codes are all below 256 (file content read
+%       as bytes, ASCII options) is hashed as those bytes; any other
+%       input as its UTF-8 encoding, so no two different texts share
+%       bytes by saturation at 255.
+%     - Each part is length-prefixed: ("ab","c") and ("a","bc") give
+%       different digests. Up to 2.3.1 the parts were concatenated
+%       bare, so a 'TimeVariable' and 'ColumnNames' pair could share a
+%       key with another split of the same characters (review L-002,
+%       2026-12-03); keys written by 2.3.1 differ from these anyway,
+%       the version being part of the key.
 %     - SHA-256 collisions are not a practical concern, but the digest
 %       covers only what is passed in: options applied after parsing
 %       are deliberately excluded from the key.
@@ -50,15 +54,21 @@ function key = contentHash(varargin)
 %
 %   See also gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v2.3.1
+%   Toolbox:  gracefoReading v2.4.0
 %   Created:  2026-08-01
-%   Updated:  2026-08-14
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 try
     md = java.security.MessageDigest.getInstance('SHA-256');
     for i = 1:numel(varargin)
-        bytes = uint8(char(varargin{i}));
+        c = char(varargin{i});
+        if all(c(:) < 256)
+            bytes = uint8(c(:)');
+        else
+            bytes = unicode2native(c(:)', 'UTF-8');
+        end
+        md.update(typecast(typecast(uint64(numel(bytes)), 'uint8'), 'int8'));
         if ~isempty(bytes)
             md.update(typecast(bytes, 'int8'));
         end

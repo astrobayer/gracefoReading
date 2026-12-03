@@ -2,8 +2,8 @@
   "toolbox": {
     "name": "gracefoReading",
     "title": "GRACE-FO Level-1B ASCII data reading toolbox",
-    "version": "2.3.1",
-    "date": "2026-12-02",
+    "version": "2.4.0",
+    "date": "2026-12-03",
     "developedWith": "Matthias Weigelt with the help of Anthropic Claude Opus 5",
     "license": "MIT",
     "matlabRelease": "R2020b or later",
@@ -262,6 +262,14 @@
         {
           "id": "gracefoReading:readL1b:classicExperimental",
           "cond": "(Warning) Classic GRACE path used; the assumed column layout is not yet validated."
+        },
+        {
+          "id": "gracefoReading:readL1b:badTimeToken",
+          "cond": "A time-tag token is not a finite number (line named)."
+        },
+        {
+          "id": "gracefoReading:readL1b:badTimeRange",
+          "cond": "'TimeRange' is not two finite epochs."
         }
       ],
       "examples": [
@@ -871,6 +879,18 @@
         {
           "id": "gracefoReading:findGaps:badTimeFormat",
           "cond": "Unrecognized time layout."
+        },
+        {
+          "id": "gracefoReading:findGaps:nonFiniteTime",
+          "cond": "An epoch is NaN, Inf or NaT."
+        },
+        {
+          "id": "gracefoReading:findGaps:badNominalRate",
+          "cond": "'NominalRate' is not positive and finite (and not NaN)."
+        },
+        {
+          "id": "gracefoReading:findGaps:noNominalRate",
+          "cond": "The median epoch step is zero (long-format product); pass 'NominalRate'."
         }
       ],
       "examples": [

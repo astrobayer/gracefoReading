@@ -55,10 +55,11 @@ function time = formatEpoch(timeMjd, timeNs, timeFormat, epochMjd)
 %       exact with respect to the file is the calling parser's claim,
 %       not this function's.
 %     - "datetime" is built from the double pair and inherits its
-%       resolution. MATLAB datetime holds milliseconds as a double, so
-%       around MJD 58849 it resolves roughly 0.2 microseconds - ample
-%       for 1 Hz products, but not a substitute for "gpsns" when
-%       nanoseconds matter.
+%       accuracy; the datetime arithmetic itself adds nothing
+%       measurable (an exact pair converts back to the same seconds of
+%       day). On real LHK1B nanosecond tags the result is within 2e-11 s
+%       of the file's tag, which meets the LRI requirement of a tag
+%       well below 1 ns. "gpsns" remains the exact handoff.
 %     - The GPS time scale carries no leap seconds; the returned
 %       datetime is therefore GPS time, not UTC, and is not tagged with
 %       a time zone.
@@ -70,9 +71,9 @@ function time = formatEpoch(timeMjd, timeNs, timeFormat, epochMjd)
 %
 %   See also gracefoReading.readL1b, gracefoReading.readGroopsInstrument
 %
-%   Toolbox:  gracefoReading v2.3.1
+%   Toolbox:  gracefoReading v2.4.0
 %   Created:  2026-09-14
-%   Updated:  2026-09-14
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 switch timeFormat

@@ -61,11 +61,14 @@ function writeGroopsInstrument(fileName, time, data, options)
 %
 %   ACCURACY AND LIMITATIONS
 %     - Time is written as decimal MJD in a single double, as the
-%       GROOPS convention requires. Around MJD 58849 a double resolves
-%       about 1.3 microseconds, which is adequate for 1 Hz Level-1B
-%       products but not for sub-microsecond timing; such applications
-%       must not round-trip through decimal MJD. The int64 "gpsns"
-%       format of readL1b preserves the full time tag inside MATLAB.
+%       GROOPS convention requires. Around MJD 58849 consecutive
+%       doubles are 0.63 microsecond apart, so a tag is written up to
+%       0.31 microsecond off (measured 0.31 microsecond; 1.26
+%       microsecond spacing from MJD 65536 on). That is adequate for
+%       1 Hz Level-1B products but far from the LRI requirement of a
+%       tag well below 1 ns: LRI-grade timing must not round-trip
+%       through decimal MJD. The int64 "gpsns" format of readL1b
+%       preserves the full time tag inside MATLAB.
 %     - Data values are written with 'Format'; the default keeps full
 %       double precision, a shorter format silently truncates.
 %     - The header conventions (version tag, type codes) reflect the
@@ -96,9 +99,9 @@ function writeGroopsInstrument(fileName, time, data, options)
 %
 %   See also gracefoReading.readGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v2.3.1
+%   Toolbox:  gracefoReading v2.4.0
 %   Created:  2026-08-01
-%   Updated:  2026-08-14
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -139,7 +142,10 @@ fprintf(fid, 'groops instrument version=%d\n', options.Version);
 fprintf(fid, '%d %d\n', options.TypeCode, size(data, 2));
 fprintf(fid, '%d\n', n);
 lineFmt = ['%.15f', repmat([' ', char(options.Format)], 1, size(data, 2)), '\n'];
-for r = 1:n
-    fprintf(fid, lineFmt, mjdDec(r), data(r, :));
+% one call for all records: fprintf cycles lineFmt through the columns of
+% [mjdDec data].', record by record; byte-identical to a per-record loop
+% and about four times faster for a day at 1 Hz (review P-001, 2026-12-03)
+if n > 0
+    fprintf(fid, lineFmt, [mjdDec, data].');
 end
 end

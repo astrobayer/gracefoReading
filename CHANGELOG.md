@@ -1,5 +1,57 @@
 # Changelog — gracefoReading
 
+## 2.4.0 — 2026-12-03
+
+Time tags at LRI precision, and the edge cases of a numerics review (2026-12-03, probes run on
+A8 through CI). Requirement set by the owner: the precision level of the LRI, i.e. a tag error
+times a range rate of 1 m/s far below a nanometre — every tag well below 1 ns. MINOR: results
+of `"mjd"` and `"datetime"` change (by up to 60 ns), and five error identifiers are new.
+
+### Fixed
+
+- `internal/gpsSecondsToMjd` (every L1B reader, `readEventList`): the seconds of day are formed
+  from the whole second, reduced to the day exactly, and the fraction added last. Up to 2.3.1
+  they came from a double near 6.3e8 s (spacing 1.2e-7 s): measured on real MAS1B, THR1B and
+  LHK1B 2020 files, every record 25–60 ns off (max 59.6 ns), against the 2e-11 s the
+  `readL1b` help claimed. Now within 7.3e-12 s (prototype measured 1.8e-12 s over 1e5
+  mission-era tags). `"datetime"` is built from the same pair and improves alike; `"gpsns"`
+  is unchanged. A fraction outside [0, 1) carries into the right day.
+- `readL1b` `'TimeRange'` is decided on the exact int64 tag. A datetime bound counts to the
+  nanosecond; a decimal-MJD bound is widened by its own spacing (0.63 µs at MJD 58849). Up to
+  2.3.1, comparing decimal MJD lost the boundary record of an "inclusive" window in 3 of 120
+  windows with bounds at record epochs. A malformed range raises `readL1b:badTimeRange`.
+- `readL1b`: a time-tag token that is not a finite number raises `readL1b:badTimeToken` with
+  its line. Up to 2.3.1 one unreadable token made the whole column NaN, every `"gpsns"` tag 0,
+  and the `zeroTime` warning reported them as tag 0 (`'DropZeroTime'` would have removed all).
+- `findGaps`: steps formed in the input's own representation (int64 nanosecond differences,
+  datetime differences, MJD day and second differences); int64 input was 7e-8 s off up to
+  2.3.1 against a claimed 1e-9 s. Empty input returns an empty result (was
+  `MATLAB:badsubscript`); a NaN/NaT epoch raises `findGaps:nonFiniteTime` (hid every gap);
+  a median step of zero, as on the long-format LHK1B, raises `findGaps:noNominalRate` (was a
+  rate of 0 and `Inf` missing records); a non-positive `'NominalRate'` raises
+  `findGaps:badNominalRate`.
+- `internal/contentHash` (the `'CacheDir'` key): parts are length-prefixed, non-Latin-1 text is
+  hashed as UTF-8; ("ab","c") and ("a","bc") no longer share a key.
+
+### Changed
+
+- `writeGroopsInstrument` prints all records with one `fprintf`: byte-identical (tested with
+  NaN, ±Inf, -0), 3.8–4.9× faster for a day at 1 Hz (1.48–1.88 s → 0.39 s on A8).
+- Help claims corrected to measured values: `writeGroopsInstrument` time 0.31 µs at MJD 58849
+  (was "about 1.3 µs"), `formatEpoch` datetime within 2e-11 s (was "0.2 µs"),
+  `checkQuaternionNorm` real SCA1B |norm−1| of order 1e-10 (was "1e-9 to 1e-8").
+
+### Tests
+
+- `testTimeAccuracy` (new, 7): mission-era tags against the exact int64 tag at 1.5e-11 s, real
+  MAS1B/THR1B/LHK1B, a 1e5-tag sweep with day carries, datetime, inclusive `'TimeRange'`,
+  exact `findGaps` steps, the fraction scaling over every value of every unit, the GROOPS
+  time. The time tests in place used tags near 0, where the 2.3.1 error vanished.
+- `testReadL1b` +3 (bad time token, bad `'TimeRange'`, cache-key parts), `testBatchTools` +2
+  (findGaps edge inputs, long-format rate), `testUtilities` +1 (vectorised GROOPS printing).
+  Fault injection of the review (17 one-line changes on a temporary copy) found one change no
+  test saw: the int64 fraction scaling in `findGaps`; `testFindGapsStepsAreExact` covers it.
+
 ## 2.3.1 — 2026-12-02
 
 An archive of the pool is extracted safely by concurrent callers (lgdToolbox F423: 16 parallel

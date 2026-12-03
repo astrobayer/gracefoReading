@@ -13,6 +13,9 @@ classdef testBatchTools < matlab.unittest.TestCase
 %       results = runtests('testBatchTools'); table(results)
 %
 %   COVERAGE
+%     - findGaps on empty, one-record and NaN input, a non-positive
+%       'NominalRate', and the zero median step of a long-format
+%       product (numerics review R-001, R-002, R-004, 2026-12-03)
 %     - findGaps: gap detection with estimated and explicit rate,
 %       gap-free series, identical results for MJD-pair, datetime and
 %       int64 input including a midnight rollover, segment table,
@@ -52,7 +55,7 @@ classdef testBatchTools < matlab.unittest.TestCase
 %     results = runtests('testBatchTools');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.3.1
+%   Toolbox:  gracefoReading v2.4.0
 %   Created:  2026-08-01
 %   Updated:  2026-09-27
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -170,6 +173,43 @@ classdef testBatchTools < matlab.unittest.TestCase
                 'gracefoReading:findGaps:notSorted');
             testCase.verifyError(@() gracefoReading.findGaps(ones(3)), ...
                 'gracefoReading:findGaps:badTimeFormat');
+        end
+
+        function testFindGapsEdgeInputs(testCase)
+            % review R-002 / R-004: an empty series raised
+            % MATLAB:badsubscript, a NaN epoch silently hid every gap
+            for tIn = {zeros(0, 2), int64.empty(0, 1), datetime.empty(0, 1)}
+                [g, st] = gracefoReading.findGaps(tIn{1});
+                testCase.verifyEqual(height(g), 0, class(tIn{1}));
+                testCase.verifyEqual(st.n, 0);
+                testCase.verifySize(st.segments, [0, 2]);
+            end
+            [g, st] = gracefoReading.findGaps([58849 0]);
+            testCase.verifyEqual(height(g), 0);
+            testCase.verifyEqual(st.segments, [1 1]);
+            testCase.verifyError(@() gracefoReading.findGaps([58849 0; 58849 NaN; 58849 2]), ...
+                'gracefoReading:findGaps:nonFiniteTime');
+            testCase.verifyError(@() gracefoReading.findGaps([58849 0; 58849 1], 'NominalRate', 0), ...
+                'gracefoReading:findGaps:badNominalRate');
+            testCase.verifyError(@() gracefoReading.findGaps([58849 0; 58849 1], 'NominalRate', -1), ...
+                'gracefoReading:findGaps:badNominalRate');
+        end
+
+        function testFindGapsRefusesLongFormatRate(testCase)
+            % review R-001: on the long-format LHK1B (several records per
+            % epoch) the median step is 0 and every step became a gap
+            % with Inf missing records; refused now, and an explicit
+            % rate still works
+            here = fileparts(mfilename('fullpath'));
+            p = fullfile(here, 'realdata', 'LHK1B_2020-01-01_C_04.txt');
+            w = warning('off', 'all'); c = onCleanup(@() warning(w));
+            t = gracefoReading.readL1b(p);
+            clear c
+            testCase.verifyError(@() gracefoReading.findGaps(t), ...
+                'gracefoReading:findGaps:noNominalRate');
+            [g, st] = gracefoReading.findGaps(t, 'NominalRate', 1);
+            testCase.verifyTrue(all(isfinite(g.missingRecords)));
+            testCase.verifyEqual(st.nominalRate, 1);
         end
 
         function testFindL1bFiles(testCase)

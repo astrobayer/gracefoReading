@@ -36,7 +36,7 @@ a:hover { text-decoration: underline; }
 <h2>Output Arguments</h2>
 <table class="args"><tr><th>Name</th><th>Type</th><th>Size</th><th>Description</th><th>Options</th><th>Default</th></tr><tr><td class="mono">ok</td><td>logical</td><td>[N x 1]</td><td>True where |norm(q) - 1| &lt;= Tolerance.</td><td></td><td class="mono"></td></tr><tr><td class="mono">stats</td><td>struct</td><td>1x1</td><td><ul class="fields"><li><code>n</code> &ndash; double: records checked</li><li><code>numViolations</code> &ndash; double: count of ok == false</li><li><code>maxDeviation</code> &ndash; double: max |norm(q) - 1|</li><li><code>rmsDeviation</code> &ndash; double: rms of (norm(q) - 1)</li><li><code>tolerance</code> &ndash; double: tolerance used</li><li><code>columns</code> &ndash; double [1 x 4]: obs column indices in the order quatangle, i, j, k</li></ul></td><td></td><td class="mono"></td></tr></table>
 <h2>Accuracy and Limitations</h2><ul class="limits">
-<li>The ASCII products store quaternion components with finite digits, so a small nonzero deviation is normal; real SCA1B files typically show |norm-1| of order 1e-9 to 1e-8.</li>
+<li>The ASCII products store quaternion components with finite digits, so a small nonzero deviation is normal; real SCA1B files show |norm-1| of order 1e-10 (measured: at most 9.1e-11 on the committed 2020-01-01 GRACE-C excerpt, 9.6e-11 over a full RL03 day).</li>
 <li>Unit norm is necessary but not sufficient for correctness: a quaternion can be normalised and still describe a wrong attitude, and a sign flip (q and -q describe the same rotation) is invisible to this test.</li>
 <li>The check requires all four components in obs; if a product stores any of them as an auxiliary column the function raises columnsNotFound rather than guessing.</li>
 <li>No renormalisation is performed. Correcting attitude data is left to the processing that uses it.</li>
@@ -52,5 +52,5 @@ fprintf(&#x27;max |norm-1| = %.3g, violations: %d\n&#x27;, ...
 <pre class="example">bad = find(~ok);
 disp(t(bad, :));</pre>
 <h2>See Also</h2><p><a href="gracefoReading.readL1b.html"><code>gracefoReading.readL1b</code></a>, <a href="gracefoReading.decodeQualFlags.html"><code>gracefoReading.decodeQualFlags</code></a></p>
-<div class="footer">gracefoReading v2.3.1 &middot; 2026-12-02 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+<div class="footer">gracefoReading v2.4.0 &middot; 2026-12-03 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
 </body></html>

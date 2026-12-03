@@ -9,20 +9,21 @@ function layout = classicLayout(product)
 %     contains. Classic headers, unlike the GRACE-FO YAML ones, do NOT
 %     declare their columns, so the layout has to come from somewhere
 %     else - and until 2026-09-22 it came from the GRACE Level-1B
-%     handbook read from memory, which is what obligation O-1 records
-%     as unsafe.
+%     handbook read from memory, which HANDOVER.md, obligation O-1,
+%     records as unsafe.
 %
 %     Every entry below is now MEASURED on a real RL02 file of
-%     2008-01-01 supplied by the owner (G-02, issue #17), for GRACE A
-%     and GRACE B where both exist. The measurement is not a reading
-%     of one record: for each product the declared record count times
-%     the derived record length reproduces the file size exactly, the
-%     first epoch equals the header's TIME FIRST OBS, and a physical
-%     quantity in the record was checked against what it must be -
-%     see ACCURACY AND LIMITATIONS for each product's oracle.
+%     2008-01-01 supplied by the owner (HANDOVER.md, item G-02; issue
+%     #17), for GRACE A and GRACE B where both exist. The measurement
+%     is not a reading of one record: for each product the declared
+%     record count times the derived record length reproduces the file
+%     size exactly, the first epoch equals the header's TIME FIRST
+%     OBS, and a physical quantity in the record was checked against
+%     what it must be - see ACCURACY AND LIMITATIONS for each
+%     product's oracle.
 %
 %     The field TYPES and OFFSETS are therefore evidence. The field
-%     NAMES come from one of two DOCUMENTED sources and never from
+%     NAMES come from one of three DOCUMENTED sources and never from
 %     memory: the GRACE-FO sibling product, whose YAML header declares
 %     them, or the GRACE Level-1B Data Product User Handbook v1.3
 %     (JPL D-22027, March 2010), whose chapter 6 tabulates the classic
@@ -57,27 +58,44 @@ function layout = classicLayout(product)
 %
 %   OUTPUT
 %     layout - struct, 1x1
-%                Empty struct for an unknown product. Otherwise:
-%                names (cellstr [1 x C]) column names in record
-%                order; types (cellstr [1 x C]) one of int32, int16,
-%                uint8, single, double, char; conditional (logical
-%                [1 x C]) true for columns present only when their
-%                prod_flag bit is set; prodFlagIdx (double) index of
-%                the prod_flag column or 0; recordBytes (double)
-%                fixed record length, or 0 when records are variable;
-%                prodFlagBits (double) how many bits the flag
-%                addresses, 8 or 32, or 0; asciiNames (cellstr
-%                [1 x C]) column order of the ASCII variant, which
-%                equals names except for MAG1B; asciiBitString
-%                (cellstr) columns the ASCII variant renders as a bit
-%                string beyond qualflg and prod_flag; oracle (char)
-%                the physical check this layout was verified against;
-%                units (cellstr [1 x C]) the unit of each column, ''
-%                where the handbook gives none; flagMeanings (struct)
-%                per flag column ('qualflg', MAS1B 'prod_flag') a
-%                cellstr of "bit N = text" lines, the form a GRACE-FO
-%                header lists them in; unitSource (char) the handbook
-%                section both come from.
+%                Empty struct (no fields) for an unknown product.
+%                Otherwise the fields below; C = number of columns.
+%       names - cellstr, [1 x C]
+%                Column names in record order.
+%       types - cellstr, [1 x C]
+%                Type of each column, one of char, uint8, uint16,
+%                int32, uint32, single, double (the types the table
+%                below uses; classicTypeWidth also knows int16).
+%       prodFlagIdx - double, 1x1
+%                Index of the prod_flag column, or 0 if there is none.
+%       conditional - logical, [1 x C]
+%                True for columns present only when their prod_flag
+%                bit is set.
+%       prodFlagBits - double, 1x1
+%                How many bits the prod_flag addresses: 8 or 32, or 0
+%                without a prod_flag.
+%       oracle - char, 1 x L
+%                The physical check this layout was verified against.
+%       units - cellstr, [1 x C]
+%                Unit of each column, '' where the handbook gives none.
+%       flagMeanings - struct, 1x1
+%                One field per flag column ('qualflg', for MAS1B also
+%                'prod_flag'), each a cellstr of "bit N = text" or
+%                "bits N-M = text" lines, the form a GRACE-FO header
+%                lists them in.
+%       unitSource - char, 1 x L
+%                The handbook section units and meanings come from;
+%                for AHK1B, which has none, a text saying so.
+%       asciiNames - cellstr, [1 x C]
+%                Column order of the ASCII variant; equals names except
+%                for MAG1B.
+%       asciiBitString - cellstr, 1x1 or 0x0
+%                Columns the ASCII variant renders as a bit string
+%                beyond qualflg and prod_flag: {'status'} for AHK1B,
+%                {} (0x0) for every other product.
+%       recordBytes - double, 1x1
+%                Fixed record length in bytes, or 0 when records are
+%                variable (products with a prod_flag).
 %
 %   ACCURACY AND LIMITATIONS
 %     - Verified per product on ACC1B/SCA1B/GNV1B/THR1B/MAS1B/MAG1B/
@@ -102,7 +120,7 @@ function layout = classicLayout(product)
 %         KBR1B  93 B/record; the numerical derivative of the biased
 %                range matches the range-rate column to a median
 %                5.8e-6 m/s, and the four SNR columns fall in
-%                57-69 dB.
+%                57-69 dB-Hz.
 %         THR1B  179 B/record; 42 counter columns, fractional time in
 %                microseconds.
 %         MAS1B  variable; the record walk consumed the data section
@@ -136,7 +154,7 @@ function layout = classicLayout(product)
 %       No real file of any of them has been read here, so they raise
 %       unsupportedClassicProduct rather than being decoded on a
 %       guess.
-%     - **Release 02 and release 03.** The six products were measured
+%     - **Release 02 and release 03.** The eight products were measured
 %       on RL02. RL03 publishes only SCA1B and KBR1B (plus the ACT1B
 %       transplant archive), and both were checked on 2026-09-22: the
 %       record lengths are identical, 47 and 93 bytes, and the oracles
@@ -172,7 +190,7 @@ function layout = classicLayout(product)
 %       in any bundled file - the SNRs reach 690 of 32 767 and the
 %       counters 89 329 647 of 2^31 - so this is hardening against a
 %       large value in some other day, not a bug fix.
-%     - **Units and flag meanings (release 1.3.0)** are not in any
+%     - **Units and flag meanings (toolbox 1.3.0)** are not in any
 %       classic header. They come from the same handbook, chapter 6,
 %       one table per product: 6.2 ACC1B, 6.5 GNV1B, 6.7 KBR1B, 6.8
 %       MAG1B, 6.9 MAS1B, 6.10 SCA1B, 6.11 THR1B, each with a Units
@@ -295,7 +313,7 @@ switch upper(product)
                   'ant_centr_corr','ant_centr_rate','ant_centr_accl'}, 'double'
                  {'K_A_SNR','Ka_A_SNR','K_B_SNR','Ka_B_SNR'}, 'uint16'
                  {'qualflg'}, 'uint8' };
-        oracle = 'd(biased_range)/dt matches range_rate to 5.8e-6 m/s; SNR 57-69 dB';
+        oracle = 'd(biased_range)/dt matches range_rate to 5.8e-6 m/s; SNR 57-69 dB-Hz';
         unitSource = 'D-22027 v1.3 section 6.7';
         units = {'gps_time','seconds'; 'biased_range','m'; 'range_rate','m/s'; ...
                  'range_accl','m/s2'; 'iono_corr','m'; 'lighttime_corr','m'; ...
@@ -405,12 +423,12 @@ switch upper(product)
         % which types AHK1X_t as ACC1A_t and reads it with
         % ReadACC1AFRecord.c. Two things here are unlike every other
         % variable-length classic product and are why this one could
-        % not be inferred: prod_flag is FOUR bytes, so there are 32
-        % conditional columns and not 8, and they do NOT share a type
-        % - seven doubles, eighteen floats, then uint8/uint16/uint8/
-        % int32, as GRACEiolib.h declares them (HANDOVER O-15; an
-        % earlier version of this comment said int8). Bits 29-31 are undefined; a file that sets one is an
-        % error rather than a guess, because their width is unknown.
+        % not be inferred: prod_flag is FOUR bytes, so it addresses 32
+        % bits, of which 29 are defined columns (7 double, 18 single,
+        % uint8, uint16, uint8, int32), not 8, and they do NOT share a
+        % type (GRACEiolib.h; HANDOVER O-15). Bits 29-31 are
+        % undefined; a file that sets one is an error rather than a
+        % guess, because their width is unknown.
         spec = { {'rcvtime_intg'}, 'int32'
                  {'rcvtime_frac'}, 'int32'
                  {'time_ref'}, 'char'
@@ -475,7 +493,8 @@ if layout.prodFlagIdx > 0
     % How many conditional columns the flag can address is a property
     % of the flag's own width, not a constant: MAS1B's prod_flag is
     % one byte and AHK1B's is four.
-    layout.prodFlagBits = 8 * localWidth(types{layout.prodFlagIdx});
+    layout.prodFlagBits = 8 * gracefoReading.internal.classicTypeWidth( ...
+        types{layout.prodFlagIdx});
 end
 layout.oracle = oracle;
 
@@ -484,29 +503,16 @@ layout.oracle = oracle;
 % spelling follows the GRACE-FO headers where they declare the same
 % quantity (seconds, microseconds, milliseconds, m/s2, rad/s2, m, m/s,
 % kg), so one vocabulary reaches the caller.
-layout.units = repmat({''}, 1, numel(names));
-for k = 1:size(units, 1)
-    j = find(strcmp(names, units{k, 1}), 1);
-    if isempty(j)
-        error('gracefoReading:readL1b:badClassicType', ...
-            'classicLayout: unit for unknown column "%s".', units{k, 1});
-    end
-    layout.units{j} = units{k, 2};
-end
+layout.units = localUnitsByColumn(names, units, product);
 layout.flagMeanings = meanings;
 layout.unitSource = unitSource;
 
 % ASCII column order and rendering. Callers of the ASCII path take
 % BOTH from here; nothing infers them from the binary order any more.
-layout.asciiNames = names;
-if ~isempty(asciiSwapPair)
-    i1 = find(strcmp(names, asciiSwapPair{1}), 1);
-    i2 = find(strcmp(names, asciiSwapPair{2}), 1);
-    layout.asciiNames([i1, i2]) = layout.asciiNames([i2, i1]);
-end
+layout.asciiNames = localAsciiOrder(names, asciiSwapPair);
 layout.asciiBitString = asciiBits;
 
-widths = cellfun(@localWidth, types);
+widths = cellfun(@gracefoReading.internal.classicTypeWidth, types);
 if layout.prodFlagIdx > 0
     layout.recordBytes = 0;                 % variable, see parseClassicBinary
 else
@@ -515,15 +521,32 @@ end
 end
 
 % ========================================================================
-function w = localWidth(t)
-switch t
-    case {'char', 'uint8'},          w = 1;
-    case {'int16','uint16'},         w = 2;
-    case {'int32','uint32','single'},w = 4;
-    case 'double',                   w = 8;
-    otherwise
+function colUnits = localUnitsByColumn(names, units, product)
+% One unit per column of names, '' where the {name, unit} table units
+% gives none. A table entry naming no column is a defect of the table
+% above, not of any file: no input reaches this error.
+colUnits = repmat({''}, 1, numel(names));
+for k = 1:size(units, 1)
+    j = find(strcmp(names, units{k, 1}), 1);
+    if isempty(j)
         error('gracefoReading:readL1b:badClassicType', ...
-            'Unknown classic field type "%s".', t);
+            ['classicLayout: internal table error - the %s unit table ', ...
+             'names column "%s", which the %s record layout does not have.'], ...
+            char(product), units{k, 1}, char(product));
+    end
+    colUnits{j} = units{k, 2};
+end
+end
+
+% ========================================================================
+function asciiNames = localAsciiOrder(names, asciiSwapPair)
+% Column order of the ASCII variant: names with the two columns of
+% asciiSwapPair exchanged, or names unchanged when the pair is empty.
+asciiNames = names;
+if ~isempty(asciiSwapPair)
+    i1 = find(strcmp(names, asciiSwapPair{1}), 1);
+    i2 = find(strcmp(names, asciiSwapPair{2}), 1);
+    asciiNames([i1, i2]) = asciiNames([i2, i1]);
 end
 end
 

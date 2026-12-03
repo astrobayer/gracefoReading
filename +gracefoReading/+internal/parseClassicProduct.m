@@ -1,10 +1,10 @@
-function [timeMjd, timeNs, obs, aux] = parseClassicProduct(lines, hdrEnd, ...
+function [timeMjd, timeNs, obs, aux] = parseClassicProduct(fileLines, hdrEnd, ...
     fileName, timeVarOpt, columnNames)
 %PARSECLASSICPRODUCT  Parse a classic GRACE (2002-2017) Level-1B ASCII product.
 %
 %   SYNTAX
 %     [timeMjd, timeNs, obs, aux] = gracefoReading.internal.parseClassicProduct( ...
-%         lines, hdrEnd, fileName, timeVarOpt, columnNames)
+%         fileLines, hdrEnd, fileName, timeVarOpt, columnNames)
 %
 %   DESCRIPTION
 %     Classic GRACE ASCII headers are "KEY : VALUE" lines
@@ -32,7 +32,7 @@ function [timeMjd, timeNs, obs, aux] = parseClassicProduct(lines, hdrEnd, ...
 %     inferred from the binary record.
 %
 %   INPUT
-%     lines - string, [L x 1]
+%     fileLines - string, [L x 1]
 %                All lines of the file.
 %                Required, positional.
 %     hdrEnd - double, 1x1
@@ -51,7 +51,7 @@ function [timeMjd, timeNs, obs, aux] = parseClassicProduct(lines, hdrEnd, ...
 %                Options: any variable names; recognized special names
 %                are gps_time, time_intg, time_frac, qualflg,
 %                prod_flag, GRACE_id, coord_ref.
-%                Default: [] (empty, use the built-in table).
+%                Required, positional; [] selects the built-in layout.
 %
 %   OUTPUT
 %     timeMjd - double, [N x 2]
@@ -69,9 +69,13 @@ function [timeMjd, timeNs, obs, aux] = parseClassicProduct(lines, hdrEnd, ...
 %       and checked against the GRACE Level-1B handbook D-22027 v1.3
 %       (see gracefoReading.internal.classicLayout). A product without a
 %       layout needs 'ColumnNames'.
-%     - Classic qualflg may be stored as a decimal number rather than
-%       an 8-character bit string. In that case the column is treated
-%       as numeric auxiliary data and decodeQualFlags cannot decode it.
+%     - Classic qualflg is written as an 8-character bit string by the
+%       JPL ASCII converter (so in all four committed .asc files:
+%       ACC1B, AHK1B, MAG1B, MAS1B), and a column named qualflg or
+%       prod_flag is always kept as a character bit string, so
+%       decodeQualFlags decodes it. A file that held qualflg as a
+%       decimal number instead would not be detected: its digits would
+%       be decoded as bits.
 %     - Classic headers are less standardized than YAML headers; the
 %       KEY : VALUE parser keeps only lines matching that pattern and
 %       silently ignores the rest.
@@ -85,9 +89,15 @@ function [timeMjd, timeNs, obs, aux] = parseClassicProduct(lines, hdrEnd, ...
 %       no built-in layout for this product and no columnNames given
 %
 %   EXAMPLE
-%     % internal use only; reached via gracefoReading.readL1b:
-%     [t, obs, aux] = gracefoReading.readL1b('ACC1B_2008-01-01_A_02.txt', ...
-%         'ColumnNames', ["gps_time","GRACE_id","lin_accl_x"]);
+%     % internal use only; reached via gracefoReading.readL1b for a
+%     % classic ASCII file, with the built-in layout:
+%     [t, obs, aux] = gracefoReading.readL1b('ACC1B_2008-01-01_A_02.asc');
+%     % ... or with a caller-supplied layout (warns classicExperimental):
+%     names = ["gps_time", "GRACE_id", "lin_accl_x", "lin_accl_y", ...
+%              "lin_accl_z", "ang_accl_x", "ang_accl_y", "ang_accl_z", ...
+%              "acl_x_res", "acl_y_res", "acl_z_res", "qualflg"];
+%     [t2, obs2] = gracefoReading.readL1b('ACC1B_2008-01-01_A_02.asc', ...
+%         'ColumnNames', names);
 %
 %   See also gracefoReading.readL1b, gracefoReading.internal.parseDataSection
 %
@@ -96,7 +106,7 @@ function [timeMjd, timeNs, obs, aux] = parseClassicProduct(lines, hdrEnd, ...
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
-headerLines = cellstr(lines(1:hdrEnd));
+headerLines = cellstr(fileLines(1:hdrEnd));
 
 % One parser for the classic header dialect, shared with the binary path
 % so the two cannot disagree about what a header says.
@@ -168,7 +178,7 @@ for k = 1:numel(varNames)
     varAttrs.(fn) = a;
 end
 
-dataLines = lines(hdrEnd+1:end);
+dataLines = fileLines(hdrEnd+1:end);
 nonEmpty = strlength(strtrim(dataLines)) > 0;
 dataLines = dataLines(nonEmpty);
 dataLineNos = hdrEnd + find(nonEmpty);

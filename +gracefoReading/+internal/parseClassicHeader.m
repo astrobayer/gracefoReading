@@ -12,9 +12,9 @@ function [fields, keys, values] = parseClassicHeader(headerLines)
 %     terminated by a record reading "END OF HEADER". Both classic
 %     paths use it - the ASCII one and the binary one - so the two
 %     cannot disagree about what a header says, which matters because
-%     the binary path reads its record count and its declared file
-%     size from exactly these fields. Internal function; the public
-%     interface is gracefoReading.readL1b.
+%     the binary path reads its record count from exactly these
+%     fields. Internal function; the public interface is
+%     gracefoReading.readL1b.
 %
 %   INPUT
 %     headerLines - cellstr | string, [H x 1]
@@ -56,7 +56,9 @@ function [fields, keys, values] = parseClassicHeader(headerLines)
 %   EXAMPLE
 %     % internal use only; called by parseClassicProduct and
 %     % parseClassicBinary:
-%     f = gracefoReading.internal.parseClassicHeader(lines(1:hdrEnd));
+%     fileLines = readlines('ACC1B_2008-01-01_A_02.asc');
+%     hdrEnd = find(startsWith(fileLines, "END OF HEADER"), 1);
+%     f = gracefoReading.internal.parseClassicHeader(fileLines(1:hdrEnd));
 %     n = str2double(f.numberOfDataRecords);
 %
 %   See also gracefoReading.readL1b,
@@ -72,12 +74,12 @@ arguments
     headerLines
 end
 
-lines = cellstr(headerLines);
+fileLines = cellstr(headerLines);
 fields = struct();
 keys = strings(0, 1);
 values = strings(0, 1);
-for i = 1:numel(lines)
-    tok = regexp(lines{i}, ...
+for i = 1:numel(fileLines)
+    tok = regexp(fileLines{i}, ...
         '^([A-Za-z0-9][A-Za-z0-9 ()\-/\.=+]*?)\s*:\s*(.*\S)\s*$', ...
         'tokens', 'once');
     if ~isempty(tok)

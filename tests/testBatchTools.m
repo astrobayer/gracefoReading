@@ -57,7 +57,7 @@ classdef testBatchTools < matlab.unittest.TestCase
 %     results = runtests('testBatchTools');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.5.1
+%   Toolbox:  gracefoReading v2.5.2
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

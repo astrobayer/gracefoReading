@@ -78,6 +78,8 @@ function c = poolCatalogue()
 %       under the same file names (2023-04-04 to 2025-08-01), the share
 %       marks 2024-09-01_05Hz as recommended, and neither the files'
 %       header (license: N/A) nor the release notes state a licence.
+%       The owner decided the same day: the recommended sub-release is
+%       the one read, and the licence is MIT.
 %       A month's archive holds its days flat as LRI1B_<date>_Y_54.txt;
 %       the header names the sub-release in product_version.
 %
@@ -89,7 +91,7 @@ function c = poolCatalogue()
 %   See also setupGraceFOReading, gracefoReading.dataPool,
 %            gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v2.5.1
+%   Toolbox:  gracefoReading v2.5.2
 %   Created:  2026-11-28
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -138,8 +140,8 @@ c(end+1) = localEntry("AEI-LRI1B", ...
     "https://wolke7.aei.mpg.de/s/fDbWiMDKzEH56JK, folder " + ...
     "v54 RECOMMENDED VERSION/2024-09-01_05Hz RECOMMENDED VERSION/<yyyy>/", ...
     "<yyyy>-month<mm>_RL54_Level1B.tgz", ...
-    "none stated: the files' header says license N/A and the release " + ...
-    "notes 2024-09-01 name none", strings(1, 0), "", true);
+    "MIT (the owner, 2026-12-03; the files' header says license N/A)", ...
+    strings(1, 0), "", true);
 % Read, not documented here: the owner's section 6 says where to get it.
 c(end+1) = localEntry("ITSG-other", ...
     "ITSG (TU Graz) operational orbits, attitude, forces (every product but kinematicOrbit)", ...

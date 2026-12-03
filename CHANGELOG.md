@@ -1,5 +1,14 @@
 # Changelog — gracefoReading
 
+## 2.5.2 — 2026-12-03
+
+### Changed
+
+- AEI LRI1B v54, the owner's decisions: the pool holds the recommended sub-release
+  (2024-09-01_05Hz), and the licence is **MIT** (the files' header says `license: N/A`).
+  Catalogue and `docs/DATA_POOL.md` 6.1 say so. Comparing the output digests on a second
+  machine is not needed (owner).
+
 ## 2.5.1 — 2026-12-03
 
 ### Changed

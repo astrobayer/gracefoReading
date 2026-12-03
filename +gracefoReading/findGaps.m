@@ -59,16 +59,28 @@ function [gaps, stats] = findGaps(time, options)
 %                  longestGapSec  double, 0 if no gaps
 %                  segments       double [G+1 x 2], first and last
 %                                 record index of each contiguous
-%                                 segment
+%                                 segment; [0 x 2] for an
+%                                 empty series
 %
 %   ACCURACY AND LIMITATIONS
-%     - Differences are formed relative to the first epoch in double
-%       precision. Over a one-day series the resolution is better than
-%       1e-9 s, far below any physically meaningful gap, so the double
-%       reduction is harmless even for int64 input.
+%     - Steps are formed in the input's own representation: int64
+%       differences in integer nanoseconds (exact, one rounding to
+%       double), datetime differences in datetime arithmetic, MJD
+%       pairs as day and second differences apart. Each step and each
+%       reported duration is within 1e-11 s of the exact value
+%       (measured 7e-8 s for int64 input up to 2.3.1, which summed
+%       near 6.3e8 s). The reported MJD and seconds of day are split
+%       exactly for int64 and datetime input.
 %     - Automatic rate estimation uses the median difference and
 %       therefore requires that most steps are nominal; for series
-%       dominated by gaps, pass 'NominalRate' explicitly.
+%       dominated by gaps, pass 'NominalRate' explicitly. A median step
+%       of zero - at least half the steps repeat an epoch, as in the
+%       long-format products such as LHK1B - is refused (noNominalRate)
+%       rather than turned into a rate of 0 and infinite missing
+%       records.
+%     - Fewer than two epochs have no step: the result is an empty gap
+%       table, and stats.nominalRate is the given 'NominalRate' (NaN
+%       when it is to be estimated).
 %     - missingRecords is a count derived from the assumed constant
 %       rate, rounded and floored at 1; it is an estimate, not a
 %       statement about which epochs the data centre actually intended
@@ -80,8 +92,13 @@ function [gaps, stats] = findGaps(time, options)
 %       correspondence to obs.
 %
 %   ERRORS
-%     gracefoReading:findGaps:notSorted     time not ascending
-%     gracefoReading:findGaps:badTimeFormat unrecognized time layout
+%     gracefoReading:findGaps:notSorted      time not ascending
+%     gracefoReading:findGaps:badTimeFormat  unrecognized time layout
+%     gracefoReading:findGaps:nonFiniteTime  an epoch is NaN, Inf or NaT
+%     gracefoReading:findGaps:badNominalRate 'NominalRate' is not positive
+%                                            and finite (and not NaN)
+%     gracefoReading:findGaps:noNominalRate  the median step is zero; pass
+%                                            'NominalRate'
 %
 %   EXAMPLES
 %     % 1. automatic rate detection on a KBR1B day (5 s nominal)
@@ -98,9 +115,9 @@ function [gaps, stats] = findGaps(time, options)
 %
 %   See also gracefoReading.readL1b, gracefoReading.readL1bMulti
 %
-%   Toolbox:  gracefoReading v2.3.1
+%   Toolbox:  gracefoReading v2.4.0
 %   Created:  2026-08-01
-%   Updated:  2026-08-14
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -109,12 +126,14 @@ arguments
     options.Tolerance (1,1) double {mustBePositive} = 1.5
 end
 
-[mjd, sec] = localToMjdPair(time);
+[mjd, sec, dt] = localSplit(time);
 n = numel(mjd);
 
-% seconds relative to first epoch (double is exact enough for gap logic)
-tRel = (mjd - mjd(1)) * 86400 + (sec - sec(1));
-dt = diff(tRel);
+bad = find(~isfinite(mjd) | ~isfinite(sec), 1);
+if ~isempty(bad)
+    error('gracefoReading:findGaps:nonFiniteTime', ...
+        'Epoch %d of %d is not finite (NaN, Inf or NaT).', bad, n);
+end
 if any(dt < 0)
     error('gracefoReading:findGaps:notSorted', ...
         'Time series is not sorted ascending (first decrease at record %d).', ...
@@ -122,14 +141,26 @@ if any(dt < 0)
 end
 
 rate = options.NominalRate;
+if ~isnan(rate) && ~(isfinite(rate) && rate > 0)
+    error('gracefoReading:findGaps:badNominalRate', ...
+        '''NominalRate'' must be a positive, finite interval in seconds, or NaN; got %g.', rate);
+end
 rateEstimated = false;
-if isnan(rate)
+if isnan(rate) && ~isempty(dt)
     rate = median(dt);
     rateEstimated = true;
+    if ~(rate > 0)
+        error('gracefoReading:findGaps:noNominalRate', ...
+            ['The median epoch step is %g s: at least half of the %d steps ', ...
+             'repeat an epoch, as in a long-format product (LHK1B) that ', ...
+             'lists several records per epoch. Pass ''NominalRate'' or ', ...
+             'analyse the unique epochs.'], rate, numel(dt));
+    end
 end
 
 isGap = dt > options.Tolerance * rate;
 idxB = find(isGap);
+idxB = idxB(:);
 durationSec = dt(idxB);
 missing = max(round(durationSec / rate) - 1, 1);
 
@@ -139,8 +170,13 @@ gaps = table(idxB(:), idxB(:) + 1, ...
     'VariableNames', {'indexBefore','indexAfter','mjdBefore','secBefore', ...
                       'mjdAfter','secAfter','durationSec','missingRecords'});
 
-segStart = [1; idxB(:) + 1];
-segEnd   = [idxB(:); n];
+if n == 0
+    segStart = zeros(0, 1);
+    segEnd = zeros(0, 1);
+else
+    segStart = [1; idxB(:) + 1];
+    segEnd   = [idxB(:); n];
+end
 
 stats = struct();
 stats.n             = n;
@@ -153,27 +189,32 @@ else,                 stats.longestGapSec = 0; end
 stats.segments      = [segStart, segEnd];
 end
 
-function [mjd, sec] = localToMjdPair(time)
+function [mjd, sec, dt] = localSplit(time)
+%LOCALSPLIT  Integer MJD, seconds of day and the steps, each formed exactly.
+%   Never through a double near 6.3e8 s (review N-003, 2026-12-03).
 epochMJD = 51544;
 if isdatetime(time)
-    s = seconds(time(:) - datetime(2000,1,1,0,0,0));
-    d = floor(s / 86400);
-    mjd = epochMJD + d;
-    sec = s - d * 86400;
-elseif isinteger(time) && isa(time, 'int64') && (isvector(time) || isempty(time))
-    % exact split: seconds and nanosecond remainder
-    si = idivide(time(:), int64(1e9), 'floor');
-    ns = time(:) - si * int64(1e9);
-    tot = double(si) + 43200 + double(ns) * 1e-9;
-    d = floor(tot / 86400);
-    mjd = epochMJD + d;
-    sec = tot - d * 86400;
+    t = time(:);
+    day0 = dateshift(t, 'start', 'day');
+    mjd = epochMJD + round(days(day0 - datetime(2000, 1, 1)));
+    sec = seconds(t - day0);
+    dt = seconds(diff(t));
+elseif isa(time, 'int64') && (isvector(time) || isempty(time))
+    t = time(:);
+    dayNs = int64(86400) * int64(1e9);
+    x = t + int64(43200) * int64(1e9);
+    d = idivide(x, dayNs, 'floor');
+    mjd = epochMJD + double(d);
+    sec = double(x - d * dayNs) / 1e9;
+    dt = double(diff(t)) * 1e-9;
 elseif isnumeric(time) && size(time, 2) == 2
     mjd = double(time(:, 1));
     sec = double(time(:, 2));
+    dt = diff(mjd) * 86400 + diff(sec);
 else
     error('gracefoReading:findGaps:badTimeFormat', ...
         ['TIME must be [N x 2] (MJD, seconds of day), datetime [N x 1], ', ...
          'or int64 GPS nanoseconds [N x 1].']);
 end
+dt = dt(:);
 end

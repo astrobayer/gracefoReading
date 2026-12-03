@@ -51,7 +51,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 %     results = runtests('testRealDataFull');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.3.1
+%   Toolbox:  gracefoReading v2.4.0
 %   Created:  2026-11-29
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude

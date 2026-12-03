@@ -26,6 +26,9 @@ classdef testUtilities < matlab.unittest.TestCase
 %       fractions, flagNotFound and notBitString errors
 %     - checkQuaternionNorm: clean and violating quaternions, custom
 %       tolerance, statistics fields, columnsNotFound error
+%     - writeGroopsInstrument: the vectorised printing is byte-identical
+%       to printing record by record, NaN and Inf included, and an
+%       export without records is the header alone (review P-001)
 %     - writeGroopsInstrument: file layout, LF-only line endings on
 %       every platform, datetime input, custom TypeCode, Version and
 %       Format, sizeMismatch error
@@ -52,7 +55,7 @@ classdef testUtilities < matlab.unittest.TestCase
 %     results = runtests('testUtilities');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.3.1
+%   Toolbox:  gracefoReading v2.4.0
 %   Created:  2026-08-01
 %   Updated:  2026-09-27
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -367,6 +370,31 @@ classdef testUtilities < matlab.unittest.TestCase
             lines = cellstr(splitlines(strtrim(fileread(f))));
             rec = sscanf(lines{4}, '%f')';
             testCase.verifyEqual(rec(1), 58849, 'AbsTol', 1e-9);
+        end
+
+        function testGroopsWriterMatchesPerRecordPrinting(testCase)
+            % review P-001: one vectorised fprintf replaces the loop over
+            % records; the bytes must be those of printing each record on
+            % its own, special values included, and a file without
+            % records keeps its three header lines
+            rng(3);
+            n = 500;
+            t = [58849 * ones(n, 1), sort(rand(n, 1)) * 86400];
+            data = randn(n, 4);
+            data(5, 2) = NaN; data(6, 3) = Inf; data(7, 1) = -Inf; data(8, 4) = -0;
+            f = fullfile(testCase.workDir, 'vec.groops.txt');
+            gracefoReading.writeGroopsInstrument(f, t, data);
+            ref = sprintf('groops instrument version=%d\n%d %d\n%d\n', 20200123, 0, 4, n);
+            mjdDec = t(:, 1) + t(:, 2) / 86400;
+            for r = 1:n
+                ref = [ref, sprintf(['%.15f', repmat(' %.16e', 1, 4), '\n'], ...
+                    mjdDec(r), data(r, :))]; %#ok<AGROW>
+            end
+            testCase.verifyEqual(fileread(f), ref);
+            f0 = fullfile(testCase.workDir, 'empty.groops.txt');
+            gracefoReading.writeGroopsInstrument(f0, zeros(0, 2), zeros(0, 3));
+            testCase.verifyEqual(fileread(f0), ...
+                sprintf('groops instrument version=%d\n%d %d\n%d\n', 20200123, 0, 3, 0));
         end
 
         function testVersion(testCase)

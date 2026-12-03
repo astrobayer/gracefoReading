@@ -49,9 +49,17 @@ function [timeMjd, timeNs, mjdEpoch] = gpsSecondsToMjd(intSeconds, fracSeconds)
 %     - timeNs is exact to the nanosecond for any fracSeconds that is
 %       itself exact to the nanosecond; the rounding is a single
 %       round() of the fractional part alone.
-%     - timeMjd column 2 is a double and carries about 0.2 microsecond
-%       of resolution at a day boundary. Callers needing more use the
-%       "gpsns" time format, which returns timeNs untouched.
+%     - timeMjd column 2 is formed from the whole second and the
+%       fraction APART: the whole second is reduced to the day exactly
+%       (integers below 2^53 are exact in a double) and the fraction
+%       is added last. Its error is therefore that of one addition
+%       below 86400, at most 7.3e-12 s, and not that of a double near
+%       6.3e8 s (up to 6e-8 s, as up to version 2.3.1). The target is
+%       the LRI: a tag error times a range rate of 1 m/s must stay far
+%       below a nanometre, i.e. the tag far below 1 ns. "gpsns" stays
+%       the exact handoff for nanosecond pipelines.
+%     - A fraction outside [0, 1) s, or a whole second that is not
+%       whole, is carried into the right day; the result is the same.
 %     - No leap seconds: the scale is GPS throughout, as the products
 %       are.
 %
@@ -64,9 +72,9 @@ function [timeMjd, timeNs, mjdEpoch] = gpsSecondsToMjd(intSeconds, fracSeconds)
 %            gracefoReading.internal.parseDataSection,
 %            gracefoReading.internal.formatEpoch
 %
-%   Toolbox:  gracefoReading v2.3.1
+%   Toolbox:  gracefoReading v2.4.0
 %   Created:  2026-09-22
-%   Updated:  2026-09-22
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -77,9 +85,20 @@ end
 mjdEpoch = 51544;
 timeNs = int64(intSeconds) * 1000000000 + int64(round(fracSeconds * 1e9));
 
-gpsSeconds = double(intSeconds) + fracSeconds;
-totalSec = gpsSeconds + 43200;           % epoch is noon, not midnight
-daysFull = floor(totalSec / 86400);
-secOfDay = totalSec - daysFull * 86400;
+% Whole seconds reduced to the day in exact integer arithmetic, the
+% fraction added last: never a double near 6.3e8 s, whose spacing of
+% 1.2e-7 s would put every tag up to 60 ns off (review N-001, 2026-12-03).
+wholeSec = floor(double(intSeconds));
+fracSec = fracSeconds + (double(intSeconds) - wholeSec);
+noonSec = wholeSec + 43200;              % epoch is noon, not midnight
+daysFull = floor(noonSec / 86400);
+secOfDay = (noonSec - daysFull * 86400) + fracSec;
+% a fraction outside [0, 1) carries into the neighbouring day
+over = secOfDay >= 86400;
+daysFull(over) = daysFull(over) + 1;
+secOfDay(over) = secOfDay(over) - 86400;
+under = secOfDay < 0;
+daysFull(under) = daysFull(under) - 1;
+secOfDay(under) = secOfDay(under) + 86400;
 timeMjd = [mjdEpoch + daysFull, secOfDay];
 end

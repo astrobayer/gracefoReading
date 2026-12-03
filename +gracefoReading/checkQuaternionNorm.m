@@ -50,7 +50,9 @@ function [ok, stats] = checkQuaternionNorm(obs, aux, options)
 %   ACCURACY AND LIMITATIONS
 %     - The ASCII products store quaternion components with finite
 %       digits, so a small nonzero deviation is normal; real SCA1B
-%       files typically show |norm-1| of order 1e-9 to 1e-8.
+%       files show |norm-1| of order 1e-10 (measured: at most 9.1e-11
+%       on the committed 2020-01-01 GRACE-C excerpt, 9.6e-11 over a
+%       full RL03 day).
 %     - Unit norm is necessary but not sufficient for correctness: a
 %       quaternion can be normalised and still describe a wrong
 %       attitude, and a sign flip (q and -q describe the same rotation)
@@ -79,9 +81,9 @@ function [ok, stats] = checkQuaternionNorm(obs, aux, options)
 %
 %   See also gracefoReading.readL1b, gracefoReading.decodeQualFlags
 %
-%   Toolbox:  gracefoReading v2.3.1
+%   Toolbox:  gracefoReading v2.4.0
 %   Created:  2026-08-01
-%   Updated:  2026-08-14
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

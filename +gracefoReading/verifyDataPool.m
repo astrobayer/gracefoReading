@@ -184,7 +184,7 @@ function [report, summary] = verifyDataPool(poolFolder, options)
 %   See also gracefoReading.findL1bFiles, gracefoReading.findItsgFiles,
 %            gracefoReading.readL1b, gracefoReading.poolFiles
 %
-%   Toolbox:  gracefoReading v2.3.1
+%   Toolbox:  gracefoReading v2.4.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude

@@ -74,7 +74,7 @@ jobs:
     with:
       artifact-name: testresults-local
       artifacts: artifacts/
-      timeout-minutes: 25
+      timeout-minutes: 8
       command: |
         addpath('ci'); runCI('Exit', true);
 

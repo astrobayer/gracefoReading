@@ -56,7 +56,7 @@ function report = reportPool()
 %
 %   See also benchmarkParse, runCI, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v2.3.1
+%   Toolbox:  gracefoReading v2.4.0
 %   Created:  2026-11-28
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude

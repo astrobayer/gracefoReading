@@ -65,7 +65,11 @@ function [time, obs, aux] = readL1b(fileName, options)
 %
 %     'TimeRange' - double, 1x2 | datetime, 1x2
 %                Inclusive epoch window. Doubles are interpreted as
-%                decimal MJD, datetimes on the GPS time scale.
+%                decimal MJD, datetimes on the GPS time scale. Decided
+%                on the exact int64 tag: a datetime bound counts to
+%                the nanosecond; a decimal-MJD bound is widened by its
+%                own spacing (0.63 microsecond around MJD 58849), so a
+%                bound formed from a record's epoch keeps that record.
 %                Default: [] (no restriction).
 %
 %     'TimeFormat' - string, 1x1
@@ -148,14 +152,22 @@ function [time, obs, aux] = readL1b(fileName, options)
 %                the full table.
 %
 %   ACCURACY AND LIMITATIONS
-%     - Time in the default "mjd" format is a double pair; around
-%       MJD 58849 the seconds-of-day double resolves about 2e-11 s, so
-%       the L1B time tags are represented without loss at both
-%       quantizations in use: microsecond, and the nanosecond tags of
-%       MAG1B, which 2e-11 s still resolves about fifty times over. The "gpsns" format is exact integer arithmetic
-%       and is the recommended handoff to nanosecond pipelines, since a
-%       single double cannot hold 2020-era GPS nanoseconds (~6.3e17 >
-%       2^53) without rounding.
+%     - Time in the default "mjd" format is a double pair whose
+%       seconds of day are formed from the whole second and the
+%       fraction apart; each is within 7.3e-12 s of the file's tag
+%       (measured on real MAS1B, THR1B and LHK1B: at most 1.8e-12 s).
+%       That meets the LRI requirement - a tag error times a range
+%       rate of 1 m/s far below a nanometre - for the microsecond tags
+%       and the nanosecond tags of MAG1B and LHK1B alike. Up to 2.3.1
+%       the seconds of day came from a double near 6.3e8 s and were up
+%       to 60 ns off. "datetime" is built from the same pair. The
+%       "gpsns" format is exact integer arithmetic and the recommended
+%       handoff to nanosecond pipelines, since a single double cannot
+%       hold 2020-era GPS nanoseconds (~6.3e17 > 2^53) without
+%       rounding.
+%     - A time token that is not a finite number is refused
+%       (badTimeToken) with its line number; it is never turned into
+%       a NaN epoch or a time tag 0.
 %     - Values are converted with str2double, i.e. to the nearest
 %       double; the ASCII products carry fewer significant digits than
 %       a double, so no precision is lost relative to the file.
@@ -236,6 +248,10 @@ function [time, obs, aux] = readL1b(fileName, options)
 %                                                 classic BINARY product
 %     gracefoReading:readL1b:fileUnreadable       file could not be opened
 %     gracefoReading:readL1b:badClassicType       unknown classic field type
+%     gracefoReading:readL1b:badTimeToken         a time-tag token is not a
+%                                                 finite number
+%     gracefoReading:readL1b:badTimeRange         'TimeRange' is not two
+%                                                 finite epochs
 %
 %   WARNINGS
 %     gracefoReading:readL1b:recordCountMismatch  header/actual count differ
@@ -272,9 +288,9 @@ function [time, obs, aux] = readL1b(fileName, options)
 %            gracefoReading.writeGroopsInstrument,
 %            gracefoReading.readGroopsInstrument, gracefoReading.version
 %
-%   Toolbox:  gracefoReading v2.3.1
+%   Toolbox:  gracefoReading v2.4.0
 %   Created:  2026-08-01
-%   Updated:  2026-09-27
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -374,14 +390,8 @@ end
 
 % ---- time-range filtering ---------------------------------------------
 if ~isempty(options.TimeRange)
-    tr = options.TimeRange;
-    if isdatetime(tr)
-        trMjd = aux.epochMJD + (seconds(tr - datetime(2000,1,1,0,0,0)) / 86400);
-    else
-        trMjd = double(tr);
-    end
-    tDec = timeMjd(:,1) + timeMjd(:,2) / 86400;
-    keep = keep & tDec >= min(trMjd) & tDec <= max(trMjd);
+    [lo, hi] = localRangeNs(options.TimeRange);
+    keep = keep & timeNs >= lo & timeNs <= hi;
 end
 
 if ~all(keep)
@@ -456,5 +466,38 @@ else
     error('gracefoReading:readL1b:badHeader', ...
         ['No "# End of YAML header" (GRACE-FO) or "END OF HEADER" ', ...
          '(classic GRACE) marker found in %s; not a supported L1B ASCII product.'], fileName);
+end
+end
+
+% ========================================================================
+function [lo, hi] = localRangeNs(tr)
+%LOCALRANGENS  'TimeRange' as inclusive int64 GPS-nanosecond bounds.
+%   Compared on the exact tag, never on decimal MJD (review N-002,
+%   2026-12-03: two roundings of the same epoch disagreed for about one
+%   bound in twenty). A datetime is split into its day and its time of
+%   day, each exact; a decimal-MJD bound cannot name an epoch closer than
+%   its own spacing, so it is widened by that spacing.
+if numel(tr) ~= 2 || (isdatetime(tr) && any(isnat(tr(:)))) || ...
+        (~isdatetime(tr) && ~(isnumeric(tr) && all(isfinite(double(tr(:))))))
+    error('gracefoReading:readL1b:badTimeRange', ...
+        '''TimeRange'' must be two finite epochs: decimal MJD or datetime.');
+end
+nsDay = int64(86400) * int64(1e9);
+noon = int64(43200) * int64(1e9);
+if isdatetime(tr)
+    tr = sort(tr(:));
+    day0 = dateshift(tr, 'start', 'day');
+    nDay = int64(round(days(day0 - datetime(2000, 1, 1))));
+    ns = nDay * nsDay - noon + int64(round(seconds(tr - day0) * 1e9));
+    lo = ns(1);
+    hi = ns(2);
+else
+    tr = sort(double(tr(:)));
+    whole = floor(tr);
+    ns = (int64(whole) - int64(51544)) * nsDay - noon + ...
+        int64(round((tr - whole) * 86400e9));
+    spacing = int64(ceil(eps(tr) * 86400e9));
+    lo = ns(1) - spacing(1);
+    hi = ns(2) + spacing(2);
 end
 end

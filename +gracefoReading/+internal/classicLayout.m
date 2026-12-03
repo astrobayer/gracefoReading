@@ -187,7 +187,7 @@ function layout = classicLayout(product)
 %            gracefoReading.internal.parseClassicBinary,
 %            gracefoReading.internal.parseClassicProduct
 %
-%   Toolbox:  gracefoReading v2.3.1
+%   Toolbox:  gracefoReading v2.4.0
 %   Created:  2026-09-22
 %   Updated:  2026-09-27
 %   Author:   Matthias Weigelt with support of Anthropic Claude

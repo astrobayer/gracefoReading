@@ -156,7 +156,7 @@ function [report, summary] = downloadL1b(options)
 %   See also gracefoReading.downloadL1a, gracefoReading.poolFiles,
 %            gracefoReading.verifyDataPool, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v2.3.1
+%   Toolbox:  gracefoReading v2.4.0
 %   Created:  2026-12-02
 %   Updated:  2026-12-02
 %   Author:   Matthias Weigelt with support of Anthropic Claude

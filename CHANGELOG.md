@@ -1,5 +1,52 @@
 # Changelog — gracefoReading
 
+## 2.5.0 — 2026-12-03
+
+Follow-up to the 2.4.0 numerics review: the readers that review had not reached (ITSG, event
+lists, GROOPS import, classic layouts, ISDC download, `readL1bMulti`), reviewed against the
+same LRI requirement. MINOR: five error identifiers are new, and joins and inputs that were
+accepted silently are refused.
+
+### Fixed
+
+- `readEventList` (TN-01): the epoch token is split into whole and fractional seconds from its
+  digits. The 2.4.0 entry above named `readEventList` among the fixed readers; it was not
+  fixed: it rounded the whole tag to a double near 5.8e8 s before the split. Up to 2.4.0 the
+  six manoeuvre epochs of the bundled TN-01 were −14.3 to +10.3 ns off, the 2018-05-24 GRACE-D
+  manoeuvre 45 ns early. Now within 7.3e-12 s, tested against the token's own digits.
+- `readEventList` (TN-01a): a date that is no calendar date (2018-02-30) is reported in
+  `aux.unparsableLines` with its entries, not shifted to 2018-03-02 by the date formula.
+- `readGroopsInstrument`: the nanosecond is the correctly rounded value of the first 18
+  fractional digits, in exact integer arithmetic. Up to 2.4.0 the digits were cut at 15 before
+  rounding, so a tag could round the wrong way (0.559 ns from the file instead of 0.441 ns); the
+  help claimed the cut "cannot affect a nanosecond result". A record line with more or fewer
+  values than declared raises `countMismatch` naming the record; up to 2.4.0 one line too long
+  and one too short passed the total-count check and shifted the data rows in between.
+- `readItsgProductMulti` refuses files of different satellites (`inconsistentSatellite`):
+  `findItsgFiles` without `'Satellite'` lists both, and GRACEFO-1 and GRACEFO-2 orbits were
+  joined into one series without notice. The help had said "three things are refused" and
+  listed two.
+- `readL1bMulti` refuses files of different products or satellites by their L1B names
+  (`inconsistentProduct`, `inconsistentSatellite`); ACT1B of C and D were joined.
+- `readL1b`: a `'TimeVariable'` of three parts, or with an empty part, raises
+  `readL1b:badTimeVariable`; the third part was dropped from the observations without notice.
+- `readL1b`: filtering out the only record of a one-record file kept `aux.variableFieldNames`
+  as [0 x M] (`internal/filterAuxRecords`); it and `classicHeaderFields` are now protected.
+- `downloadL1a` / `downloadL1b`: an index page that links entries it cannot read (another date
+  or size layout) raises `unparsableListing`. Up to 2.4.0 such a page read as an empty folder
+  and the download reported nothing to fetch. Checked against the live RL04 2020 page.
+- Help corrected: `parseItsgFileName` (an underscore in a satellite name moves into the
+  product, not the other way), `readItsgProduct` ("no ITSG counterpart to readL1bMulti" was
+  out of date), `classicLayout` AHK1B (the two 1-byte fields are read unsigned; their sign is
+  not settled by a source or a bundled record).
+
+### Tests
+
+- `testEventLists` +2, `testBatchTools` +2, `testReadL1b` +2, `testItsgBatch` +1,
+  `testUtilities` +1, `testDownloadL1` +1. Fault injection re-run on the 2.5.0 tree with
+  warnings on (34 mutants), the readL1b profile without coverage, and output digests for a
+  second machine: see HANDOVER.md.
+
 ## 2.4.0 — 2026-12-03
 
 Time tags at LRI precision, and the edge cases of a numerics review (2026-12-03, probes run on

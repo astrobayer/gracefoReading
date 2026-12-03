@@ -32,8 +32,10 @@ classdef testBatchTools < matlab.unittest.TestCase
 %       including header fields, badFormat and countMismatch errors,
 %       exact int64 nanoseconds from hand-written digit fixtures,
 %       agreement of the three 'TimeFormat' representations, the
-%       midnight rounding carry, truncation past the 15th fractional
-%       digit, and refusal of exponential, signed and non-numeric tags
+%       midnight rounding carry, correct rounding of the first 18
+%       fractional digits and truncation past them, a record line with
+%       the wrong column count, and refusal of exponential, signed and
+%       non-numeric tags
 %
 %   ACCURACY AND LIMITATIONS
 %     - The GROOPS roundtrip is checked to better than 1e-5 s, the
@@ -55,9 +57,9 @@ classdef testBatchTools < matlab.unittest.TestCase
 %     results = runtests('testBatchTools');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-08-01
-%   Updated:  2026-09-27
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -383,7 +385,7 @@ classdef testBatchTools < matlab.unittest.TestCase
         end
 
         function testGroopsMidnightCarry(testCase)
-            % A tag within ~43 ps of midnight rounds up to a whole day. Without
+            % A tag within 0.5 ns of midnight rounds up to a whole day. Without
             % the carry this reports seconds of day = 86400, which is not a
             % valid seconds-of-day and would break any downstream floor/mod.
             toks = ["58849." + repmat('9', 1, 15); "58849.5"];
@@ -400,16 +402,45 @@ classdef testBatchTools < matlab.unittest.TestCase
         end
 
         function testGroopsExcessDigitsTruncated(testCase)
-            % Digits past the 15th are 86 ps or finer and are dropped, not
-            % rounded; the result must still equal the 15-digit reading.
-            toks15 = "58849." + repmat('1', 1, 15);
+            % Digits past the 18th (below 8.6e-14 s) are dropped; the result
+            % must equal the 18-digit reading.
+            toks18 = "58849." + repmat('1', 1, 18);
             toks25 = "58849." + repmat('1', 1, 25);
-            f15 = testCase.writeRawGroops('d15.txt', toks15, 1);
+            f18 = testCase.writeRawGroops('d18.txt', toks18, 1);
             f25 = testCase.writeRawGroops('d25.txt', toks25, 1);
 
-            a = gracefoReading.readGroopsInstrument(f15, 'TimeFormat', 'gpsns');
+            a = gracefoReading.readGroopsInstrument(f18, 'TimeFormat', 'gpsns');
             b = gracefoReading.readGroopsInstrument(f25, 'TimeFormat', 'gpsns');
             testCase.verifyEqual(b, a);
+        end
+
+        function testGroopsNanosecondIsCorrectlyRounded(testCase)
+            % Oracle, exact decimal arithmetic: .9999999999999949 day =
+            % 86399999999999.5594 ns -> rounds UP, to midnight of the next
+            % day. Cutting at 15 digits first (up to 2.4.0) gave
+            % 86399999999999.48 ns -> ...999 ns, 0.559 ns from the file.
+            % .4999999999999994 day = 43199999999999.948 ns -> ...43200e9.
+            % .00000000000000578 day = 0.4994 ns -> 0; ...579 = 0.5003 -> 1.
+            toks = ["58849.9999999999999949"; "58849.4999999999999994"; ...
+                    "58849.00000000000000578"; "58849.00000000000000579"];
+            f = testCase.writeRawGroops('round.txt', toks, (1:4)');
+            tns = gracefoReading.readGroopsInstrument(f, 'TimeFormat', 'gpsns');
+            day0 = (int64(58849) - int64(51544)) * int64(86400e9) - int64(43200e9);
+            testCase.verifyEqual(tns, day0 + [int64(86400e9); int64(43200e9); 0; 1]);
+            t = gracefoReading.readGroopsInstrument(f);
+            testCase.verifyEqual(t(1, :), [58850, 0]);
+        end
+
+        function testGroopsRowWithWrongColumnCountIsRefused(testCase)
+            % One line too long and one too short: the total count is right,
+            % and up to 2.4.0 reshape shifted the data rows without notice.
+            f = fullfile(testCase.workDir, 'shifted.txt');
+            fid = fopen(f, 'w');
+            fprintf(fid, 'groops instrument version=20200123\n0 2\n2\n');
+            fprintf(fid, '58849.0 1.0 2.0 9.0\n58849.1 3.0\n');
+            fclose(fid);
+            testCase.verifyError(@() gracefoReading.readGroopsInstrument(f), ...
+                'gracefoReading:readGroopsInstrument:countMismatch');
         end
 
         function testGroopsBadTimeToken(testCase)

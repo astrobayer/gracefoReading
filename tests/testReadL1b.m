@@ -45,6 +45,9 @@ classdef testReadL1b < matlab.unittest.TestCase
 %     - classic GRACE path: built-in layout, 'ColumnNames' override,
 %       experimental warning and unsupported-product error
 %     - gzip input, row-integrity errors and every documented error id
+%     - 'TimeVariable' of three parts or an empty part refused, and the
+%       metadata of a one-record file kept when its record is filtered
+%       out (2.5.0)
 %
 %   ACCURACY AND LIMITATIONS
 %     - Numerical comparisons use explicit tolerances (typically
@@ -61,9 +64,9 @@ classdef testReadL1b < matlab.unittest.TestCase
 %     results = runtests('testReadL1b');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-08-01
-%   Updated:  2026-09-27
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -551,6 +554,29 @@ classdef testReadL1b < matlab.unittest.TestCase
             testCase.verifyError(@() gracefoReading.readL1b(f, ...
                 'TimeVariable', 'nope'), ...
                 'gracefoReading:readL1b:timeVariableNotFound');
+        end
+
+        function testTimeVariableOfThreePartsIsRefused(testCase)
+            % Up to 2.4.0 a third part was dropped from the observations
+            % without notice (2.5.0).
+            f = testCase.writeMasLike([0; 100], [0; 0], {'001','001'}, {1.0, 2.0});
+            for tv = ["time_intg+time_frac+qualflg", "time_intg+", "+time_frac"]
+                testCase.verifyError(@() gracefoReading.readL1b(f, ...
+                    'TimeVariable', tv), 'gracefoReading:readL1b:badTimeVariable', tv);
+            end
+        end
+
+        function testFilteringTheOnlyRecordKeepsMetadata(testCase)
+            % A [1 x M] metadata field of a one-record file has as many rows
+            % as records; up to 2.4.0 variableFieldNames came back [0 x M].
+            f = testCase.writeActLike(631108800, 'Qualflg', "00000001");
+            [~, ~, a0] = gracefoReading.readL1b(f);
+            w = warning('off', 'all');
+            c = onCleanup(@() warning(w));
+            [t, ~, a] = gracefoReading.readL1b(f, 'ApplyQualityFlags', true);
+            testCase.verifyEmpty(t);
+            testCase.verifyEqual(a.variableFieldNames, a0.variableFieldNames);
+            testCase.verifyEqual(a.variableNames, a0.variableNames);
         end
 
         function testColumnMismatchNamesLineNumber(testCase)

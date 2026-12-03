@@ -37,6 +37,8 @@ classdef testDownloadL1 < matlab.unittest.TestCase
 %       the pool's previous copy and leaves no ".part"
 %     - downloadL1a uses the Level-1A folder and URL; error identifiers
 %       carry the calling function's name
+%     - an index page whose rows cannot be read (date layout changed)
+%       raises unparsableListing and fetches nothing
 %     - a downloaded archive is read by gracefoReading.poolFiles
 %
 %   ACCURACY AND LIMITATIONS
@@ -50,9 +52,9 @@ classdef testDownloadL1 < matlab.unittest.TestCase
 %     results = runtests('testDownloadL1');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-12-02
-%   Updated:  2026-12-02
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 %             (Claude Opus 5.5, 2026-12-02 10:00)
 
@@ -357,6 +359,20 @@ classdef testDownloadL1 < matlab.unittest.TestCase
             testCase.verifyEqual(r.status, "failed");
             testCase.verifyTrue(contains(r.message, "gzip"), r.message);
             testCase.verifyEqual(fileread(testCase.local(name)), before);
+        end
+
+        function testUnreadableListingIsNotTakenAsEmpty(testCase)
+            % A server that changes its date layout would list nothing, and
+            % up to 2.4.0 the run reported "nothing to fetch" (2.5.0).
+            testCase.seed2020();
+            t = testCase.transport();
+            orig = t.listing;
+            t.listing = @(url) regexprep(orig(url), ...
+                '(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})', '$3-Jan-$1 $4');
+            testCase.verifyError(@() gracefoReading.downloadL1b('DataPool', testCase.pool, ...
+                'Transport', t, 'Verbose', false), ...
+                'gracefoReading:downloadL1b:unparsableListing');
+            testCase.verifyEmpty(testCase.gets(), 'nothing fetched');
         end
 
         function testL1aUsesItsOwnFoldersAndIds(testCase)

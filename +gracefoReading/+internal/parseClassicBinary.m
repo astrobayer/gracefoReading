@@ -99,6 +99,8 @@ function [timeMjd, timeNs, obs, aux] = parseClassicBinary(bytes, fileName, timeV
 %       the field is present but its width is unknown
 %     gracefoReading:readL1b:noData
 %       header declares no data records
+%     gracefoReading:readL1b:badTimeVariable
+%       'TimeVariable' of more than two parts, or an empty part
 %
 %   EXAMPLE
 %     % internal use only; reached via gracefoReading.readL1b:
@@ -110,9 +112,9 @@ function [timeMjd, timeNs, obs, aux] = parseClassicBinary(bytes, fileName, timeV
 %            gracefoReading.internal.classicLayout,
 %            gracefoReading.internal.readBytesMaybeGz
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-09-22
-%   Updated:  2026-09-27
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -344,6 +346,12 @@ end
 iGps  = find(strcmpi(names, 'gps_time'), 1);
 if strlength(timeVarOpt) > 0
     parts = strtrim(split(timeVarOpt, '+'));
+    if numel(parts) > 2 || any(strlength(parts) == 0)
+        error('gracefoReading:readL1b:badTimeVariable', ...
+            ['TimeVariable "%s" names %d part(s); it must be one variable or ', ...
+             'two joined by ''+'' (whole and fractional seconds).'], ...
+            timeVarOpt, numel(parts));
+    end
     idx = zeros(1, numel(parts));
     for p = 1:numel(parts)
         q = find(strcmpi(names, parts(p)), 1);

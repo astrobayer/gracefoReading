@@ -20,7 +20,8 @@ classdef testUtilities < matlab.unittest.TestCase
 %       MATLAB:badsubscript from the monotonicity check; partial
 %       exclusion and a single surviving record still concatenate and
 %       stay warning-free; a row, a column and a cellstr of the same
-%       file names give the identical result (G-01)
+%       file names give the identical result (G-01); files of another
+%       satellite or product (by file name) are refused (2.5.0)
 %     - decodeQualFlags: bit order (bit 0 rightmost), meanings taken
 %       from header attributes, undocumented bits, counts and
 %       fractions, flagNotFound and notBitString errors
@@ -55,9 +56,9 @@ classdef testUtilities < matlab.unittest.TestCase
 %     results = runtests('testUtilities');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-08-01
-%   Updated:  2026-09-27
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -130,6 +131,20 @@ classdef testUtilities < matlab.unittest.TestCase
             testCase.verifyEqual(aux.recordsPerFile, [2; 2]);
             testCase.verifyEqual(t(4,:), [51546, 0], 'AbsTol', 1e-9);
             testCase.verifySize(aux.qualflg, [4, 8]);   % concatenated
+        end
+
+        function testMultiRefusesOtherSatelliteOrProduct(testCase)
+            % ACT1B of C and D, joined, would read as one series (2.5.0).
+            c1 = testCase.writeSimple('ACT1B_2020-01-01_C_04.txt', [0; 43200], 0);
+            d2 = testCase.writeSimple('ACT1B_2020-01-02_D_04.txt', [86400; 129600], 100);
+            testCase.verifyError(@() gracefoReading.readL1bMulti([string(c1), string(d2)]), ...
+                'gracefoReading:readL1bMulti:inconsistentSatellite');
+            p2 = testCase.writeSimple('ACC1B_2020-01-02_C_04.txt', [86400; 129600], 100);
+            testCase.verifyError(@() gracefoReading.readL1bMulti([string(c1), string(p2)]), ...
+                'gracefoReading:readL1bMulti:inconsistentProduct');
+            c2 = testCase.writeSimple('ACT1B_2020-01-02_C_04.txt', [86400; 129600], 100);
+            t = gracefoReading.readL1bMulti([string(c1), string(c2)]);
+            testCase.verifySize(t, [4 2]);
         end
 
         function testMultiSingleFileEquivalence(testCase)

@@ -22,6 +22,10 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, options)
 %     - Files of different products, even when their column counts
 %       happen to agree. This is checked first, because it is the most
 %       informative thing to say about a bad list.
+%     - Files of different satellites. findItsgFiles without
+%       'Satellite' lists both GRACE-FO satellites; joined, GRACEFO-1 on
+%       one day and GRACEFO-2 on the next would read as one orbit with
+%       a jump of some 200 km and no warning.
 %
 %     The reference frame is deliberately NOT checked separately. It is
 %     derived from the product, and 'Frame' is forwarded to every file,
@@ -90,6 +94,8 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, options)
 %       the file list is empty
 %     gracefoReading:readItsgProductMulti:inconsistentProduct
 %       two files are different products
+%     gracefoReading:readItsgProductMulti:inconsistentSatellite
+%       two files are of different satellites
 %     gracefoReading:readItsgProductMulti:inconsistentColumns
 %       two files of the same product expose different observation
 %       columns, which means a malformed or mislabelled archive
@@ -99,7 +105,8 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, options)
 %   EXAMPLES
 %     % 1. a month of kinematic orbits in two lines
 %     files = gracefoReading.findItsgFiles(root, "kinematicOrbit", ...
-%         'DateRange', [datetime(2020,1,1) datetime(2020,1,31)]);
+%         'DateRange', [datetime(2020,1,1) datetime(2020,1,31)], ...
+%         'Satellite', "GRACEFO-1");
 %     [t, pos, aux] = gracefoReading.readItsgProductMulti(files);
 %
 %     % 2. exact epochs across the join, then look for gaps
@@ -109,9 +116,9 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, options)
 %   See also gracefoReading.findItsgFiles, gracefoReading.readItsgProduct,
 %            gracefoReading.readL1bMulti, gracefoReading.findGaps
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-09-14
-%   Updated:  2026-09-14
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -150,6 +157,8 @@ for i = 2:nFiles
     % equal frames by construction rather than by luck.
     localAssertSame({ref.product}, {auxAll{i}.product}, ...
         'inconsistentProduct', 'product', fileNames, i);
+    localAssertSame({ref.satellite}, {auxAll{i}.satellite}, ...
+        'inconsistentSatellite', 'satellite', fileNames, i);
     localAssertSame(ref.obsNames, auxAll{i}.obsNames, ...
         'inconsistentColumns', 'observation columns', fileNames, i);
 end

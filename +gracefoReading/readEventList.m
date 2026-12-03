@@ -105,7 +105,15 @@ function [events, aux] = readEventList(fileName, options)
 %       like any other zero and is NOT filtered out, because which
 %       defaults matter is the caller's decision.
 %     - TN-01 epochs are GPS seconds past the same epoch the L1B
-%       products use, so they need no leap-second handling. TN-01a
+%       products use, so they need no leap-second handling. The whole
+%       and fractional seconds are read from the token's digits apart,
+%       so the time column is within 7.3e-12 s of the file's epoch (as
+%       readL1b, LRI precision). A double of the whole tag would be up
+%       to 6e-8 s off; 45 ns on a real manoeuvre line up to 2.3.1/2.4.0.
+%       Only a tag in exponent form is read through the double.
+%     - A TN-01a date that is no calendar date (2018-02-30, month 13)
+%       is reported in aux.unparsableLines with the entries under it,
+%       not shifted into the next month by the date formula. TN-01a
 %       dates are calendar dates as the operators wrote them; no time
 %       scale is stated in the file and none is assumed here.
 %     - A TN-01 line whose value count does not match its declared
@@ -142,9 +150,9 @@ function [events, aux] = readEventList(fileName, options)
 %   See also gracefoReading.readL1b, gracefoReading.findGaps,
 %            gracefoReading.decodeQualFlags
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-09-22
-%   Updated:  2026-09-22
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -279,8 +287,8 @@ for i = 1:n
     end
 
     m = m + 1;
-    intSec = floor(epoch);
-    mjd = gracefoReading.internal.gpsSecondsToMjd(intSec, epoch - intSec);
+    [intSec, fracSec] = localSplitEpoch(tok(1), epoch);
+    mjd = gracefoReading.internal.gpsSecondsToMjd(intSec, fracSec);
     time(m, :) = mjd;
     sat(m) = upper(tok(2));
     key(m) = tok(3);
@@ -314,6 +322,12 @@ for i = 1:n
     if ~isempty(tokDate)
         y = str2double(tokDate{1}); mo = str2double(tokDate{2});
         d = str2double(tokDate{3});
+        if ~localIsCalendarDate(y, mo, d)
+            % 2018-02-30 would become 2018-03-02 by the civil formula
+            unparsable(end+1, 1) = i; %#ok<AGROW>
+            curMjd = [];
+            continue
+        end
         curMjd = [localDateToMjd(y, mo, d), 0];
         m = m + 1;
         time(m, :) = curMjd;
@@ -342,6 +356,39 @@ sat = strings(m, 1); key = strings(m, 1);
 vals = repmat({[]}, m, 1);
 tbl = localTable(time(1:m,:), sat, key, vals, txt(1:m), ...
     false(m, 1), true(m, 1), lineNo(1:m));
+end
+
+% ========================================================================
+function [intSec, fracSec] = localSplitEpoch(token, epoch)
+% Whole and fractional seconds from the token's own digits. A double of the
+% whole tag (~5.8e8 s, spacing 1.2e-7 s) would put the event up to 60 ns
+% off (45 ns on a real TN-01 manoeuvre line): the fraction is read alone.
+token = strtrim(string(token));
+parts = regexp(token, '^(\d+)(?:\.(\d*))?$', 'tokens', 'once');
+if isempty(parts)
+    % exponent or signed form: no digits to split, read through the double
+    intSec = floor(epoch);
+    fracSec = epoch - intSec;
+    return
+end
+intSec = str2double(parts(1));
+fracSec = 0;
+if numel(parts) > 1 && strlength(parts(2)) > 0
+    fracSec = str2double("0." + parts(2));
+end
+end
+
+% ========================================================================
+function ok = localIsCalendarDate(y, mo, d)
+% True for a real calendar date (no 2018-02-30, no month 13).
+ok = mo >= 1 && mo <= 12 && d >= 1;
+if ok
+    dim = [31 28 31 30 31 30 31 31 30 31 30 31];
+    if mod(y, 4) == 0 && (mod(y, 100) ~= 0 || mod(y, 400) == 0)
+        dim(2) = 29;
+    end
+    ok = d <= dim(mo);
+end
 end
 
 % ========================================================================

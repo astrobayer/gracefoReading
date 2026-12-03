@@ -119,6 +119,9 @@ function [report, summary] = downloadL1b(options)
 %     gracefoReading:downloadL1b:listingFailed   an index page of the
 %                                                server could not be read
 %     gracefoReading:downloadL1b:noListing       a page holds no index
+%     gracefoReading:downloadL1b:unparsableListing  a page links entries
+%                                                whose date or size it
+%                                                cannot read
 %     gracefoReading:downloadL1b:badDateRange    DateRange is not one or
 %                                                two days in order
 %     gracefoReading:downloadL1b:badSets         Sets repeats a set or
@@ -156,9 +159,9 @@ function [report, summary] = downloadL1b(options)
 %   See also gracefoReading.downloadL1a, gracefoReading.poolFiles,
 %            gracefoReading.verifyDataPool, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-12-02
-%   Updated:  2026-12-02
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 %             (Claude Opus 5.5, 2026-12-02 10:00)
 

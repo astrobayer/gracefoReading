@@ -114,9 +114,9 @@ function [time, obs, aux] = readItsgProduct(fileName, options)
 %       The reverse is not checked: a column documented as carried that
 %       happens to be all zero in one file is not reported, because a
 %       genuinely zero observation is legitimate.
-%     - One file per call. Reading a date range means calling this once
-%       per file and concatenating; there is no ITSG counterpart to
-%       readL1bMulti or findL1bFiles yet (HANDOVER.md, O-9).
+%     - One file per call. A date range is read with
+%       gracefoReading.findItsgFiles and
+%       gracefoReading.readItsgProductMulti.
 %     - No frame rotation and no interpolation are performed, and none
 %       are planned here - both are out of scope for this toolbox.
 %     - neutralDensity is published by the same server but is not in the
@@ -158,9 +158,9 @@ function [time, obs, aux] = readItsgProduct(fileName, options)
 %
 %   See also gracefoReading.readGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-09-14
-%   Updated:  2026-09-14
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

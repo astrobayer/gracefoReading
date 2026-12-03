@@ -36,7 +36,13 @@ function aux = filterAuxRecords(aux, keep, nRec)
 %       silently truncated. It currently covers header, obsNames,
 %       variableNames, fileName, product, timeVariable, timeSystem,
 %       epochDescription, epochMJD, the four record counts,
-%       variableUnits, variableAttributes, headerFormat and cacheHit.
+%       variableUnits, variableAttributes, headerFormat, cacheHit,
+%       variableFieldNames and classicHeaderFields.
+%     - A [1 x M] metadata field of a ONE-record file has as many rows
+%       as there are records, so the row test alone cannot tell it from
+%       per-record data: it is the protected list that keeps it. Up to
+%       2.4.0 variableFieldNames was not on it and came back [0 x M]
+%       when the only record was filtered out.
 %     - numRecordsActual keeps reporting the parsed count, not the
 %       count after filtering; the number removed is in
 %       numRecordsFlagged.
@@ -50,15 +56,16 @@ function aux = filterAuxRecords(aux, keep, nRec)
 %
 %   See also gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-08-01
-%   Updated:  2026-09-27
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 protected = {'header', 'obsNames', 'variableNames', 'fileName', 'product', ...
     'timeVariable', 'timeSystem', 'epochDescription', 'epochMJD', ...
     'numRecordsHeader', 'numRecordsActual', 'numRecordsFlagged', ...
-    'numRecordsZeroTime', 'variableUnits', 'variableAttributes', 'headerFormat', 'cacheHit'};
+    'numRecordsZeroTime', 'variableUnits', 'variableAttributes', 'headerFormat', ...
+    'cacheHit', 'variableFieldNames', 'classicHeaderFields'};
 fns = fieldnames(aux);
 for f = 1:numel(fns)
     if any(strcmp(fns{f}, protected)), continue; end

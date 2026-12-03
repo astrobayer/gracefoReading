@@ -62,12 +62,20 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %       printing it, so a write-then-read roundtrip is limited to about
 %       0.6 microseconds by the writer, not by this reader. Only a file
 %       whose digits carry true sub-microsecond information delivers it.
-%     - At most the first 15 fractional digits are used. The 15th digit
-%       of a day is 86 picoseconds, so this cannot affect a nanosecond
-%       result; digits beyond it are discarded rather than rounded.
-%     - Rounding the fractional digits to whole nanoseconds can reach a
-%       full day (a tag within about 43 ps of midnight). The carry into
-%       the MJD column is applied, so seconds of day stays in [0, 86400).
+%     - The nanosecond is the correctly rounded value of the first 18
+%       fractional digits, formed in exact integer arithmetic. Digits
+%       past the 18th (below 8.6e-14 s) are dropped; they can decide
+%       the rounding only for a tag within 8.6e-5 ns of a half
+%       nanosecond. Up to 2.4.0 the digits were cut at 15 BEFORE the
+%       rounding, which could round the wrong way (0.559 ns instead of
+%       0.441 ns from the file's value).
+%     - Rounding to whole nanoseconds can reach a full day (a tag
+%       within 0.5 ns of midnight). The carry into the MJD column is
+%       applied, so seconds of day stays in [0, 86400).
+%     - Every record line must hold the time and the declared data
+%       columns; a line with more or fewer values raises countMismatch
+%       naming the record, also when another line makes the total
+%       right (up to 2.4.0 the rows were shifted without notice).
 %     - Time tags must be plain fixed-point decimals. An exponential
 %       tag such as 5.8849e4 raises badTimeToken rather than being read
 %       through a double, because the digit path is what makes the
@@ -117,9 +125,9 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %
 %   See also gracefoReading.writeGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-08-01
-%   Updated:  2026-09-14
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

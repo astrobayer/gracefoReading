@@ -45,11 +45,14 @@ function [product, satellite, epochDate, ok] = parseItsgFileName(fileName)
 %                than inferring it from an empty product.
 %
 %   ACCURACY AND LIMITATIONS
-%     - The satellite segment is whatever precedes the product, so a
-%       name with extra leading underscores would put them there. No
-%       published ITSG name does; the segment is not validated against
-%       a list of satellites, because that list would be a second thing
-%       to keep current.
+%     - The satellite segment is everything before the FIRST underscore
+%       and the product everything between it and the date, so an
+%       underscore inside a satellite name would move part of it into
+%       the product ("GRACE_FO_1_kinematicOrbit_..." gives satellite
+%       "GRACE", product "FO_1_kinematicOrbit"). No published ITSG name
+%       has one; the segment is not validated against a list of
+%       satellites, because that list would be a second thing to keep
+%       current.
 %     - Only the name is read. Nothing here opens the file, so a file
 %       that has been renamed is described by its new name - which is
 %       why readItsgProduct offers a 'Product' override.
@@ -62,9 +65,9 @@ function [product, satellite, epochDate, ok] = parseItsgFileName(fileName)
 %
 %   See also gracefoReading.readItsgProduct, gracefoReading.findItsgFiles
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-09-14
-%   Updated:  2026-09-14
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

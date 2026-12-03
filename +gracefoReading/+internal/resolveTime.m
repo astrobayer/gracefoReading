@@ -91,6 +91,8 @@ function [timeColIdx, timeVarUsed, fracScale] = resolveTime(varNames, varAttrs, 
 %     gracefoReading:readL1b:noTime                no time tag identified
 %     gracefoReading:readL1b:timeVariableNotFound  override not in header
 %     gracefoReading:readL1b:unknownFracUnit       unsupported fraction unit
+%     gracefoReading:readL1b:badTimeVariable       override of more than two
+%                                                  parts, or an empty part
 %
 %   EXAMPLE
 %     % internal use only; called by parseDataSection:
@@ -99,14 +101,20 @@ function [timeColIdx, timeVarUsed, fracScale] = resolveTime(varNames, varAttrs, 
 %
 %   See also gracefoReading.readL1b, gracefoReading.internal.parseDataSection
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-08-01
-%   Updated:  2026-09-27
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 fracScale = 1;
 if override ~= ""
     parts = strtrim(split(override, '+'));
+    if numel(parts) > 2 || any(strlength(parts) == 0)
+        error('gracefoReading:readL1b:badTimeVariable', ...
+            ['TimeVariable "%s" names %d part(s); it must be one variable or ', ...
+             'two joined by ''+'' (whole and fractional seconds).'], ...
+            override, numel(parts));
+    end
     idx = zeros(1, numel(parts));
     for p = 1:numel(parts)
         i = find(strcmpi(varNames, parts(p)), 1);

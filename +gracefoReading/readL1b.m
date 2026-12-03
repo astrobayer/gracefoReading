@@ -59,7 +59,9 @@ function [time, obs, aux] = readL1b(fileName, options)
 %     'TimeVariable' - string, 1x1
 %                Override of the automatic time-tag detection: one
 %                variable name, or two joined by '+', e.g.
-%                "time_intg+time_frac".
+%                "time_intg+time_frac". A third part raises
+%                badTimeVariable (up to 2.4.0 it was dropped from the
+%                observations without notice).
 %                Options: any variable name declared in the header.
 %                Default: "" (automatic detection).
 %
@@ -252,6 +254,8 @@ function [time, obs, aux] = readL1b(fileName, options)
 %                                                 finite number
 %     gracefoReading:readL1b:badTimeRange         'TimeRange' is not two
 %                                                 finite epochs
+%     gracefoReading:readL1b:badTimeVariable      'TimeVariable' has more
+%                                                 than two parts
 %
 %   WARNINGS
 %     gracefoReading:readL1b:recordCountMismatch  header/actual count differ
@@ -288,7 +292,7 @@ function [time, obs, aux] = readL1b(fileName, options)
 %            gracefoReading.writeGroopsInstrument,
 %            gracefoReading.readGroopsInstrument, gracefoReading.version
 %
-%   Toolbox:  gracefoReading v2.4.0
+%   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

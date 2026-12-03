@@ -157,7 +157,7 @@ unpacked or renamed. For the GRACE-FO Level-1 rows, `gracefoReading.downloadL1b`
 | `GRACEFO/L1A/RL04/<yyyy>/` | GRACE-FO Level-1A RL04, one archive per day and set, as downloaded | `https://isdc-data.gfz.de/grace-fo/Level-1A/JPL/INSTRUMENT/RL04/<yyyy>/` | `gracefo_1A_<yyyy-mm-dd>_RL04.ascii.noLRI.tgz`, `gracefo_1A_<yyyy-mm-dd>_RL04.ascii.LRI.tgz`, `gracefo_1A_<yyyy-mm-dd>_RL04.ascii.ACX2.tgz` | NASA data policy (no restriction; cite the DOI in each file's header) |
 | `GRACE/L1B/JPL/RL02/<yyyy>/` | GRACE Level-1B RL02 (classic), one archive per day, as downloaded | `https://isdc-data.gfz.de/grace/Level-1B/JPL/INSTRUMENT/RL02/<yyyy>/` | `grace_1B_<yyyy-mm-dd>_02.tar.gz` | NASA data policy (no restriction; cite the DOI in each file's header) |
 | `ITSG/operational/<sat>/kinematicOrbit/<yyyy>/` | ITSG (TU Graz) operational kinematic orbits, one .gz file per day | `https://ftp.tugraz.at/pub/ITSG/satelliteOrbitProducts/operational/<sat>/kinematicOrbit/<yyyy>/` | `<sat>_kinematicOrbit_<yyyy-mm-dd>.txt.gz` | none stated; the server's README grants use and asks for an acknowledgment |
-| `GRACEFO/LRI1B/AEI_v54/<yyyy>/` | AEI alternative LRI1B v54, one tgz per month, as downloaded | `https://wolke7.aei.mpg.de/s/fDbWiMDKzEH56JK, folder v54 RECOMMENDED VERSION/2024-09-01_05Hz RECOMMENDED VERSION/<yyyy>/` | `<yyyy>-month<mm>_RL54_Level1B.tgz` | none stated: the files' header says license N/A and the release notes 2024-09-01 name none |
+| `GRACEFO/LRI1B/AEI_v54/<yyyy>/` | AEI alternative LRI1B v54, one tgz per month, as downloaded | `https://wolke7.aei.mpg.de/s/fDbWiMDKzEH56JK, folder v54 RECOMMENDED VERSION/2024-09-01_05Hz RECOMMENDED VERSION/<yyyy>/` | `<yyyy>-month<mm>_RL54_Level1B.tgz` | MIT (the owner, 2026-12-03; the files' header says license N/A) |
 
 `<sat>` is `GRACEFO-1`, `GRACEFO-2` (also `GRACE-1`, `GRACE-2`). A day's GRACE-FO
 instrument files are spread over the day's noLRI, LRI and ACX archives (measured for
@@ -170,7 +170,7 @@ folder, whose members are found by name (`LRI1B_*`) wherever the archive puts th
 AEI's share holds v54 in several sub-releases under the same file names (2023-04-04,
 2024-06-01, 2024-09-01 at 0.5 Hz and 0.2 Hz, 2025-08-01; read 2026-12-03); the pool
 folder does not say which one it holds, each file's header does (`product_version`).
-The catalogue names the one the share marks as recommended, 2024-09-01 at 0.5 Hz.
+The pool holds the one the share marks as recommended, 2024-09-01 at 0.5 Hz (the owner, 2026-12-03).
 
 ### 6.2 Products it reads
 

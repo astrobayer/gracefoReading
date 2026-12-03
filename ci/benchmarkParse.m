@@ -90,7 +90,7 @@ function result = benchmarkParse(options)
 %
 %   See also gracefoReading.readL1b, runCI
 %
-%   Toolbox:  gracefoReading v2.5.1
+%   Toolbox:  gracefoReading v2.5.2
 %   Created:  2026-09-22
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude

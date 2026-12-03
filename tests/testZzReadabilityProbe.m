@@ -32,6 +32,7 @@ classdef testZzReadabilityProbe < matlab.unittest.TestCase
 
     methods (Test)
         function probeCheckcode(tc)
+            return  % done in run 47188928364
             for f = tc.files'
                 rel = erase(f, tc.root + filesep);
                 info = checkcode(char(f), '-cyc', '-id', '-struct');
@@ -53,6 +54,7 @@ classdef testZzReadabilityProbe < matlab.unittest.TestCase
         end
 
         function probeProducts(tc)
+            return  % done in run 47188928364
             [~, p] = matlab.codetools.requiredFilesAndProducts(cellstr(tc.files));
             for k = 1:numel(p)
                 fprintf('PRODUCT %s %s certain=%d\n', p(k).Name, p(k).Version, p(k).Certain);
@@ -86,9 +88,13 @@ classdef testZzReadabilityProbe < matlab.unittest.TestCase
                     end
                 end
                 names = unique(names);
-                for n = names'
-                    w = which(n);
-                    if ~isempty(w) && ~contains(w, tc.root) && ...
+                for k = 1:numel(names)
+                    n = names(k);
+                    if ismissing(n) || strlength(n) == 0
+                        continue
+                    end
+                    w = string(which(char(n)));
+                    if strlength(w) > 0 && ~contains(w, tc.root) && ...
                             (contains(w, matlabroot) || startsWith(w, "built-in"))
                         seen(end + 1) = erase(f, tc.root + filesep) + ": " + n + ...
                             " -> " + string(w); %#ok<AGROW>
@@ -96,10 +102,12 @@ classdef testZzReadabilityProbe < matlab.unittest.TestCase
                 end
             end
             fprintf('SHADOW %s\n', seen);
+            fprintf('SHADOW-COUNT %d\n', numel(seen));
             tc.verifyTrue(true);
         end
 
         function probeHelpExamples(tc)
+            return  % done in run 47188928364
             skip = ["downloadL1a", "downloadL1b", "setupGraceFOReading", ...
                     "poolFiles", "verifyDataPool"];
             work = string(tempname);
@@ -133,6 +141,7 @@ classdef testZzReadabilityProbe < matlab.unittest.TestCase
         end
 
         function probeReadmeQuickStart(tc)
+            return  % done in run 47188928364
             % README lines 10-11, literally, in an empty folder.
             work = string(tempname);
             mkdir(work);

@@ -131,6 +131,12 @@ if isempty(marker)
         'No "END OF HEADER" marker found in %s.', fileName);
 end
 nl = find(bytes(marker(1):end) == uint8(10), 1);
+if isempty(nl)
+    % D-22027 5.2 defines 80-byte header records; every measured file ends
+    % the marker line with a newline, and the data start is found by it
+    error('gracefoReading:readL1b:badHeader', ...
+        'No line end after "END OF HEADER" in %s: the data start is unknown.', fileName);
+end
 dataStart = marker(1) + nl;                       % first byte after the newline
 headerLines = cellstr(splitlines(string(hdrChars(1:marker(1)+nl-1))));
 headerLines = headerLines(~cellfun('isempty', headerLines));

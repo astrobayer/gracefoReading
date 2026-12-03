@@ -35,6 +35,14 @@ accepted silently are refused.
 - `downloadL1a` / `downloadL1b`: an index page that links entries it cannot read (another date
   or size layout) raises `unparsableListing`. Up to 2.4.0 such a page read as an empty folder
   and the download reported nothing to fetch. Checked against the live RL04 2020 page.
+- Classic layouts checked against the GRACE Level-1B handbook JPL D-22027 v1.3 (now read):
+  ACC1B, SCA1B, GNV1B, KBR1B, THR1B, MAS1B and MAG1B match chapter 6 in field order, names,
+  byte sizes, signedness and units. AHK1B, which has no chapter-6 table, now carries its
+  qualflg meanings from Appendix B. Comments corrected: THR1B counters are uint32 (one said
+  int32); `parseClassicProduct` still called the layouts "assumed, not validated". The
+  handbook's own conflicts (MAG1B units nT/A in 1.5.1 against microT/mA in 6.8; AHK1B variable
+  length against 5.2) are recorded in `classicLayout`. A classic binary file without a line
+  end after `END OF HEADER` raises `readL1b:badHeader` instead of an index error.
 - Help corrected: `parseItsgFileName` (an underscore in a satellite name moves into the
   product, not the other way), `readItsgProduct` ("no ITSG counterpart to readL1bMulti" was
   out of date), `classicLayout` AHK1B (the two 1-byte fields are read unsigned; their sign is

@@ -65,11 +65,10 @@ function [timeMjd, timeNs, obs, aux] = parseClassicProduct(lines, hdrEnd, ...
 %                the parsed KEY : VALUE pairs with sanitized names.
 %
 %   ACCURACY AND LIMITATIONS
-%     - The built-in column layouts are ASSUMED from the GRACE
-%       Level-1B handbook and have NOT been validated against real
-%       classic files. Using them unverified risks silently mislabelled
-%       columns; obtain one real file per product and confirm, or pass
-%       'ColumnNames' explicitly.
+%     - The built-in column layouts are measured on real classic files
+%       and checked against the GRACE Level-1B handbook D-22027 v1.3
+%       (see gracefoReading.internal.classicLayout). A product without a
+%       layout needs 'ColumnNames'.
 %     - Classic qualflg may be stored as a decimal number rather than
 %       an 8-character bit string. In that case the column is treated
 %       as numeric auxiliary data and decodeQualFlags cannot decode it.
@@ -94,7 +93,7 @@ function [timeMjd, timeNs, obs, aux] = parseClassicProduct(lines, hdrEnd, ...
 %
 %   Toolbox:  gracefoReading v2.5.0
 %   Created:  2026-08-01
-%   Updated:  2026-09-27
+%   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 headerLines = cellstr(lines(1:hdrEnd));

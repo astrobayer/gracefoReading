@@ -52,7 +52,7 @@ classdef testDownloadL1 < matlab.unittest.TestCase
 %     results = runtests('testDownloadL1');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.5.0
+%   Toolbox:  gracefoReading v2.5.1
 %   Created:  2026-12-02
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

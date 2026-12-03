@@ -45,7 +45,7 @@ classdef testEventLists < matlab.unittest.TestCase
 %     results = runtests('testEventLists');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.5.0
+%   Toolbox:  gracefoReading v2.5.1
 %   Created:  2026-09-22
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

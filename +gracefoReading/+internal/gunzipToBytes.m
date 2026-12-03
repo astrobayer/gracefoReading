@@ -44,7 +44,9 @@ function bytes = gunzipToBytes(fileName)
 %   EXAMPLE
 %     % internal use only; called by readBytesMaybeGz and readTextMaybeGz
 %     % for a path ending in .gz:
-%     b = gracefoReading.internal.gunzipToBytes('ACT1B_2020-01-01_C_04.txt.gz');
+%     gz = gzip('ACT1B_2020-01-01_C_04.txt', tempname);   % make a .gz copy
+%     b = gracefoReading.internal.gunzipToBytes(gz{1});
+%     isequal(b, fileread('ACT1B_2020-01-01_C_04.txt') + 0)  % true for ASCII
 %
 %   See also gracefoReading.internal.readBytesMaybeGz,
 %            gracefoReading.internal.readTextMaybeGz

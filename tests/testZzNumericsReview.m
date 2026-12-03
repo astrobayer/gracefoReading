@@ -533,7 +533,7 @@ classdef testZzNumericsReview < matlab.unittest.TestCase
                     files(end+1) = dst; %#ok<AGROW>
                 end
                 t0 = tic;
-                suite = TestSuite.empty;
+                suite = matlab.unittest.Test.empty(1, 0);
                 for q = 1:numel(files)
                     suite = [suite, TestSuite.fromFile(files(q))]; %#ok<AGROW>
                 end

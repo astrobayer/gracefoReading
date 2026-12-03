@@ -49,7 +49,7 @@ function plan = buildfile()
 %       detect that a source file changed after docs ran; rerun the
 %       release task rather than individual tasks when in doubt.
 %
-%   EXAMPLES
+%   EXAMPLE
 %     % 1. everyday development loop
 %     buildtool test
 %

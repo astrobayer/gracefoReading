@@ -47,25 +47,21 @@ function [ok, stats] = checkQuaternionNorm(obs, aux, options)
 %                True where |norm(q) - 1| <= Tolerance; false for a
 %                record with a NaN component.
 %     stats - struct, 1x1
-%                Fields:
-%       numRecords - double, 1x1
-%                Records checked, N (since 2.6.0).
-%       n - double, 1x1
-%                Same value as numRecords (deprecated since 2.6.0, use
-%                numRecords).
-%       numViolations - double, 1x1
-%                Count of ok == false, NaN records included.
-%       maxDeviation - double, 1x1
-%                max |norm(q) - 1| over the records without NaN; NaN
-%                when there are none (also for N = 0, since 2.6.0).
-%       rmsDeviation - double, 1x1
-%                rms of (norm(q) - 1) over the records without NaN; NaN
-%                when there are none (also for N = 0).
-%       tolerance - double, 1x1
-%                Tolerance used.
-%       columns - double, [1 x 4]
-%                obs column indices in the order quatangle, quaticoeff,
-%                quatjcoeff, quatkcoeff.
+%                  numRecords     double, records checked, N (since 2.6.0)
+%                  n              double, the same value (deprecated
+%                                 since 2.6.0, use numRecords)
+%                  numViolations  double, count of ok == false, NaN
+%                                 records included
+%                  maxDeviation   double, max |norm(q) - 1| over the
+%                                 records without NaN; NaN when there
+%                                 are none (also for N = 0, since 2.6.0)
+%                  rmsDeviation   double, rms of (norm(q) - 1) over the
+%                                 records without NaN; NaN when there
+%                                 are none (also for N = 0)
+%                  tolerance      double, Tolerance used
+%                  columns        double [1 x 4], obs column indices
+%                                 in the order quatangle, quaticoeff,
+%                                 quatjcoeff, quatkcoeff
 %
 %   ACCURACY AND LIMITATIONS
 %     - The ASCII products store quaternion components with finite

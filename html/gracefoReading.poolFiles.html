@@ -30,7 +30,7 @@ a:hover { text-decoration: underline; }
 <pre class="syntax">files = gracefoReading.poolFiles(product, day)
 files = gracefoReading.poolFiles(product, day, Name, Value)</pre>
 <h2>Description</h2>
-<p>Answers &quot;give me the files of day D of this product from the data pool&quot; for the products the pool keeps as downloaded archives (docs/DATA_POOL.md sections 2 and 6, revised 2026-12-01): nothing in the pool is unpacked or renamed, so a day&#x27;s Level-1B files sit inside the day&#x27;s .tgz archives, and this function opens them.</p>
+<p>Answers &quot;give me the files of day D of this product from the data pool&quot; for the products the pool keeps as downloaded archives (docs/DATA_POOL.md sections 2 and 6, revised 2026-12-01): nothing in the pool is unpacked or renamed, so a day&#x27;s Level-1B and Level-1A files sit inside the day&#x27;s archives (.tgz, .tar.gz), and this function opens them.</p>
 <p>For every day asked for it composes the expected archive names from the catalogue (the same table setupGraceFOReading prints and section 6 shows), extracts each archive that is present into &lt;pool&gt;/cache/gracefoReading/&lt;path of the archive below the pool&gt;/ on first use (below tempdir where the pool is not writable) and reuses that extraction while the archive is unchanged. The members are then found by file name, recursively, so the archive&#x27;s internal folder layout does not matter. The result can be passed to readL1b, readL1bMulti and the other readers directly.</p>
 <p>Archives per product and day: &quot;GRACEFO-L1B&quot;  GRACEFO/L1B/RL04/&lt;yyyy&gt;/ gracefo_1B_&lt;yyyy-mm-dd&gt;_RL04.ascii.&lt;noLRI|LRI|ACX|ACX2&gt;.tgz &quot;GRACEFO-L1A&quot;  GRACEFO/L1A/RL04/&lt;yyyy&gt;/ gracefo_1A_&lt;yyyy-mm-dd&gt;_RL04.ascii.&lt;noLRI|LRI|ACX2&gt;.tgz &quot;GRACE-L1B&quot;    GRACE/L1B/JPL/RL02/&lt;yyyy&gt;/grace_1B_&lt;yyyy-mm-dd&gt;_02.tar.gz &quot;AEI-LRI1B&quot;    GRACEFO/LRI1B/AEI_v54/&lt;yyyy&gt;/ &lt;yyyy&gt;-month&lt;mm&gt;_RL54_Level1B.tgz (release v54) A day&#x27;s instrument files may be spread over several archives of that day (noLRI, LRI, ACX, ACX2); every one present is opened. The AEI archive holds a whole month, so of its members only those whose name contains the day (yyyy-mm-dd) are returned.</p>
 <h2>Input Arguments</h2>
@@ -46,6 +46,8 @@ files = gracefoReading.poolFiles(product, day, Name, Value)</pre>
 </ul>
 <h2>Errors</h2><table class="args"><tr><th>Error identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:poolFiles:Missing</td><td>no archive of a day is in the pool, or none holds the pattern while some are absent</td></tr><tr><td class="mono">gracefoReading:poolFiles:badDay</td><td>a day is not a datetime or yyyy-mm-dd</td></tr><tr><td class="mono">gracefoReading:poolFiles:unreadableArchive</td><td>an archive cannot be opened or holds no file</td></tr><tr><td class="mono">gracefoReading:poolFiles:cacheNotWritable</td><td>no cache folder can be written</td></tr><tr><td class="mono">gracefoReading:dataPool:notSet</td><td>no pool is set</td></tr><tr><td class="mono">gracefoReading:dataPool:notFolder</td><td>the pool is no folder</td></tr></table>
 <h2>Examples</h2>
+<pre class="example">% These examples need a data pool (DATAPOOL or the preference
+% astrobayer/dataPool) holding the archives of the days named.</pre>
 <p class="excap">the ACT1B file of GRACE-FO 1 on 2020-01-01, then read it</p>
 <pre class="example">f = gracefoReading.poolFiles(&quot;GRACEFO-L1B&quot;, &quot;2020-01-01&quot;, ...
    &#x27;Pattern&#x27;, &quot;ACT1B_*_C_04.txt&quot;);
@@ -58,5 +60,5 @@ f = gracefoReading.poolFiles(&quot;GRACEFO-L1B&quot;, days, &#x27;Pattern&#x27;,
 <pre class="example">f = gracefoReading.poolFiles(&quot;AEI-LRI1B&quot;, datetime(2019,6,1), ...
    &#x27;Pattern&#x27;, &quot;LRI1B_*&quot;);</pre>
 <h2>See Also</h2><p><a href="gracefoReading.downloadL1b.html"><code>gracefoReading.downloadL1b</code></a>, <a href="gracefoReading.downloadL1a.html"><code>gracefoReading.downloadL1a</code></a>, <a href="gracefoReading.findL1bFiles.html"><code>gracefoReading.findL1bFiles</code></a>, <a href="gracefoReading.readL1bMulti.html"><code>gracefoReading.readL1bMulti</code></a>, <a href="gracefoReading.dataPool.html"><code>gracefoReading.dataPool</code></a>, <a href="gracefoReading.verifyDataPool.html"><code>gracefoReading.verifyDataPool</code></a></p>
-<div class="footer">gracefoReading v2.5.2 &middot; 2026-12-03 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+<div class="footer">gracefoReading v2.6.0 &middot; 2026-12-03 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
 </body></html>

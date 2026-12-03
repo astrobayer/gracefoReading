@@ -59,7 +59,7 @@ function [gaps, stats] = findGaps(time, options)
 %                  secAfter       double, seconds of day of next record
 %                  durationSec    double, gap length in seconds
 %                  missingRecords double, round(durationSec/interval) - 1
-%                Empty table (G = 0) if the series is contiguous.
+%                If the series is contiguous, the table is empty (G = 0).
 %     stats - struct, 1x1
 %                  n              double, epochs analysed
 %                  nominalInterval double, sampling interval used [s]

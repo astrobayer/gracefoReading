@@ -74,8 +74,10 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, options)
 %                product, frame, frameDescription, frameSource,
 %                timeSystem, timeSystemSource, obsNames, obsUnits,
 %                groopsType, groopsTypeCode and epochDescription are
-%                taken from the first file and verified against the
-%                rest. Per-file, one row per file:
+%                taken from the first file. Product, satellite and
+%                obsNames are checked against every other file; the
+%                rest follow from the product. Per-file, one row per
+%                file:
 %                  fileNames      string [K x 1], the input list
 %                  satellites     string [K x 1]
 %                  epochDates     datetime [K x 1], from the file names

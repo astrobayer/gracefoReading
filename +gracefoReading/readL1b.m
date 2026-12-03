@@ -80,7 +80,7 @@ function [time, obs, aux] = readL1b(fileName, options)
 %                Decimal MJD means one number per bound, not the
 %                [MJD, seconds-of-day] pair that TimeFormat "mjd"
 %                returns; from such a pair use t(:,1) + t(:,2)/86400.
-%                A datetime with a TimeZone is refused (badTimeRange)
+%                Datetimes with a TimeZone are refused (badTimeRange)
 %                rather than converted, the bounds being read on the
 %                GPS time scale (since 2.6.0; before, MATLAB's own
 %                zoned/unzoned error).

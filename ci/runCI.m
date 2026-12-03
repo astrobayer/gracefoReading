@@ -79,7 +79,7 @@ function results = runCI(options)
 %       and the docs-in-sync check) runs as a separate CI job; runCI
 %       covers what MATLAB can verify.
 %
-%   EXAMPLES
+%   EXAMPLE
 %     % 1. local run, same reports as CI produces
 %     results = runCI();
 %     disp(table(results));

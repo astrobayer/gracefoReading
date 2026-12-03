@@ -2,7 +2,7 @@
   "toolbox": {
     "name": "gracefoReading",
     "title": "GRACE-FO Level-1B ASCII data reading toolbox",
-    "version": "2.5.2",
+    "version": "2.6.0",
     "date": "2026-12-03",
     "developedWith": "Matthias Weigelt with the help of Anthropic Claude Opus 5",
     "license": "MIT",
@@ -12,80 +12,86 @@
   "functions": [
     {
       "name": "readL1b",
-      "purpose": "Read one GRACE-FO Level-1B ASCII product file",
+      "purpose": "Read one GRACE-FO or classic GRACE Level-1B product file (ASCII, classic binary, .gz)",
       "syntax": [
         "[time, obs, aux] = gracefoReading.readL1b(fileName)",
         "[time, obs, aux] = gracefoReading.readL1b(fileName, Name, Value)"
       ],
-      "description": "Reads any GRACE-FO Level-1B RL04 ASCII product. The file's YAML header (terminated by \"# End of YAML header\") declares every data column via its \"variables:\" list; the reader is driven entirely by that header, with no per-product hard-coded layouts. Supported product features: single (gps_time) and split (time_intg + time_frac) time tags with unit-aware fractional scaling (seconds / milliseconds / microseconds); bit-string flag columns (qualflg, prod_flag) preserved as character bit patterns and decoded to logical bit matrices; variable-length records controlled by prod_flag (e.g. MAS1B), with absent values returned as NaN; gzip-compressed input; strict row-integrity checking with exact line-number reporting. Classic GRACE (2002-2017) files with \"KEY : VALUE\" headers terminated by \"END OF HEADER\" are detected automatically; because classic headers do not declare their columns, built-in per-product layouts (ACC1B, SCA1B, KBR1B, GNV1B; assumed from the GRACE L1B handbook, EXPERIMENTAL and not yet validated against real classic files) or the 'ColumnNames' option are used, and a warning is emitted. An optional content-hashed cache ('CacheDir') stores parsed results so repeated reads load instead of parse.",
+      "description": "Reads one Level-1B product file: a GRACE-FO ASCII product, a classic GRACE ASCII product or a classic GRACE binary product, each plain or gzip-compressed (.gz). The GRACE-FO Level-1B RL04 ASCII products (ACC1B/ACT1B, SCA1B, KBR1B, LRI1B, GNV1B, THR1B, MAS1B, ...) share one structure: a YAML header terminated by \"# End of YAML header\" whose \"variables:\" list declares every data column in order, followed by whitespace-delimited records. The reader is driven entirely by the file's own header, so no release-dependent column tables are hard-coded. Handled automatically: - single (gps_time, or CLK1B's receiver-time rcv_time) and split (time_intg + time_frac) time tags with unit-aware fractional scaling, read from each file's own header rather than assumed per product family: microseconds in the real IHK1B/MAS1B/THR1B/TNK1B files, nanoseconds in MAG1B, - bit-string flag columns (qualflg, prod_flag) preserved as character bit patterns and decoded into logical bit matrices, - prod_flag-controlled variable-length records (MAS1B, and the accelerometer housekeeping product AHK1B, whose declared columns are present per record exactly where their bit is set); absent values are returned as NaN, - declared names that are not MATLAB identifiers, such as AHK1B's \"TSU Z-\": the aux field is renamed under the variableNameAdjusted warning and stays distinct from its siblings, rather than colliding with them, - a trailing free-text column that the header declares as the remaining portion of each record (LHK1B's sensorname): it absorbs the rest of the line, spaces and all, instead of being counted as extra columns, - gzip-compressed input (.gz), decompressed in memory, - strict row-integrity checking with exact line-number reports, - optional content-hashed caching of parsed results. Classic GRACE (2002-2017) files, whose headers are \"KEY : VALUE\" records terminated by \"END OF HEADER\", are detected automatically, and so is the variant: the header's own \"FILE FORMAT 0=BINARY 1=ASCII\" record decides whether the data section is packed big-endian binary or whitespace-separated text. Classic headers do not declare their columns, so the layout comes from a per-product table - measured on real RL02 files, for the binary variant and for the ASCII one alike - or from the 'ColumnNames' option (ASCII only). See ACCURACY AND LIMITATIONS for what that distinction means.",
       "inputs": [
         {
           "name": "fileName",
           "size": "1x1",
           "type": "string / char",
-          "desc": "Path to a Level-1B ASCII product file, plain or gzip-compressed (\".gz\"; decompressed in memory via Java when available, temporary-file fallback otherwise). Must exist on disk (mustBeFile). Required, positional."
+          "desc": "Path to a Level-1B product file: GRACE-FO ASCII, classic GRACE ASCII or classic GRACE binary, plain or gzip-compressed (.gz). Validation: mustBeFile. Required, positional."
         },
         {
           "name": "'TimeVariable'",
           "size": "1x1",
           "type": "string",
-          "desc": "Override automatic time-tag detection. A single variable name (\"gps_time\") or two names joined with '+' (\"time_intg+time_frac\"); the fractional part is scaled by its declared units. Default \"\" (automatic)."
+          "desc": "Override of the automatic time-tag detection: one variable name, or two joined by '+', e.g. \"time_intg+time_frac\". A third part raises badTimeVariable (up to 2.4.0 it was dropped from the observations without notice). Options: any variable name declared in the header. Default \"\" (automatic detection)."
         },
         {
           "name": "'TimeRange'",
           "size": "1x2",
-          "type": "double (decimal MJD) or datetime",
-          "desc": "Inclusive time window; records outside it are discarded after parsing. Default [] (no restriction)."
+          "type": "double / datetime",
+          "desc": "Inclusive epoch window. Doubles are interpreted as decimal MJD, datetimes on the GPS time scale. Decided on the exact int64 tag: a datetime bound counts to the nanosecond; a decimal-MJD bound is widened by its own spacing (0.63 microsecond around MJD 58849), so a bound formed from a record's epoch keeps that record. Decimal MJD means one number per bound, not the [MJD, seconds-of-day] pair that TimeFormat \"mjd\" returns; from such a pair use t(:,1) + t(:,2)/86400. A datetime with a TimeZone is refused (badTimeRange) rather than converted, the bounds being read on the GPS time scale (since 2.6.0; before, MATLAB's own zoned/unzoned error). Default [] (no restriction)."
         },
         {
           "name": "'TimeFormat'",
           "size": "1x1",
           "type": "string",
-          "desc": "\"mjd\" (default): TIME is [N x 2] integer MJD + seconds of day. \"datetime\": TIME is [N x 1] datetime on the GPS time scale. \"gpsns\": TIME is [N x 1] int64 GPS nanoseconds past 2000-01-01 12:00:00, computed with exact integer arithmetic (lossless handoff to int64-nanosecond pipelines)."
+          "desc": "Representation of the TIME output. Options: \"mjd\" (integer MJD + seconds of day), \"datetime\" (GPS time scale), \"gpsns\" (int64 GPS nanoseconds past 2000-01-01 12:00:00). Default \"mjd\"."
         },
         {
           "name": "'ApplyQualityFlags'",
           "size": "1x1",
           "type": "logical",
-          "desc": "If true, records whose qualflg has ANY bit set are removed; the count is reported in aux.numRecordsFlagged. Mutually exclusive with 'QualityBitMask'. Default false."
+          "desc": "If true, every record whose qualflg has ANY bit set is removed; the number removed is reported in aux.numRecordsFlagged. Mutually exclusive with 'QualityBitMask'. Options: true | false. Default false."
         },
         {
           "name": "'QualityBitMask'",
           "size": "1xQ",
-          "type": "double (0-based bit numbers)",
-          "desc": "Remove records where any of the LISTED qualflg bits is set (selective alternative to 'ApplyQualityFlags'; specifying both raises conflictingQualityOptions). Default []."
+          "type": "double",
+          "desc": "Selective alternative to 'ApplyQualityFlags': removes records where any of the LISTED qualflg bits is set. Bit numbering is 0-based, bit 0 = rightmost character of the bit string. Bits beyond the flag width select nothing; they are named by the qualityBitOutOfRange warning (since 2.6.0; silently ignored before). Options: non-negative integers. Default [] (off)."
         },
         {
           "name": "'CacheDir'",
           "size": "1x1",
           "type": "string",
-          "desc": "Directory for content-hashed .mat parse caches (created if needed). The key covers file content, toolbox version and 'TimeVariable'/'ColumnNames'; TimeRange/TimeFormat/quality options are applied after loading, so one entry serves all of them. Default \"\" (off)."
+          "desc": "Directory for content-hashed .mat parse caches, created if it does not exist. The cache key is the SHA-256 digest of file content + toolbox version + 'TimeVariable' + 'ColumnNames'; TimeRange, TimeFormat and quality filtering are applied after loading, so one entry serves every combination of them. Default \"\" (caching disabled)."
         },
         {
           "name": "'ColumnNames'",
           "size": "1xC",
           "type": "string",
-          "desc": "Classic-format files only: explicit column names in file order, overriding the built-in layout. Default [] (use built-in table)."
+          "desc": "Classic ASCII files only: explicit column names in file order, overriding the built-in layout; an error (columnNamesNotForBinary) for classic binary files; ignored for YAML-header files, which declare their own. Default [] (use the built-in layout table)."
+        },
+        {
+          "name": "'DropZeroTime'",
+          "size": "1x1",
+          "type": "logical",
+          "desc": "If true, records whose time tag is exactly zero (2000-01-01 12:00:00, the tag epoch itself) are removed. Such records are placeholders, not data: real TIM1B_2020-01-02_D_04 carries 31 of them among 10 800. They are counted in aux.numRecordsZeroTime and reported by the zeroTime warning either way. Options: true | false. Default false (returned unchanged)."
         }
       ],
       "outputs": [
         {
           "name": "time",
           "size": "Nx2 or Nx1",
-          "type": "double, datetime, or int64",
-          "desc": "Per 'TimeFormat': [N x 2] double integer MJD + seconds of day (default, floor/mod arithmetic on the GPS-seconds count), datetime [N x 1], or int64 [N x 1] GPS nanoseconds (exact integer arithmetic)."
+          "type": "double / datetime / int64",
+          "desc": "Epochs according to 'TimeFormat': [N x 2] integer MJD and seconds of day (default), datetime on the GPS time scale, or int64 GPS nanoseconds. GRACE(-FO) time tags count continuous GPS seconds past 2000-01-01 12:00:00 with no leap seconds; the MJD split uses floor/mod arithmetic."
         },
         {
           "name": "obs",
           "size": "NxM",
           "type": "double",
-          "desc": "All observation columns: numeric variables that are not time tags, not char-typed (units: char), not bit-string flags (name containing \"flag\" or \"qualflg\") and not identifiers (name ending \"_id\"). Column j corresponds to aux.obsNames{j}. For prod_flag products, values whose bit was not set in a record are NaN."
+          "desc": "Observation columns: numeric variables that are not time tags, not char-typed, not bit-string flags and not \"_id\" identifiers. Column j corresponds to aux.obsNames{j}; values absent because of prod_flag are NaN."
         },
         {
           "name": "aux",
           "size": "1x1",
           "type": "struct",
-          "desc": "Auxiliary information and provenance; see the aux field table."
+          "desc": "Metadata and non-observation columns. Fields: obsNames, variableNames, variableFieldNames, variableUnits, variableAttributes, timeVariable, timeSystem, epochDescription, epochMJD, numRecordsHeader, numRecordsActual, numRecordsFlagged, numRecordsZeroTime, header, product, fileName, headerFormat ('yaml' | 'classic' (classic ASCII) | 'classicBinary'), cacheHit (logical), classicHeaderFields (classic only), qualflg / qualflgBits, prod_flag / prodFlagBits, and one field per further auxiliary column. epochMJD is 51544, the MJD of 2000-01-01 00:00:00; the tag epoch itself is 12:00 that day (MJD 51544.5), as aux.epochDescription states. The record counters: numRecordsActual = records parsed from the file, before any removal; numRecordsFlagged = parsed records that 'ApplyQualityFlags' or 'QualityBitMask' selects (0 if neither is set or the file has no qualflg), whether or not 'DropZeroTime' or 'TimeRange' also remove them; numRecordsZeroTime = parsed records whose time tag is exactly zero, whether or not 'DropZeroTime' removes them. Removals by 'TimeRange' are not counted; numRecordsActual minus size(time, 1) is the total removed. variableFieldNames gives, per declared variable, the aux field that carries it; it equals variableNames except where a declared name is not a valid or unique MATLAB field name. See the HTML reference page for the full table."
         }
       ],
       "auxFields": [
@@ -111,19 +117,25 @@
           "name": "variableNames",
           "size": "1xV",
           "type": "cellstr",
-          "desc": "All declared variables in file column order (V >= M)."
+          "desc": "All declared variables in file column order (V >= M), as declared in the header."
+        },
+        {
+          "name": "variableFieldNames",
+          "size": "1xV",
+          "type": "cellstr",
+          "desc": "Per declared variable, the aux field that carries it; equals variableNames except where a declared name is not a valid or unique MATLAB field name (variableNameAdjusted warning)."
         },
         {
           "name": "variableUnits",
           "size": "1x1",
           "type": "struct",
-          "desc": "Sanitized variable name -> declared unit string."
+          "desc": "Aux field name (see variableFieldNames) -> declared unit string."
         },
         {
           "name": "variableAttributes",
           "size": "1x1",
           "type": "struct",
-          "desc": "Sanitized variable name -> struct of all parsed header attributes (units, long_name, comment as char; flag_meanings, value_meanings as cellstr)."
+          "desc": "Aux field name (see variableFieldNames) -> struct of all parsed header attributes (units, long_name, comment as char; flag_meanings, value_meanings as cellstr)."
         },
         {
           "name": "timeVariable",
@@ -147,7 +159,7 @@
           "name": "epochMJD",
           "size": "1x1",
           "type": "double",
-          "desc": "51544 (2000-01-01 00:00:00)."
+          "desc": "51544, the MJD of 2000-01-01 00:00:00; the tag epoch itself is 12:00 that day (MJD 51544.5), as epochDescription states."
         },
         {
           "name": "numRecordsHeader",
@@ -159,13 +171,19 @@
           "name": "numRecordsActual",
           "size": "1x1",
           "type": "double",
-          "desc": "Records parsed from the file, before TimeRange/quality filtering."
+          "desc": "Records parsed from the file, before any removal. Removals by 'TimeRange' are not counted anywhere; numRecordsActual minus size(time, 1) is the total removed."
         },
         {
           "name": "numRecordsFlagged",
           "size": "1x1",
           "type": "double",
-          "desc": "Records removed by 'ApplyQualityFlags' (0 if disabled)."
+          "desc": "Parsed records that 'ApplyQualityFlags' or 'QualityBitMask' selects (0 if neither is set or the file has no qualflg), whether or not 'DropZeroTime' or 'TimeRange' also remove them."
+        },
+        {
+          "name": "numRecordsZeroTime",
+          "size": "1x1",
+          "type": "double",
+          "desc": "Parsed records whose time tag is exactly zero (2000-01-01 12:00:00), whether or not 'DropZeroTime' removes them."
         },
         {
           "name": "header",
@@ -195,7 +213,7 @@
           "name": "headerFormat",
           "size": "1x1",
           "type": "char",
-          "desc": "'yaml' (GRACE-FO) or 'classic' (GRACE 2002-2017)."
+          "desc": "'yaml' (GRACE-FO), 'classic' (classic GRACE ASCII) or 'classicBinary' (classic GRACE binary)."
         },
         {
           "name": "cacheHit",
@@ -213,73 +231,110 @@
       "errors": [
         {
           "id": "gracefoReading:readL1b:badHeader",
-          "cond": "No \"# End of YAML header\" marker found."
+          "cond": "No recognized header end marker."
         },
         {
           "id": "gracefoReading:readL1b:binaryNotSupported",
-          "cond": "Header indicates a binary-format file."
+          "cond": "GRACE-FO YAML header declares a binary format."
         },
         {
           "id": "gracefoReading:readL1b:noVariables",
-          "cond": "No variable declarations found in the header."
+          "cond": "No variables declared."
         },
         {
           "id": "gracefoReading:readL1b:noTime",
-          "cond": "No time-tag column could be identified automatically."
+          "cond": "No time tag identified."
         },
         {
           "id": "gracefoReading:readL1b:timeVariableNotFound",
-          "cond": "'TimeVariable' name(s) not present in the header."
+          "cond": "'TimeVariable' not in header."
         },
         {
           "id": "gracefoReading:readL1b:unknownFracUnit",
-          "cond": "Fractional time variable declares an unsupported unit."
+          "cond": "Unsupported time_frac unit."
         },
         {
           "id": "gracefoReading:readL1b:columnMismatch",
-          "cond": "A data line's token count violates the header layout (prod_flag-aware); the offending line number is reported."
+          "cond": "Row-integrity violation."
         },
         {
           "id": "gracefoReading:readL1b:noData",
-          "cond": "No data records found."
-        },
-        {
-          "id": "gracefoReading:readL1b:recordCountMismatch",
-          "cond": "(Warning) Declared num_records differs from the actual record count."
+          "cond": "No data records."
         },
         {
           "id": "gracefoReading:readL1b:conflictingQualityOptions",
-          "cond": "'ApplyQualityFlags' and 'QualityBitMask' specified together."
+          "cond": "Both quality options given."
+        },
+        {
+          "id": "gracefoReading:readL1b:badBitString",
+          "cond": "A classic ASCII column written as bit characters holds something that is not a bit string."
+        },
+        {
+          "id": "gracefoReading:readL1b:classicUndefinedProdFlagBit",
+          "cond": "A classic record sets a prod_flag bit its layout does not define; the field's width is unknown, so it is refused."
         },
         {
           "id": "gracefoReading:readL1b:unsupportedClassicProduct",
-          "cond": "Classic file without a built-in column layout and no 'ColumnNames' given."
+          "cond": "Classic file without a known layout and no 'ColumnNames'."
         },
         {
-          "id": "gracefoReading:readL1b:cacheUnavailable",
-          "cond": "(Warning) Content hashing unavailable (no JVM); parsed without cache."
+          "id": "gracefoReading:readL1b:classicRecordMismatch",
+          "cond": "Classic binary record length disagrees with the file."
         },
         {
-          "id": "gracefoReading:readL1b:classicExperimental",
-          "cond": "(Warning) Classic GRACE path used; the assumed column layout is not yet validated."
+          "id": "gracefoReading:readL1b:columnNamesNotForBinary",
+          "cond": "'ColumnNames' given for a classic BINARY product."
+        },
+        {
+          "id": "gracefoReading:readL1b:fileUnreadable",
+          "cond": "File could not be opened."
+        },
+        {
+          "id": "gracefoReading:readL1b:badClassicType",
+          "cond": "Unknown classic field type."
         },
         {
           "id": "gracefoReading:readL1b:badTimeToken",
-          "cond": "A time-tag token is not a finite number (line named)."
+          "cond": "A time-tag token is not a finite number."
         },
         {
           "id": "gracefoReading:readL1b:badTimeRange",
-          "cond": "'TimeRange' is not two finite epochs."
+          "cond": "'TimeRange' is not two finite epochs, or holds datetimes with a TimeZone."
         },
         {
           "id": "gracefoReading:readL1b:badTimeVariable",
-          "cond": "'TimeVariable' has more than two parts, or an empty part."
+          "cond": "'TimeVariable' has more than two parts or an empty part."
+        },
+        {
+          "id": "gracefoReading:readL1b:recordCountMismatch",
+          "cond": "(Warning) Header/actual count differ."
+        },
+        {
+          "id": "gracefoReading:readL1b:cacheUnavailable",
+          "cond": "(Warning) Hashing failed; parsed fresh."
+        },
+        {
+          "id": "gracefoReading:readL1b:classicExperimental",
+          "cond": "(Warning) Classic ASCII read with caller-supplied 'ColumnNames'."
+        },
+        {
+          "id": "gracefoReading:readL1b:variableNameAdjusted",
+          "cond": "(Warning) Declared variable name not usable as a struct field; aux field renamed."
+        },
+        {
+          "id": "gracefoReading:readL1b:zeroTime",
+          "cond": "(Warning) Records whose time tag is exactly zero; says whether 'DropZeroTime' removed them."
+        },
+        {
+          "id": "gracefoReading:readL1b:qualityBitOutOfRange",
+          "cond": "(Warning) 'QualityBitMask' names bits beyond the qualflg width (since 2.6.0)."
         }
       ],
       "examples": [
-        "[t, acc, aux] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');\nplot(t(:,2), acc(:,1))",
-        "% First hour only, as datetime, flagged records removed\n[t, q, aux] = gracefoReading.readL1b('SCA1B_2020-01-01_C_04.txt', ...\n    'TimeRange', [58849, 58849 + 3600/86400], ...\n    'TimeFormat', 'datetime', 'ApplyQualityFlags', true);",
-        "% int64 nanoseconds, cached, only clock-related bits filtered\n[tns, m, aux] = gracefoReading.readL1b('MAS1B_2020-01-01_C_04.txt', ...\n    'TimeFormat', 'gpsns', 'QualityBitMask', [6 7], 'CacheDir', 'l1bcache');"
+        "% 1. plain read of one daily accelerometer file\n[t, acc, aux] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');\nplot(t(:,2)/3600, acc(:, strcmp(aux.obsNames,'lin_accl_x')));",
+        "% 2. exact int64 nanoseconds, cached, selective flag filtering\n[tns, m, aux] = gracefoReading.readL1b('MAS1B_2020-01-01_C_04.txt', ...\n    'TimeFormat', 'gpsns', 'QualityBitMask', [6 7], ...\n    'CacheDir', 'l1bcache');",
+        "% 3. one hour of a KBR1B file as datetime (a .gz copy is read\n%    the same way, under its .gz name)\n[t, kbr] = gracefoReading.readL1b('KBR1B_2020-01-01_Y_04.txt', ...\n    'TimeFormat', 'datetime', ...\n    'TimeRange', [datetime(2020,1,1,0,0,0), datetime(2020,1,1,1,0,0)]);",
+        "% 4. a classic GRACE binary file; its header decides the variant\n[t, sca, aux] = gracefoReading.readL1b('SCA1B_2008-01-01_A_02.dat');\ndisp(aux.headerFormat)                 % classicBinary"
       ],
       "seealso": [
         "readL1bMulti",
@@ -294,88 +349,94 @@
     },
     {
       "name": "readL1bMulti",
-      "purpose": "Read and concatenate several GRACE-FO Level-1B ASCII files",
+      "purpose": "Read and concatenate several GRACE-FO or classic GRACE Level-1B files",
       "syntax": [
         "[time, obs, aux] = gracefoReading.readL1bMulti(fileNames)",
         "[time, obs, aux] = gracefoReading.readL1bMulti(fileNames, Name, Value)"
       ],
-      "description": "Calls gracefoReading.readL1b on each file (e.g. consecutive daily ACT1B files) and vertically concatenates the results into one continuous record. All files must expose the same observation columns (aux.obsNames); a mismatch raises an error rather than silently concatenating incompatible data. All name-value options of readL1b are accepted and forwarded unchanged to every per-file call. After concatenation, the combined time series is checked for strict monotonicity; a violation (wrong file order, duplicate days) raises warning gracefoReading:readL1bMulti:timeNotMonotonic.",
+      "description": "Calls gracefoReading.readL1b on each file (e.g. consecutive daily ACT1B files; GRACE-FO ASCII, classic GRACE ASCII or classic binary, plain or .gz) and concatenates the results into one continuous record. All files must expose the same observation columns (aux.obsNames) and be of one product and one satellite (the product and satellite segments of the L1B file name); a mismatch raises an error rather than silently joining incompatible data: the ACT1B of GRACE-FO C and D, joined, would read as one series. Per-file provenance is preserved in aux, and the concatenated time series is checked for strict monotonicity, which catches wrong file order and duplicate days. All name-value options are forwarded unchanged to readL1b.",
       "inputs": [
         {
           "name": "fileNames",
-          "size": "1xK",
-          "type": "string array / cellstr",
-          "desc": "K file paths in concatenation (typically chronological) order. Required, positional."
+          "size": "1xK or Kx1",
+          "type": "string / cellstr",
+          "desc": "Files in concatenation (typically chronological) order; K = number of files. Either orientation is accepted and normalised internally, so the column gracefoReading.findL1bFiles returns can be passed straight in. Validation: mustBeNonempty. Required, positional."
         },
         {
           "name": "'TimeVariable'",
           "size": "1x1",
           "type": "string",
-          "desc": "Forwarded to readL1b. Default \"\"."
+          "desc": "Forwarded to readL1b (time-tag override). Default \"\" (automatic detection)."
         },
         {
           "name": "'TimeRange'",
           "size": "1x2",
           "type": "double / datetime",
-          "desc": "Forwarded to readL1b. Default []."
+          "desc": "Forwarded to readL1b; applied to every file. Decimal MJD means one number per bound, not the [MJD, seconds-of-day] pair that TimeFormat \"mjd\" returns; from such a pair use t(:,1) + t(:,2)/86400. Default [] (no restriction)."
         },
         {
           "name": "'TimeFormat'",
           "size": "1x1",
           "type": "string",
-          "desc": "\"mjd\" (default), \"datetime\" or \"gpsns\"; forwarded to readL1b."
+          "desc": "Forwarded to readL1b. Options: \"mjd\" | \"datetime\" | \"gpsns\". Default \"mjd\"."
         },
         {
           "name": "'ApplyQualityFlags'",
           "size": "1x1",
           "type": "logical",
-          "desc": "Forwarded to readL1b. Default false."
+          "desc": "Forwarded to readL1b. Options: true | false. Default false."
         },
         {
           "name": "'QualityBitMask'",
           "size": "1xQ",
           "type": "double",
-          "desc": "Forwarded to readL1b. Default []."
+          "desc": "Forwarded to readL1b (0-based bit numbers). Default [] (off)."
         },
         {
           "name": "'CacheDir'",
           "size": "1x1",
           "type": "string",
-          "desc": "Forwarded to readL1b (per-file caching). Default \"\"."
+          "desc": "Forwarded to readL1b; caching is per file, so a partially cached series only parses the new files. Default \"\" (caching disabled)."
         },
         {
           "name": "'ColumnNames'",
           "size": "1xC",
           "type": "string",
-          "desc": "Forwarded to readL1b (classic files). Default []."
+          "desc": "Forwarded to readL1b (classic-format files only). Default [] (use the built-in layout table)."
+        },
+        {
+          "name": "'DropZeroTime'",
+          "size": "1x1",
+          "type": "logical",
+          "desc": "Forwarded to readL1b: removes records whose time tag is exactly zero. Each file still reports its own through readL1b's zeroTime warning. Options: true | false. Default false."
         }
       ],
       "outputs": [
         {
           "name": "time",
           "size": "Nx2 or Nx1",
-          "type": "double or datetime",
-          "desc": "Concatenated time records; N = total records kept across all files."
+          "type": "double / datetime / int64",
+          "desc": "Concatenated epochs in the requested format; N = total records kept across all files. N = 0 is a valid result (see ACCURACY AND LIMITATIONS); the column count is preserved, so an empty mjd result is 0x2 and an empty datetime/gpsns result is 0x1."
         },
         {
           "name": "obs",
           "size": "NxM",
           "type": "double",
-          "desc": "Concatenated observation matrix."
+          "desc": "Concatenated observation columns, ordered as aux.obsNames."
         },
         {
           "name": "aux",
           "size": "1x1",
           "type": "struct",
-          "desc": "Merged auxiliary information and per-file provenance; see the aux field table."
+          "desc": "obsNames, variableNames, variableFieldNames, variableUnits, variableAttributes, timeVariable, timeSystem, epochDescription, epochMJD taken from the first file (epochMJD is 51544, the MJD of 2000-01-01 00:00:00; the tag epoch itself is 12:00 that day, MJD 51544.5); fileNames [K x 1], products [K x 1], headers [K x 1], recordsPerFile [K x 1] (cumsum gives the split points), numRecordsHeader/Actual/Flagged/ZeroTime [K x 1] with readL1b's meaning per file (Flagged counts quality-option selections only), plus per-record auxiliary fields that are present with consistent type in every file, concatenated in file order; inconsistent fields are dropped with warning fieldDropped."
         }
       ],
       "auxFields": [
         {
-          "name": "obsNames / variableNames / variableUnits / variableAttributes / timeVariable / timeSystem / epochDescription / epochMJD",
+          "name": "obsNames / variableNames / variableFieldNames / variableUnits / variableAttributes / timeVariable / timeSystem / epochDescription / epochMJD",
           "size": "-",
           "type": "as in readL1b",
-          "desc": "Taken from the first file."
+          "desc": "Taken from the first file. epochMJD is 51544, the MJD of 2000-01-01 00:00:00; the tag epoch itself is 12:00 that day (MJD 51544.5)."
         },
         {
           "name": "fileNames",
@@ -411,13 +472,19 @@
           "name": "numRecordsActual",
           "size": "Kx1",
           "type": "double",
-          "desc": "Per-file parsed record counts."
+          "desc": "Per-file records parsed, before any removal (readL1b's meaning)."
         },
         {
           "name": "numRecordsFlagged",
           "size": "Kx1",
           "type": "double",
-          "desc": "Per-file removals by 'ApplyQualityFlags'."
+          "desc": "Per-file records selected by 'ApplyQualityFlags' or 'QualityBitMask' (quality-option selections only, readL1b's meaning)."
+        },
+        {
+          "name": "numRecordsZeroTime",
+          "size": "Kx1",
+          "type": "double",
+          "desc": "Per-file records whose time tag is exactly zero, whether or not 'DropZeroTime' removes them."
         },
         {
           "name": "<name>",
@@ -429,27 +496,33 @@
       "errors": [
         {
           "id": "gracefoReading:readL1bMulti:inconsistentVariables",
-          "cond": "Two or more files expose different observation column sets."
-        },
-        {
-          "id": "gracefoReading:readL1bMulti:fieldDropped",
-          "cond": "(Warning) An auxiliary field could not be concatenated consistently across files."
-        },
-        {
-          "id": "gracefoReading:readL1bMulti:timeNotMonotonic",
-          "cond": "(Warning) Concatenated time not strictly increasing (file order or duplicate days)."
+          "cond": "Observation columns differ between files."
         },
         {
           "id": "gracefoReading:readL1bMulti:inconsistentProduct",
-          "cond": "Two files are of different products (by file name)."
+          "cond": "Two files are of different products (file name)."
         },
         {
           "id": "gracefoReading:readL1bMulti:inconsistentSatellite",
-          "cond": "Two files are of different satellites (by file name)."
+          "cond": "Two files are of different satellites (file name)."
+        },
+        {
+          "id": "gracefoReading:readL1bMulti:fieldDropped",
+          "cond": "(Warning) Aux field not concatenable."
+        },
+        {
+          "id": "gracefoReading:readL1bMulti:timeNotMonotonic",
+          "cond": "(Warning) Time not strictly increasing across files."
+        },
+        {
+          "id": "gracefoReading:readL1bMulti:noRecordsInRange",
+          "cond": "(Warning) Filters ('TimeRange', a quality option or 'DropZeroTime') removed every record of every file."
         }
       ],
       "examples": [
-        "files = compose(\"ACT1B_2020-01-%02d_C_04.txt\", 1:5);\n[t, acc, aux] = gracefoReading.readL1bMulti(files);"
+        "% 1. two classic GRACE-A star-camera files of one product\nfiles = [\"SCA1B_2008-01-01_A_02.dat\", \"SCA1B_2008-01-20_A_03.dat\"];\n[t, sca, aux] = gracefoReading.readL1bMulti(files);\ndisp(aux.recordsPerFile');",
+        "% 2. the same files, cached and flag-filtered; for an archive,\n%    gracefoReading.findL1bFiles(folder, \"ACT1B\", ...) returns the\n%    file list\n[t, sca] = gracefoReading.readL1bMulti(files, ...\n    'ApplyQualityFlags', true, 'CacheDir', 'l1bcache');",
+        "% 3. a range the files do not cover: empty, not an error\ntr = [datetime(2019,12,31,0,0,0), datetime(2019,12,31,1,0,0)];\n[t, sca, aux] = gracefoReading.readL1bMulti(files, 'TimeRange', tr);\nif isempty(t)\n    fprintf('%d file(s) read, no record in range\\n', numel(aux.fileNames));\nend"
       ],
       "seealso": [
         "readL1b",
@@ -460,6 +533,57 @@
     {
       "name": "readItsgProduct",
       "purpose": "Read a TU Graz (ITSG) satellite orbit product",
+      "syntax": [
+        "[time, obs, aux] = gracefoReading.readItsgProduct(fileName)",
+        "[time, obs, aux] = gracefoReading.readItsgProduct(fileName, Name, Value)"
+      ],
+      "description": "Reads one operational satellite orbit product published by the Institute of Geodesy, TU Graz, from ftp.tugraz.at/pub/ITSG/satelliteOrbitProducts/, and returns it in the same [time, obs, aux] shape as gracefoReading.readL1b (but without readL1b's 'TimeRange' option: the whole file is returned). The products are GROOPS ASCII instrument files, so the parsing is done as in gracefoReading.readGroopsInstrument and this function adds what the file itself does not carry. Two things it adds are not cosmetic: ZERO-PADDED COLUMNS. The GROOPS ORBIT type always writes nine data columns - position, velocity and acceleration. A kinematicOrbit file carries position only, and its six velocity and acceleration columns are identically zero; a reducedDynamicOrbit file carries position and velocity, and its three acceleration columns are identically zero. Returning those zeros as observations would hand a caller a velocity of exactly 0 m/s for every epoch of a kinematic orbit, which differencing or integrating turns into silent nonsense. OBS therefore holds only the columns the product actually carries; the padding is named in aux.paddingColumns and returned untouched in aux.allColumns. Which columns are carried comes from the product documentation, and is CHECKED against the file: a padding column that is not identically zero raises the paddingNotZero warning rather than being quietly dropped. FRAME AND TIME SYSTEM. Neither is declared anywhere in these files - no header field, no filename suffix, nothing. They come from the product README instead, which states the frame per product and \"All times are GPS times\". Because that mapping is keyed on the product, and the product is identified from the file name, aux records not just the answer but how it was reached: aux.frameSource and aux.productSource. An unrecognised product is never given a frame by guesswork - aux.frame stays empty, unless the caller states one with 'Frame', and the productNotRecognised warning fires. The time system is not withheld with it: the README states \"All times are GPS times\" for the whole product set rather than per product, so aux.timeSystem is 'GPS' either way.",
+      "inputs": [
+        {
+          "name": "fileName",
+          "size": "1x1",
+          "type": "string / char",
+          "desc": "Path to an ITSG product file, plain or gzip-compressed (.gz), named <satellite>_<product>_<date>.txt[.gz] as published, e.g. GRACEFO-1_kinematicOrbit_2020-01-01.txt. Validation: mustBeFile. Required, positional."
+        },
+        {
+          "name": "'Product'",
+          "size": "1x1",
+          "type": "string",
+          "desc": "Override of the product identified from the file name, for a file that has been renamed. Options: \"kinematicOrbit\", \"kinematicOrbitCovariance\", \"reducedDynamicOrbit\", \"attitude\", \"nonConservativeForces\". Default \"\" (take it from the file name)."
+        },
+        {
+          "name": "'Frame'",
+          "size": "1x1",
+          "type": "string",
+          "desc": "Frame to record in aux.frame, overriding the documented one. Provided so a caller who knows better than this function is never blocked by it; the default is empty rather than a guess, so an omission stays distinguishable from a choice. Applies to an unrecognised product as well (since 2.6.0; before, it was ignored there), with aux.frameSource 'option'. Default \"\" (use the product documentation)."
+        },
+        {
+          "name": "'TimeFormat'",
+          "size": "1x1",
+          "type": "string",
+          "desc": "Representation of the TIME output, matching gracefoReading.readL1b. Options: \"mjd\" (integer MJD + seconds of day), \"datetime\" (GPS time scale), \"gpsns\" (int64 GPS nanoseconds past 2000-01-01 12:00:00). Default \"mjd\"."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "time",
+          "size": "Nx2 or Nx1",
+          "type": "double / datetime / int64",
+          "desc": "Epochs according to 'TimeFormat'. Recovered from the printed digits by integer arithmetic, which matters here: the kinematic products are corrected for receiver clock errors and are NOT on a constant sampling, and their epoch structure is finer than a double can hold."
+        },
+        {
+          "name": "obs",
+          "size": "NxM",
+          "type": "double",
+          "desc": "The columns the product actually carries, in file order. Column j is named by aux.obsNames{j} and carries the unit aux.obsUnits{j}. Zero-padding columns are NOT included; see DESCRIPTION."
+        },
+        {
+          "name": "aux",
+          "size": "1x1",
+          "type": "struct",
+          "desc": "Fields: product, productSource, satellite, epochDate, frame, frameDescription, frameSource, timeSystem (always 'GPS'), timeSystemSource, epochDescription (char, how the epochs are defined), obsNames, obsUnits, allColumns, allColumnNames, allColumnUnits, paddingColumns, groopsType, groopsTypeCode, numRecords, fileName, comments, and the full info struct of readGroopsInstrument as aux.groopsInfo. aux.frame (char) takes the values 'celestial' kinematicOrbit, kinematicOrbitCovariance, reducedDynamicOrbit 'satellite' nonConservativeForces 'satellite->celestial' attitude: the quaternion rotates the satellite frame (SRF) into the celestial one '' unrecognised product, no 'Frame' given or the text of 'Frame' when that option is given."
+        }
+      ],
       "auxFields": [
         {
           "name": "product",
@@ -489,31 +613,37 @@
           "name": "frame",
           "size": "1x1",
           "type": "char",
-          "desc": "Reference frame per the product documentation; '' when the product is not recognised."
+          "desc": "'celestial' (kinematicOrbit, kinematicOrbitCovariance, reducedDynamicOrbit), 'satellite' (nonConservativeForces), 'satellite->celestial' (attitude: the quaternion rotates the satellite frame (SRF) into the celestial one), '' for an unrecognised product without 'Frame', or the text of 'Frame' when that option is given."
         },
         {
           "name": "frameDescription",
           "size": "1x1",
           "type": "char",
-          "desc": "Full wording of what the frame means for this product."
+          "desc": "Full wording of what the frame means for this product; '' for an unrecognised product."
         },
         {
           "name": "frameSource",
           "size": "1x1",
           "type": "char",
-          "desc": "'productDocumentation', 'option' or 'undeclared'. The files declare no frame."
+          "desc": "'productDocumentation', 'option' (also for an unrecognised product, since 2.6.0) or 'undeclared'. The files declare no frame."
         },
         {
           "name": "timeSystem",
           "size": "1x1",
           "type": "char",
-          "desc": "'GPS' per the product documentation; '' when the product is not recognised."
+          "desc": "Always 'GPS': the product README states \"All times are GPS times\" for the whole product set, so also for an unrecognised product."
         },
         {
           "name": "timeSystemSource",
           "size": "1x1",
           "type": "char",
-          "desc": "'productDocumentation' or 'undeclared'."
+          "desc": "'productDocumentation'."
+        },
+        {
+          "name": "epochDescription",
+          "size": "1x1",
+          "type": "char",
+          "desc": "How the epochs are defined."
         },
         {
           "name": "obsNames / obsUnits",
@@ -546,6 +676,18 @@
           "desc": "Epoch type name and code from the file, e.g. 'ORBIT' and -6."
         },
         {
+          "name": "numRecords",
+          "size": "1x1",
+          "type": "double",
+          "desc": "Record count declared in the file's header."
+        },
+        {
+          "name": "fileName",
+          "size": "1x1",
+          "type": "string",
+          "desc": "Input path as given."
+        },
+        {
           "name": "groopsInfo",
           "size": "1x1",
           "type": "struct",
@@ -557,29 +699,104 @@
           "type": "cellstr",
           "desc": "Raw '#' header lines."
         }
+      ],
+      "errors": [
+        {
+          "id": "gracefoReading:readItsgProduct:columnCountMismatch",
+          "cond": "The file has fewer columns than the documented product needs."
+        },
+        {
+          "id": "gracefoReading:readItsgProduct:productNotRecognised",
+          "cond": "(Warning) Product not identified from the name and not given; no frame is recorded unless 'Frame' is given, and every column is returned as an observation. The time system is still 'GPS'."
+        },
+        {
+          "id": "gracefoReading:readItsgProduct:paddingNotZero",
+          "cond": "(Warning) A column the documentation calls zero padding is not identically zero in this file."
+        }
+      ],
+      "examples": [
+        "% 1. kinematic orbit: three position columns, not nine\n[t, pos, aux] = gracefoReading.readItsgProduct( ...\n    'GRACEFO-1_kinematicOrbit_2020-01-01.txt');\nfprintf('%s in the %s frame (%s)\\n', strjoin(aux.obsNames, ', '), ...\n    aux.frame, aux.frameSource);",
+        "% 2. exact epochs of a receiver-clock-corrected kinematic orbit\ntns = gracefoReading.readItsgProduct( ...\n    'GRACEFO-1_kinematicOrbit_2020-01-01.txt', 'TimeFormat', 'gpsns');\nfprintf('sampling is constant: %d\\n', numel(unique(diff(tns))) == 1);",
+        "% 3. a day of orbit and its epoch-wise covariance\n[tk, pos] = gracefoReading.readItsgProduct( ...\n    'GRACEFO-1_kinematicOrbit_2020-01-01.txt');\n[tc, cov] = gracefoReading.readItsgProduct( ...\n    'GRACEFO-1_kinematicOrbitCovariance_2020-01-01.txt');\n% cov columns are xx yy zz xy xz yz in m^2, on the same epochs as pos"
+      ],
+      "seealso": [
+        "readGroopsInstrument",
+        "readL1b"
       ]
     },
     {
       "name": "readItsgProductMulti",
       "purpose": "Read and concatenate several ITSG product files",
+      "syntax": [
+        "[time, obs, aux] = gracefoReading.readItsgProductMulti(fileNames)",
+        "[time, obs, aux] = gracefoReading.readItsgProductMulti(fileNames, ...",
+        "Name, Value)"
+      ],
+      "description": "Calls gracefoReading.readItsgProduct on each file - typically consecutive days of one product from gracefoReading.findItsgFiles - and concatenates the results into one continuous record. It is the ITSG counterpart of gracefoReading.readL1bMulti and follows the same rules, but, like readItsgProduct, has no 'TimeRange' option: every file is returned whole. Three things are refused rather than concatenated, because each would produce a result that looks continuous and is not: - Files whose observation columns differ. Stacking a kinematic orbit (3 position columns) on a reduced-dynamic one (6) would silently change what column 4 means partway down the matrix. - Files of different products, even when their column counts happen to agree. This is checked first, because it is the most informative thing to say about a bad list. - Files of different satellites. findItsgFiles without 'Satellite' lists both GRACE-FO satellites; joined, GRACEFO-1 on one day and GRACEFO-2 on the next would read as one orbit with a jump of some 200 km and no warning. The reference frame is deliberately NOT checked separately. It is derived from the product, and 'Frame' is forwarded to every file, so equal products already mean equal frames; a frame check here could never fire and would be a promise this function cannot keep. Epoch order is checked but not enforced: a non-increasing join raises the timeNotMonotonic warning naming the record and the file, because wrong file order and a genuine duplicate day look identical here and only the caller knows which it is.",
+      "inputs": [
+        {
+          "name": "fileNames",
+          "size": "Kx1 or 1xK",
+          "type": "string / cellstr",
+          "desc": "Paths in concatenation order, normally chronological; the [K x 1] column findItsgFiles returns is accepted. Each may be plain or gzip-compressed. An empty list raises noFiles rather than returning an ambiguous empty. Required, positional."
+        },
+        {
+          "name": "'Product'",
+          "size": "1x1",
+          "type": "string",
+          "desc": "Forwarded to readItsgProduct for every file. Default \"\" (take it from each file name)."
+        },
+        {
+          "name": "'Frame'",
+          "size": "1x1",
+          "type": "string",
+          "desc": "Forwarded to readItsgProduct for every file. Default \"\" (use the product documentation)."
+        },
+        {
+          "name": "'TimeFormat'",
+          "size": "1x1",
+          "type": "string",
+          "desc": "Representation of the TIME output, forwarded to readItsgProduct. Options: \"mjd\" (integer MJD + seconds of day), \"datetime\" (GPS time scale), \"gpsns\" (int64 GPS nanoseconds past 2000-01-01 12:00:00). Default \"mjd\"."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "time",
+          "size": "Nx2 or Nx1",
+          "type": "double / datetime / int64",
+          "desc": "Concatenated epochs; N is the total record count."
+        },
+        {
+          "name": "obs",
+          "size": "NxM",
+          "type": "double",
+          "desc": "Concatenated observations, the carried columns only. Zero padding is excluded per file, as in readItsgProduct."
+        },
+        {
+          "name": "aux",
+          "size": "1x1",
+          "type": "struct",
+          "desc": "product, frame, frameDescription, frameSource, timeSystem, timeSystemSource, obsNames, obsUnits, groopsType, groopsTypeCode and epochDescription are taken from the first file and verified against the rest. Per-file, one row per file: fileNames (string, Kx1): the input list; satellites (string, Kx1); epochDates (datetime, Kx1): from the file names; recordsPerFile (double, Kx1): rows actually read; cumsum gives the split points of time and obs; numRecords (double, Kx1): record count declared in each file's header; paddingColumns (cell, Kx1): as in readItsgProduct. allColumns is NOT concatenated; see LIMITATIONS."
+        }
+      ],
       "auxFields": [
         {
           "name": "product / frame / frameDescription / frameSource",
           "size": "1x1",
           "type": "char",
-          "desc": "Taken from the first file and verified against the rest."
+          "desc": "Taken from the first file and verified against the rest (equal products give equal frames)."
         },
         {
           "name": "timeSystem / timeSystemSource / epochDescription",
           "size": "1x1",
           "type": "char",
-          "desc": "As in readItsgProduct; 'GPS' for every ITSG product."
+          "desc": "Taken from the first file, as in readItsgProduct; 'GPS' for every ITSG product."
         },
         {
           "name": "obsNames / obsUnits",
           "size": "1xM",
           "type": "cellstr",
-          "desc": "Names and units of the concatenated OBS columns."
+          "desc": "Names and units of the concatenated OBS columns, taken from the first file; obsNames verified against the rest."
         },
         {
           "name": "groopsType / groopsTypeCode",
@@ -609,7 +826,7 @@
           "name": "recordsPerFile",
           "size": "Kx1",
           "type": "double",
-          "desc": "Records contributed by each file; cumsum gives the split points."
+          "desc": "Rows actually read from each file; cumsum gives the split points of time and obs."
         },
         {
           "name": "numRecords",
@@ -621,30 +838,62 @@
           "name": "paddingColumns",
           "size": "Kx1",
           "type": "cell",
-          "desc": "Per-file padding column indices; allColumns is deliberately not concatenated."
+          "desc": "Per-file padding column indices, as in readItsgProduct; allColumns is NOT concatenated."
         }
+      ],
+      "errors": [
+        {
+          "id": "gracefoReading:readItsgProductMulti:noFiles",
+          "cond": "The file list is empty."
+        },
+        {
+          "id": "gracefoReading:readItsgProductMulti:inconsistentProduct",
+          "cond": "Two files are different products."
+        },
+        {
+          "id": "gracefoReading:readItsgProductMulti:inconsistentSatellite",
+          "cond": "Two files are of different satellites."
+        },
+        {
+          "id": "gracefoReading:readItsgProductMulti:inconsistentColumns",
+          "cond": "Two files of the same product expose different observation columns, which means a malformed or mislabelled archive."
+        },
+        {
+          "id": "gracefoReading:readItsgProductMulti:timeNotMonotonic",
+          "cond": "(Warning) Concatenated epochs are not strictly increasing."
+        }
+      ],
+      "examples": [
+        "% 1. a month of kinematic orbits in two lines (root: the archive;\n%    here the current folder)\nroot = pwd;\nfiles = gracefoReading.findItsgFiles(root, \"kinematicOrbit\", ...\n    'DateRange', [datetime(2020,1,1) datetime(2020,1,31)], ...\n    'Satellite', \"GRACEFO-1\");\n[t, pos, aux] = gracefoReading.readItsgProductMulti(files);",
+        "% 2. exact epochs across the join, then look for gaps\ntns = gracefoReading.readItsgProductMulti(files, 'TimeFormat', 'gpsns');\ngaps = gracefoReading.findGaps(tns);"
+      ],
+      "seealso": [
+        "findItsgFiles",
+        "readItsgProduct",
+        "readL1bMulti",
+        "findGaps"
       ]
     },
     {
       "name": "decodeQualFlags",
-      "purpose": "Decode a bit-string flag column using header metadata",
+      "purpose": "Decode a bit-string flag column using the file's own header",
       "syntax": [
         "[bits, report] = gracefoReading.decodeQualFlags(aux)",
         "[bits, report] = gracefoReading.decodeQualFlags(aux, flagName)"
       ],
-      "description": "Decodes a bit-string flag column ('qualflg' by default, or e.g. 'prod_flag') of a previously read product. Bit meanings are taken from the flag_meanings attribute parsed out of the product file's own header (aux.variableAttributes), so the decoding is always consistent with the file actually read - no hard-coded, release-dependent bit tables. Both \"bit N = ...\" and \"bits N-M = ...\" header conventions are understood.",
+      "description": "Decodes a bit-string flag column of a previously read Level-1B product into a logical matrix and summarises how often each bit is set. The bit meanings are taken from the flag_meanings attribute in aux.variableAttributes: for GRACE-FO parsed out of the product file's own header, so the decoding always matches the file actually read; for classic GRACE, whose headers carry none, supplied by readL1b from the product's table in the GRACE Level-1B handbook (JPL D-22027 v1.3, chapter 6) since toolbox 1.3.0. Bits without a documented meaning are still reported, marked as not documented.",
       "inputs": [
         {
           "name": "aux",
           "size": "1x1",
           "type": "struct",
-          "desc": "Third output of readL1b / readL1bMulti; must contain the raw flag field (char [N x B]) and variableAttributes. Required, positional."
+          "desc": "Third output of gracefoReading.readL1b or readL1bMulti. Must contain the raw flag field as char [N x B]. The bit meanings are read from aux.variableAttributes.<flagName>.flag_meanings if present; without it every bit reads \"(not documented)\". Required, positional."
         },
         {
           "name": "flagName",
           "size": "1x1",
-          "type": "char / string",
-          "desc": "Name of the flag variable to decode. Optional, positional; default 'qualflg'."
+          "type": "string / char",
+          "desc": "Name of the flag variable to decode. Options: 'qualflg', 'prod_flag', or any other bit-string column present in aux. Default 'qualflg'. Optional, positional."
         }
       ],
       "outputs": [
@@ -652,59 +901,61 @@
           "name": "bits",
           "size": "NxB",
           "type": "logical",
-          "desc": "Column b corresponds to bit b-1 (bit 0 = rightmost character of the bit string)."
+          "desc": "Column b corresponds to bit b-1; bit 0 is the rightmost character of the bit string, following the GRACE-FO convention."
         },
         {
           "name": "report",
           "size": "Bx4",
           "type": "table",
-          "desc": "One row per bit: bit (double, 0-based), meaning (string, \"(not documented)\" if the header gives none), countSet (double, records with the bit set), fracSet (double, fraction of records with the bit set)."
+          "desc": "One row per bit, variables: bit (double): bit number (0-based); meaning (string): meaning from the header, or \"(not documented)\"; countSet (double): records with this bit set; fracSet (double): fraction of records, range 0 to 1."
         }
       ],
       "auxFields": [],
       "errors": [
         {
           "id": "gracefoReading:decodeQualFlags:flagNotFound",
-          "cond": "The named flag field does not exist in aux."
+          "cond": "The requested flag column is not present in aux."
         },
         {
           "id": "gracefoReading:decodeQualFlags:notBitString",
-          "cond": "The named aux field is not a raw char bit-string column."
+          "cond": "The requested column is not a character bit string."
         }
       ],
       "examples": [
-        "[t, q, aux] = gracefoReading.readL1b('SCA1B_2020-01-01_C_04.txt');\n[bits, report] = gracefoReading.decodeQualFlags(aux);\ndisp(report)"
+        "% 1. quality flags of an SCA1B day\n[t, q, aux] = gracefoReading.readL1b('SCA1B_2020-01-01_C_04.txt');\n[bits, report] = gracefoReading.decodeQualFlags(aux);\ndisp(report)",
+        "% 2. which MAS1B columns are actually present (prod_flag)\n[~, ~, auxM] = gracefoReading.readL1b('MAS1B_2020-01-01_C_04.txt');\n[~, rep] = gracefoReading.decodeQualFlags(auxM, 'prod_flag');\ndisp(rep(rep.fracSet > 0, :))"
       ],
       "seealso": [
-        "readL1b"
+        "readL1b",
+        "readL1bMulti"
       ]
     },
     {
       "name": "checkQuaternionNorm",
-      "purpose": "Unit-norm sanity check for SCA1B attitude quaternions",
+      "purpose": "Verify unit norm of SCA1B attitude quaternions",
       "syntax": [
         "[ok, stats] = gracefoReading.checkQuaternionNorm(obs, aux)",
-        "[ok, stats] = gracefoReading.checkQuaternionNorm(obs, aux, 'Tolerance', tol)"
+        "[ok, stats] = gracefoReading.checkQuaternionNorm(obs, aux, Name, Value)"
       ],
-      "description": "Checks, record by record, that the star-camera attitude quaternion read from an SCA1B product has unit norm. The four components are located by name (quatangle, quaticoeff, quatjcoeff, quatkcoeff) in aux.obsNames, so obs can be passed exactly as returned by readL1b. Rotation and coordinate transformations are deliberately out of scope for this toolbox (handled by a separate toolbox); only the norm sanity check is provided.",
+      "description": "Checks, record by record, that the star-camera attitude quaternion read from an SCA1B product has unit norm - a cheap and effective detector of parsing errors, column mix-ups and corrupt records before the attitude data enter any rotation. The four components are located by name (quatangle, quaticoeff, quatjcoeff, quatkcoeff) in aux.obsNames, so obs can be passed exactly as returned by readL1b. Convention: the quaternion is scalar-first. quatangle is the SCALAR part, the cosine of half the rotation angle - despite its name it is not an angle - and quaticoeff, quatjcoeff, quatkcoeff are the i, j and k coefficients of the vector part. The norm is sqrt(quatangle^2 + quaticoeff^2 + quatjcoeff^2 + quatkcoeff^2) per record; it does not depend on the component order. Rotation and coordinate transformations are deliberately out of scope for this toolbox; only the norm sanity check is provided.",
       "inputs": [
         {
           "name": "obs",
           "size": "NxM",
           "type": "double",
-          "desc": "Observation matrix from readL1b(Multi). Required, positional."
+          "desc": "Observation matrix from readL1b or readL1bMulti of an SCA1B product. Required, positional."
         },
         {
           "name": "aux",
           "size": "1x1",
           "type": "struct",
-          "desc": "Matching aux output; aux.obsNames locates the quaternion columns. Required, positional."
+          "desc": "Matching aux output; aux.obsNames is used to locate the four quaternion columns. Required, positional."
         },
         {
           "name": "'Tolerance'",
           "size": "1x1",
           "type": "double",
-          "desc": "Maximum allowed | norm(q) - 1 | per record. Default 1e-6."
+          "desc": "Maximum allowed absolute deviation |norm(q) - 1| per record. Options: any positive value; 1e-6 is loose enough for the ASCII rounding of the products and tight enough to expose real problems. Default 1e-6."
         }
       ],
       "outputs": [
@@ -712,73 +963,81 @@
           "name": "ok",
           "size": "Nx1",
           "type": "logical",
-          "desc": "true where | norm(q) - 1 | <= Tolerance."
+          "desc": "True where |norm(q) - 1| <= Tolerance; false for a record with a NaN component."
         },
         {
           "name": "stats",
           "size": "1x1",
           "type": "struct",
-          "desc": "Fields: n (records checked), numViolations, maxDeviation, rmsDeviation, tolerance, columns (1x4 obs column indices in order quatangle, i, j, k)."
+          "desc": "Fields: numRecords (double, 1x1): Records checked, N (since 2.6.0); n (double, 1x1): Same value as numRecords (deprecated since 2.6.0, use numRecords); numViolations (double, 1x1): Count of ok == false, NaN records included; maxDeviation (double, 1x1): max |norm(q) - 1| over the records without NaN; NaN when there are none (also for N = 0, since 2.6.0); rmsDeviation (double, 1x1): rms of (norm(q) - 1) over the records without NaN; NaN when there are none (also for N = 0); tolerance (double, 1x1): Tolerance used; columns (double, 1x4): obs column indices in the order quatangle, quaticoeff, quatjcoeff, quatkcoeff."
         }
       ],
       "auxFields": [],
       "errors": [
         {
           "id": "gracefoReading:checkQuaternionNorm:columnsNotFound",
-          "cond": "A quaternion column is absent from aux.obsNames (not an SCA1B-like product)."
+          "cond": "One of the four quaternion columns is absent from aux.obsNames, i.e. obs is not from an SCA1B-like product."
         }
       ],
       "examples": [
-        "[t, q, aux] = gracefoReading.readL1b('SCA1B_2020-01-01_C_04.txt');\n[ok, stats] = gracefoReading.checkQuaternionNorm(q, aux);\nfprintf('max |norm-1| = %.3g, violations: %d\\n', stats.maxDeviation, stats.numViolations);"
+        "% 1. quick verdict for one day\n[t, q, aux] = gracefoReading.readL1b('SCA1B_2020-01-01_C_04.txt');\n[ok, stats] = gracefoReading.checkQuaternionNorm(q, aux);\nfprintf('max |norm-1| = %.3g, violations: %d\\n', ...\n        stats.maxDeviation, stats.numViolations);",
+        "% 2. inspect the offending epochs\nbad = find(~ok);\ndisp(t(bad, :));"
       ],
       "seealso": [
-        "readL1b"
+        "readL1b",
+        "decodeQualFlags"
       ]
     },
     {
       "name": "writeGroopsInstrument",
-      "purpose": "Export time/observations as a GROOPS ASCII instrument file",
+      "purpose": "Export time and observations as a GROOPS ASCII instrument file",
       "syntax": [
         "gracefoReading.writeGroopsInstrument(fileName, time, data)",
         "gracefoReading.writeGroopsInstrument(fileName, time, data, Name, Value)"
       ],
-      "description": "Writes an ASCII instrument file in the GROOPS convention: a \"groops instrument version=<version>\" first line, a two-integer type/dimension header line, a lone record-count line, then one record per line as decimal MJD followed by the data values. Closes the loop from PO.DAAC Level-1B files read with this toolbox to GROOPS-based processing. Precision note: decimal MJD as a double resolves ~1.3 microseconds around MJD 58849, sufficient for 1 Hz Level-1B products; sub-microsecond timing should not round-trip through decimal MJD. Compatibility note: verify the version tag and type codes against the GROOPS release in use before production (see HANDOVER.md). Output always uses Unix line endings (LF) on all platforms, so exported files are byte-identical regardless of the writing platform.",
+      "description": "Writes an ASCII instrument file in the GROOPS convention groops instrument version=<version> <typeCode> <dataColumns> (type/dimension header) <numRecords> (record-count line) <decimalMJD> <data1> <data2> ... (one line per record) closing the loop from PO.DAAC Level-1B files read with this toolbox to GROOPS-based processing without intermediate scripts. Output always uses Unix line endings (LF) on every platform, so files written on Windows and Linux are byte-identical.",
       "inputs": [
         {
           "name": "fileName",
           "size": "1x1",
           "type": "string / char",
-          "desc": "Output path (overwritten if it exists). Required, positional."
+          "desc": "Output path; an existing file is overwritten. Required, positional."
         },
         {
           "name": "time",
           "size": "Nx2 or Nx1",
-          "type": "double or datetime",
-          "desc": "[N x 2] integer MJD + seconds of day (as returned by readL1b), or datetime [N x 1]. Required, positional."
+          "type": "double / datetime",
+          "desc": "Epochs as returned by gracefoReading.readL1b: integer MJD and seconds of day, or datetime on the GPS time scale (without a TimeZone). Converted to the decimal MJD that GROOPS expects. int64 GPS nanoseconds (readL1b 'TimeFormat' \"gpsns\") and a datetime with a TimeZone are refused with badTimeFormat (since 2.6.0; both failed before, with a less specific error). Required, positional."
         },
         {
           "name": "data",
           "size": "NxM",
           "type": "double",
-          "desc": "Observation columns to write. Required, positional."
+          "desc": "Observation columns to write; M may be zero, which produces a time-only file. Required, positional."
         },
         {
           "name": "'TypeCode'",
           "size": "1x1",
-          "type": "double (integer)",
-          "desc": "GROOPS epoch-type code written as the first integer of the type/dimension header. Default 0 (generic MISCVALUES-style)."
+          "type": "double",
+          "desc": "GROOPS epoch-type code written as the first integer of the type/dimension header. Options: integer-valued; 0 denotes a generic MISCVALUES-style record, other codes denote typed records (accelerometer, star camera, ...) as defined by the GROOPS release in use. Default 0."
         },
         {
           "name": "'Version'",
           "size": "1x1",
-          "type": "double (integer)",
-          "desc": "Version tag on the first line. Default 20200123."
+          "type": "double",
+          "desc": "Version tag written on the first line. Options: integer-valued, e.g. 20200123. Default 20200123."
+        },
+        {
+          "name": "'NumberFormat'",
+          "size": "1x1",
+          "type": "string",
+          "desc": "printf format applied to each data value (since 2.6.0; replaces 'Format'). Options: any valid floating-point conversion, e.g. \"%.16e\" for full double precision or \"%.6f\" for compact output. Default \"%.16e\"."
         },
         {
           "name": "'Format'",
           "size": "1x1",
           "type": "string",
-          "desc": "printf format per data value. Default \"%.16e\"."
+          "desc": "(deprecated since 2.6.0, use 'NumberFormat') The same printf format under its old name. Giving both raises conflictingOptions. Default \"\" (not given)."
         }
       ],
       "outputs": [
@@ -793,7 +1052,15 @@
       "errors": [
         {
           "id": "gracefoReading:writeGroopsInstrument:sizeMismatch",
-          "cond": "TIME and DATA record counts differ, or TIME has an invalid shape."
+          "cond": "Number of rows of time and data differ, or a numeric time is not [N x 2]."
+        },
+        {
+          "id": "gracefoReading:writeGroopsInstrument:badTimeFormat",
+          "cond": "Time is int64 GPS nanoseconds, or a datetime with a TimeZone."
+        },
+        {
+          "id": "gracefoReading:writeGroopsInstrument:conflictingOptions",
+          "cond": "'NumberFormat' and its deprecated alias 'Format' both given."
         },
         {
           "id": "gracefoReading:writeGroopsInstrument:openFailed",
@@ -801,7 +1068,8 @@
         }
       ],
       "examples": [
-        "[t, acc, aux] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');\ngracefoReading.writeGroopsInstrument('act.txt', t, acc(:,1:3));"
+        "% 1. export the three linear accelerations of one day\n[t, acc, aux] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');\ngracefoReading.writeGroopsInstrument('act.txt', t, acc(:,1:3));",
+        "% 2. typed record with compact formatting, then verify\ngracefoReading.writeGroopsInstrument('act.txt', t, acc(:,1:3), ...\n    'TypeCode', 3, 'NumberFormat', \"%.9e\");\n[t2, d2, info] = gracefoReading.readGroopsInstrument('act.txt');"
       ],
       "seealso": [
         "readGroopsInstrument",
@@ -810,31 +1078,32 @@
     },
     {
       "name": "version",
-      "purpose": "Toolbox version for programmatic checks",
+      "purpose": "Version and release metadata of the gracefoReading toolbox",
       "syntax": [
         "v = gracefoReading.version()",
         "[v, info] = gracefoReading.version()"
       ],
-      "description": "Returns the toolbox version string, allowing downstream scripts to assert a minimum version programmatically instead of trusting folder names.",
+      "description": "Returns the toolbox version as a semantic version string, allowing downstream scripts and processing chains to assert a minimum version programmatically instead of trusting folder names. The second output adds release metadata. The version string is also part of the cache key used by readL1b, so caches written by an older toolbox are never reused after an upgrade.",
       "inputs": [],
       "outputs": [
         {
           "name": "versionString",
           "size": "1xC",
           "type": "char",
-          "desc": "Semantic version, e.g. '2.0.0'."
+          "desc": "Semantic version, e.g. '1.1.0'."
         },
         {
           "name": "info",
           "size": "1x1",
           "type": "struct",
-          "desc": "Fields: version (char), date (char, 'yyyy-MM-dd'), developedWith (char), license (char)."
+          "desc": "Fields: version (char): same as versionString; date (char): release date 'yyyy-MM-dd'; developedWith (char): authorship and model note; license (char): 'MIT'."
         }
       ],
       "auxFields": [],
       "errors": [],
       "examples": [
-        "assert(string(gracefoReading.version()) >= \"2.2.0\")"
+        "% 1. simple assertion in a processing script\nassert(string(gracefoReading.version()) >= \"1.0.0\")",
+        "% 2. numeric comparison, robust beyond version 9\n% (this example asserted v >= 2.3 until 2026-09-08; the renumbering\n%  from 2.3.0 to 1.0.0 left it impossible to satisfy, which is what\n%  a runnable EXAMPLE section exists to expose)\nv = sscanf(gracefoReading.version(), '%d.%d.%d')';\nassert(v(1) > 1 || (v(1) == 1 && v(2) >= 0))"
       ],
       "seealso": [
         "readL1b"
@@ -842,30 +1111,36 @@
     },
     {
       "name": "findGaps",
-      "purpose": "Detect sampling gaps in an L1B time series",
+      "purpose": "Detect sampling gaps and contiguous segments in an L1B time series",
       "syntax": [
         "[gaps, stats] = gracefoReading.findGaps(time)",
         "[gaps, stats] = gracefoReading.findGaps(time, Name, Value)"
       ],
-      "description": "Analyses the epoch spacing of a time series read with readL1b(Multi) and reports every gap exceeding Tolerance times the nominal sampling interval, plus the resulting contiguous segments. Downstream processing (filtering, arc segmentation) requires contiguous data; this moves a routine preprocessing step into tested code. All three readL1b time formats are accepted.",
+      "description": "Analyses the epoch spacing of a time series read with gracefoReading.readL1b or readL1bMulti and reports every gap exceeding Tolerance times the nominal sampling interval, together with the contiguous segments between the gaps. Downstream processing - filtering, arc segmentation, differentiation - requires contiguous data, so this moves a routine and error-prone preprocessing step into tested code. All three readL1b time formats are accepted and produce identical results; gap epochs are always reported as MJD and seconds of day.",
       "inputs": [
         {
           "name": "time",
           "size": "Nx2 or Nx1",
           "type": "double / datetime / int64",
-          "desc": "[N x 2] (integer MJD, seconds of day), datetime [N x 1], or int64 GPS nanoseconds [N x 1]. Must be sorted ascending. Required, positional."
+          "desc": "Epochs as returned by readL1b: [N x 2] integer MJD and seconds of day, datetime on the GPS time scale, or int64 GPS nanoseconds past 2000-01-01 12:00:00. Must be sorted ascending. Required, positional."
+        },
+        {
+          "name": "'NominalInterval'",
+          "size": "1x1",
+          "type": "double",
+          "desc": "Nominal sampling interval in seconds (e.g. 1 for ACT1B, 5 for KBR1B, 2 for LRI1B, 3600 for MAS1B). (since 2.6.0; replaces 'NominalRate') Options: any positive value, or NaN to estimate the interval as the median of the epoch differences. Default NaN (estimate from the data)."
         },
         {
           "name": "'NominalRate'",
           "size": "1x1",
           "type": "double",
-          "desc": "Nominal sampling interval in seconds. Default NaN: estimated as the median epoch difference."
+          "desc": "(deprecated since 2.6.0, use 'NominalInterval') The same interval in seconds under its old name; the value is used exactly as 'NominalInterval' would use it. Giving both raises conflictingOptions, unless 'NominalInterval' is NaN, which leaves the alias in charge. Default [] (not given)."
         },
         {
           "name": "'Tolerance'",
           "size": "1x1",
           "type": "double",
-          "desc": "A step dt is a gap if dt > Tolerance * NominalRate. Default 1.5."
+          "desc": "A step dt counts as a gap when dt > Tolerance * NominalInterval. Options: any positive value; 1.5 tolerates jitter of half a sampling interval. Default 1.5."
         }
       ],
       "outputs": [
@@ -873,20 +1148,20 @@
           "name": "gaps",
           "size": "Gx8",
           "type": "table",
-          "desc": "One row per gap: indexBefore, indexAfter (record indices), mjdBefore/secBefore, mjdAfter/secAfter (epochs framing the gap), durationSec, missingRecords."
+          "desc": "One row per detected gap, variables: indexBefore (double): record index before the gap; indexAfter (double): record index after the gap; mjdBefore (double): integer MJD of last record; secBefore (double): seconds of day of last record; mjdAfter (double): integer MJD of next record; secAfter (double): seconds of day of next record; durationSec (double): gap length in seconds; missingRecords (double): round(durationSec/interval) - 1. Empty table (G = 0) if the series is contiguous."
         },
         {
           "name": "stats",
           "size": "1x1",
           "type": "struct",
-          "desc": "n, nominalRate [s], rateEstimated (logical), numGaps, totalMissing, longestGapSec, segments ([G+1 x 2] first/last record index of each contiguous segment)."
+          "desc": "Fields: n (double): epochs analysed; nominalInterval (double): sampling interval used [s] (since 2.6.0); nominalRate (double): the same value (deprecated since 2.6.0, use nominalInterval); rateEstimated (logical): true if estimated from data; numGaps (double): height(gaps); totalMissing (double): sum of missingRecords; longestGapSec (double): 0 if no gaps; segments (double, G+1x2): first and last record index of each contiguous segment; [0 x 2] for an empty series."
         }
       ],
       "auxFields": [],
       "errors": [
         {
           "id": "gracefoReading:findGaps:notSorted",
-          "cond": "Time series not sorted ascending."
+          "cond": "Time not ascending."
         },
         {
           "id": "gracefoReading:findGaps:badTimeFormat",
@@ -898,15 +1173,20 @@
         },
         {
           "id": "gracefoReading:findGaps:badNominalRate",
-          "cond": "'NominalRate' is not positive and finite (and not NaN)."
+          "cond": "'NominalInterval' (or 'NominalRate') is not positive and finite (and not NaN)."
         },
         {
           "id": "gracefoReading:findGaps:noNominalRate",
-          "cond": "The median epoch step is zero (long-format product); pass 'NominalRate'."
+          "cond": "The median step is zero; pass 'NominalInterval'."
+        },
+        {
+          "id": "gracefoReading:findGaps:conflictingOptions",
+          "cond": "'NominalInterval' and its alias 'NominalRate' both given."
         }
       ],
       "examples": [
-        "[t, obs, aux] = gracefoReading.readL1b('KBR1B_2020-01-01_Y_04.txt');\n[gaps, stats] = gracefoReading.findGaps(t);   % 5 s nominal, auto-estimated\ndisp(gaps)"
+        "% 1. automatic rate detection on a KBR1B day (5 s nominal)\n[t, kbr] = gracefoReading.readL1b('KBR1B_2020-01-01_Y_04.txt');\n[gaps, stats] = gracefoReading.findGaps(t);\nfprintf('%d gap(s), %d record(s) missing\\n', stats.numGaps, stats.totalMissing);",
+        "% 2. the contiguous segments, for processing each separately\n[~, stats] = gracefoReading.findGaps(t, 'NominalInterval', 5);\nfor s = 1:size(stats.segments, 1)\n    idx = stats.segments(s,1):stats.segments(s,2);\n    fprintf('segment %d: records %d to %d (%d epochs)\\n', ...\n        s, idx(1), idx(end), numel(idx));\nend"
       ],
       "seealso": [
         "readL1b",
@@ -917,46 +1197,46 @@
       "name": "findL1bFiles",
       "purpose": "Locate GRACE-FO L1B files in an archive by product and date",
       "syntax": [
-        "[files, report] = gracefoReading.findL1bFiles(archiveRoot, product)",
+        "files = gracefoReading.findL1bFiles(archiveRoot, product)",
         "[files, report] = gracefoReading.findL1bFiles(archiveRoot, product, Name, Value)"
       ],
-      "description": "Searches an archive folder (recursively by default) for PO.DAAC-named product files (e.g. ACT1B_2020-01-03_C_04.txt, also .txt.gz), sorts them chronologically and reports date coverage including missing calendar days. Together with readL1bMulti this turns multi-month batch reading into two lines. An empty result is returned (not an error) when nothing matches.",
+      "description": "Searches an archive folder for PO.DAAC-named product files, for example ACT1B_2020-01-03_C_04.txt or the gzipped variant ACT1B_2020-01-03_C_04.txt.gz, sorts them chronologically and reports date coverage including calendar days without a file. Together with readL1bMulti this reduces multi-month batch reading to two lines. Files whose names do not match the PO.DAAC pattern are ignored, and an empty result is returned rather than raised as an error, so the function can be used to probe an archive. The folder may also hold the archives as downloaded (docs/DATA_POOL.md section 2): gracefo_1B_*.tgz, gracefo_1A_*.tgz, grace_1B_*.tar.gz and the AEI v54 <yyyy>-month<mm>_RL54_Level1B.tgz. Each such archive whose day (or month) can fall into 'DateRange' is extracted into the pool's cache on first use (<pool>/cache/gracefoReading/..., below tempdir where the archive is outside the pool or the pool is not writable), and its members are searched like loose files. The returned paths of those members point into the cache.",
       "inputs": [
         {
           "name": "archiveRoot",
           "size": "1x1",
           "type": "string / char",
-          "desc": "Folder to search (mustBeFolder). Required, positional."
+          "desc": "Folder to search. Validation: mustBeFolder. Required, positional."
         },
         {
           "name": "product",
           "size": "1x1",
           "type": "string",
-          "desc": "Product id, e.g. \"ACT1B\", \"KBR1B\". Required, positional."
+          "desc": "Product identifier as it appears at the start of the file name. Options: \"ACT1B\", \"ACC1B\", \"SCA1B\", \"KBR1B\", \"LRI1B\", \"GNV1B\", \"THR1B\", \"MAS1B\", ... Required, positional."
         },
         {
           "name": "'DateRange'",
-          "size": "1x2",
-          "type": "datetime",
-          "desc": "Inclusive date window. Default [] (all dates)."
+          "size": "1x1 or 1x2",
+          "type": "datetime / string / char",
+          "desc": "Inclusive date window; order of the two elements is irrelevant, one element is one day, and the time of day of a datetime bound is ignored. Also defines the span over which missing days are reported. \"yyyy-mm-dd\" text is accepted as in gracefoReading.downloadL1b (since 2.6.0). Default [] (all dates found)."
         },
         {
           "name": "'Satellite'",
           "size": "1x1",
           "type": "string",
-          "desc": "\"C\", \"D\" or \"Y\". Default \"\" (any)."
+          "desc": "Satellite letter in the file name, compared case-sensitively (upper case, as in the names). A value longer than one letter is refused (badSatellite, since 2.6.0). Options: \"C\" | \"D\" (GRACE-FO 1 and 2), \"Y\" (dual-satellite products such as KBR1B/LRI1B), \"\" for any. GRACE-FO 1 = C (L1B file names) = GRACEFO-1 (ITSG) = GRACEC (TN-01); GRACE-FO 2 = D = GRACEFO-2 = GRACED. Default \"\" (any satellite)."
         },
         {
           "name": "'Release'",
           "size": "1x1",
           "type": "string",
-          "desc": "Release tag in the file name. Default \"04\"."
+          "desc": "Release tag in the file name. Options: \"04\", \"03\", ... Default \"04\"."
         },
         {
           "name": "'Recursive'",
           "size": "1x1",
           "type": "logical",
-          "desc": "Search subfolders. Default true."
+          "desc": "Search subfolders as well, which suits archives organised by year or month. Options: true | false. Default true."
         }
       ],
       "outputs": [
@@ -964,143 +1244,800 @@
           "name": "files",
           "size": "Kx1",
           "type": "string",
-          "desc": "Full paths sorted by date (then satellite); empty if nothing found."
+          "desc": "Full paths sorted by date and then satellite; empty string array if nothing matches."
         },
         {
           "name": "report",
           "size": "1x1",
           "type": "struct",
-          "desc": "dates (datetime Kx1), satellites (string Kx1), firstDate, lastDate (NaT if empty), missingDates (calendar days without a file inside the covered span or 'DateRange')."
+          "desc": "Fields: dates (datetime, Kx1): date of each file; satellites (string, Kx1): satellite letters; firstDate (datetime): NaT if no files; lastDate (datetime): NaT if no files; missingDates (datetime, Dx1): calendar days with no file inside [firstDate, lastDate], or inside 'DateRange' when it is given."
         }
       ],
       "auxFields": [],
-      "errors": [],
+      "errors": [
+        {
+          "id": "gracefoReading:findL1bFiles:unreadableArchive",
+          "cond": "An archive in the folder cannot be opened or holds no file (an empty result is not an error)."
+        },
+        {
+          "id": "gracefoReading:findL1bFiles:cacheNotWritable",
+          "cond": "No cache folder can be written."
+        },
+        {
+          "id": "gracefoReading:findL1bFiles:badSatellite",
+          "cond": "'Satellite' is longer than one letter."
+        },
+        {
+          "id": "gracefoReading:findL1bFiles:badDateRange",
+          "cond": "'DateRange' is neither datetime nor one or two \"yyyy-mm-dd\" texts."
+        }
+      ],
       "examples": [
-        "files = gracefoReading.findL1bFiles(root, \"ACT1B\", ...\n    'DateRange', [datetime(2020,1,1) datetime(2020,1,31)], 'Satellite', \"C\");\n[t, acc, aux] = gracefoReading.readL1bMulti(files);"
+        "% 1. one month of ACT1B for GRACE-FO 1, then read it\narchive = pwd;\nfiles = gracefoReading.findL1bFiles(archive, \"ACT1B\", ...\n    'DateRange', [datetime(2020,1,1) datetime(2020,1,31)], ...\n    'Satellite', \"C\");\n[t, acc, aux] = gracefoReading.readL1bMulti(files);",
+        "% 2. one day given as text; a folder of archives as downloaded, e.g.\n%    yearDir = fullfile(gracefoReading.dataPool(), 'GRACEFO', 'L1B', 'RL04', '2020'),\n%    is searched the same way\nfiles = gracefoReading.findL1bFiles(archive, \"ACT1B\", 'Satellite', \"C\", ...\n    'DateRange', \"2020-01-01\");",
+        "% 3. check archive completeness before a long run\n[~, rep] = gracefoReading.findL1bFiles(archive, \"KBR1B\", 'Satellite', \"Y\");\nfprintf('%s .. %s, %d day(s) missing\\n', string(rep.firstDate), ...\n        string(rep.lastDate), numel(rep.missingDates));"
       ],
       "seealso": [
         "readL1bMulti",
-        "readL1b"
+        "readL1b",
+        "findGaps",
+        "poolFiles"
       ]
     },
     {
       "name": "findItsgFiles",
       "purpose": "Locate ITSG product files in an archive by product and date",
-      "auxFields": [
+      "syntax": [
+        "[files, report] = gracefoReading.findItsgFiles(archiveRoot, product)",
+        "[files, report] = gracefoReading.findItsgFiles(archiveRoot, product, ...",
+        "Name, Value)"
+      ],
+      "description": "Searches an archive folder, recursively by default, for TU Graz (ITSG) product files named <satellite>_<product>_<date>.txt or .txt.gz, sorts them chronologically and reports the coverage including missing calendar days. With gracefoReading.readItsgProductMulti this turns a month of orbits into two lines. It is the ITSG counterpart of gracefoReading.findL1bFiles: it sorts by date, then satellite, reports missing days the same way, takes 'DateRange' in the same forms (bounds in either order, time of day ignored), and returns an empty result rather than an error when nothing matches. It differs in that - report also carries products and compressed; - 'Satellite' is the full name segment (\"GRACEFO-1\"), not a letter, and is compared case-sensitively as published; - there is no 'Release' option, only .txt and .txt.gz files are listed, and downloaded archives (.tgz) are not opened; - the product is matched exactly through the parsed name, not as a file-name prefix. The product must be given exactly as it appears in the name. The release-1.0 density products are published as neutralDensity_ACC and neutralDensity_KIN, and those are the product names: one is derived from accelerometer data and the other from kinematic orbits, so \"neutralDensity\" deliberately matches neither.",
+      "inputs": [
         {
-          "name": "dates",
-          "size": "Kx1",
-          "type": "datetime",
-          "desc": "Date parsed from each file name."
-        },
-        {
-          "name": "satellites",
-          "size": "Kx1",
-          "type": "string",
-          "desc": "Satellite parsed from each file name."
-        },
-        {
-          "name": "products",
-          "size": "Kx1",
-          "type": "string",
-          "desc": "Product parsed from each file name."
-        },
-        {
-          "name": "compressed",
-          "size": "Kx1",
-          "type": "logical",
-          "desc": "true for a .gz file."
-        },
-        {
-          "name": "firstDate / lastDate",
+          "name": "archiveRoot",
           "size": "1x1",
-          "type": "datetime",
-          "desc": "Coverage span; NaT when nothing matched."
+          "type": "string / char",
+          "desc": "Folder to search. Validation: mustBeFolder. Required, positional."
         },
         {
-          "name": "missingDates",
-          "size": "Mx1",
-          "type": "datetime",
-          "desc": "Calendar days with no file inside the covered span or 'DateRange'."
+          "name": "product",
+          "size": "1x1",
+          "type": "string",
+          "desc": "Product segment of the file name, e.g. \"kinematicOrbit\", \"reducedDynamicOrbit\", \"attitude\", \"kinematicOrbitCovariance\", \"nonConservativeForces\". Required, positional."
+        },
+        {
+          "name": "'DateRange'",
+          "size": "1x1 or 1x2",
+          "type": "datetime / string / char",
+          "desc": "Inclusive date window, compared against the date in the file name; order of the two elements is irrelevant, one element is one day, and the time of day is ignored. \"yyyy-mm-dd\" text is accepted as in gracefoReading.downloadL1b (since 2.6.0). Default [] (every date found)."
+        },
+        {
+          "name": "'Satellite'",
+          "size": "1x1",
+          "type": "string",
+          "desc": "Satellite segment to keep, e.g. \"GRACEFO-1\". Compared case-sensitively, as published (\"gracefo-1\" matches nothing). GRACE-FO 1 = C (L1B file names) = GRACEFO-1 (ITSG) = GRACEC (TN-01); GRACE-FO 2 = D = GRACEFO-2 = GRACED. Default \"\" (any satellite)."
+        },
+        {
+          "name": "'Recursive'",
+          "size": "1x1",
+          "type": "logical",
+          "desc": "Search subfolders. The server lays products out by year, so the default is true. Options: true | false. Default true."
         }
+      ],
+      "outputs": [
+        {
+          "name": "files",
+          "size": "Kx1",
+          "type": "string",
+          "desc": "Full paths sorted by date, then by satellite. Empty when nothing matches, which is not an error."
+        },
+        {
+          "name": "report",
+          "size": "1x1",
+          "type": "struct",
+          "desc": "Fields: dates (datetime, Kx1): one per file; satellites (string, Kx1); products (string, Kx1): the product actually parsed from each name; compressed (logical, Kx1): true for .gz; firstDate (datetime): NaT when empty; lastDate (datetime): NaT when empty; missingDates (datetime): calendar days with no file inside the covered span or 'DateRange'."
+        }
+      ],
+      "auxFields": [],
+      "errors": [
+        {
+          "id": "gracefoReading:findItsgFiles:badDateRange",
+          "cond": "'DateRange' is neither datetime nor one or two \"yyyy-mm-dd\" texts."
+        }
+      ],
+      "examples": [
+        "% 1. a month of kinematic orbits, with coverage (root: the archive;\n%    here the current folder)\nroot = pwd;\n[files, report] = gracefoReading.findItsgFiles(root, \"kinematicOrbit\", ...\n    'DateRange', [datetime(2020,1,1) datetime(2020,1,31)], ...\n    'Satellite', \"GRACEFO-1\");\nfprintf('%d file(s), %d day(s) missing\\n', ...\n    numel(files), numel(report.missingDates));",
+        "% 2. straight into a concatenated read\n[t, pos, aux] = gracefoReading.readItsgProductMulti(files);",
+        "% 3. one day, given as text\nfiles = gracefoReading.findItsgFiles(root, \"attitude\", 'DateRange', \"2020-01-01\");"
+      ],
+      "seealso": [
+        "readItsgProductMulti",
+        "readItsgProduct",
+        "findL1bFiles"
       ]
     },
     {
       "name": "verifyDataPool",
-      "purpose": "Verify a data pool against its published checksums"
+      "purpose": "Verify a data pool against its published checksums",
+      "syntax": [
+        "report = gracefoReading.verifyDataPool()",
+        "report = gracefoReading.verifyDataPool(folder)",
+        "report = gracefoReading.verifyDataPool(folder, Name, Value)",
+        "[report, summary] = gracefoReading.verifyDataPool(___)"
+      ],
+      "description": "Checks every file of a local data pool against the checksum its source published, so that a silently truncated download, a half-written copy or a file edited by accident is found before it reaches a processing run rather than after it. The pool is searched for checksum manifests (see 'Manifests' for the patterns). Each manifest lists file names relative to its own folder, so the MD5 list that ships inside a daily L1B archive and a SHA-256 manifest written beside a month of data are both read where they lie. Every listed file is hashed with the algorithm the manifest's own digest length implies and compared; every file in the pool that no manifest lists is reported as well, because \"not checked\" and \"checked and correct\" are different answers and a report that showed only the second would be read as the first. The pool keeps every archive as it was downloaded (docs/DATA_POOL.md section 2), and a GRACE-FO or GRACE Level-1 archive carries the checksum list of its own members. Each archive (.tgz, .tar.gz, .tar, .zip) is therefore extracted into the cache (<pool>/cache/gracefoReading/..., reused while the archive is unchanged; below tempdir where the archive is outside the pool or the pool is not writable), and every checksum list found among its members, whatever it is called, is verified against the extracted members, relative to the list's own folder inside the archive. A member is reported as <archive>/<path inside the archive>. An archive that holds no checksum list is itself reported UNLISTED; one that cannot be opened is reported UNREADABLE and warned about. The pool's cache folders are never read as data. Each row of the report names the manifest that made the claim, so a mismatch can be taken back to its source. Nothing is repaired, deleted or re-downloaded: the function only reports.",
+      "inputs": [
+        {
+          "name": "folder",
+          "size": "1x1",
+          "type": "string / char",
+          "desc": "Folder to verify: the pool root, or one product folder below it. \"\" (or no argument) verifies the whole pool as gracefoReading.dataPool resolves it (since 2.6.0; before, the argument was required and named poolFolder). To give options for the whole pool, pass \"\" first. Validation: must be an existing folder. Default \"\" (gracefoReading.dataPool())."
+        },
+        {
+          "name": "'Manifests'",
+          "size": "1xM or Mx1",
+          "type": "string",
+          "desc": "Explicit manifest files, overriding the search. Use this to verify one month against one list instead of walking the whole pool. Given explicitly, archives are not opened. Options: any readable checksum manifests. When empty, the folder is searched for SHA256SUMS*.txt, MD5SUMS*.txt, MANIFEST.sha256, *.sha256 and *.md5, and its archives for any member whose name holds md5, sha1, sha256, sha384 or sha512 (with or without a hyphen), checksum, \"sum.\" or \"sums.\", or manifest (the lists inside the Level-1 day archives, whatever their producer called them). Default string.empty (search the folder)."
+        },
+        {
+          "name": "'Recursive'",
+          "size": "1x1",
+          "type": "logical",
+          "desc": "Search sub-folders for manifests and for unlisted files. Options: true | false. Default true."
+        },
+        {
+          "name": "'ReportUnlisted'",
+          "size": "1x1",
+          "type": "logical",
+          "desc": "Add one row per pool file that no manifest lists. Manifests themselves are never reported as unlisted. Options: true | false. Default true."
+        },
+        {
+          "name": "'OpenArchives'",
+          "size": "1x1",
+          "type": "logical",
+          "desc": "Open the archives of the folder and verify them against the checksum lists they hold. false skips them; each archive is then an UNLISTED file of the pool (since 2.6.0; the same as 'Archives'). Options: true | false. Default true."
+        },
+        {
+          "name": "'Verbose'",
+          "size": "1x1",
+          "type": "logical",
+          "desc": "Print one line per manifest as it is processed. A full DATAPOOL is hashed at disk speed and takes minutes; without this the function looks stuck (since 2.6.0; the same as 'Progress'). The default differs from downloadL1b/downloadL1a (true): a verification is usually run in a batch job. Options: true | false. Default false."
+        },
+        {
+          "name": "'Archives'",
+          "size": "1x1",
+          "type": "logical",
+          "desc": "Deprecated since 2.6.0, use 'OpenArchives'. Giving both raises conflictingOptions. Options: true | false. Default true."
+        },
+        {
+          "name": "'Progress'",
+          "size": "1x1",
+          "type": "logical",
+          "desc": "Deprecated since 2.6.0, use 'Verbose'. Giving both raises conflictingOptions. Options: true | false. Default false."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "report",
+          "size": "Rx8",
+          "type": "table",
+          "desc": "One row per checked or unlisted file, in manifest order, then archive order, then pool order; R = number of rows. Variables: file (string): full path; for a member of an archive <archive>/<path inside it>; manifest (string): the manifest that listed it, \"\" for an unlisted file; algorithm (string): \"MD5\" | \"SHA-1\" | \"SHA-256\" | \"SHA-384\" | \"SHA-512\", \"\" if unlisted; status (string): \"OK\" | \"MISMATCH\" | \"MISSING\" | \"UNREADABLE\" | \"UNLISTED\"; expected (string): digest from the manifest; actual (string): digest computed here; bytes (double): file size, NaN if absent; archive (string): the archive the file was taken from, \"\" for a file of the pool itself. The status is UPPERCASE because it is a verdict on a file; the downloads (downloadL1b, downloadL1a) report the action taken in lowercase (\"downloaded\", \"failed\")."
+        },
+        {
+          "name": "summary",
+          "size": "1x1",
+          "type": "struct",
+          "desc": "Fields pool, manifests (string [M x 1]: the lists of the pool, then those found inside archives, as extracted paths in the cache), numManifests, numChecked, numOk, numMismatch, numMissing, numUnreadable, numUnlisted and ok (true only when nothing failed and nothing is missing or unreadable)."
+        }
+      ],
+      "auxFields": [],
+      "errors": [
+        {
+          "id": "gracefoReading:verifyDataPool:poolNotFound",
+          "cond": "Folder is not an existing folder."
+        },
+        {
+          "id": "gracefoReading:verifyDataPool:manifestNotFound",
+          "cond": "A file named in 'Manifests' does not exist."
+        },
+        {
+          "id": "gracefoReading:verifyDataPool:noManifest",
+          "cond": "No manifest was found in the pool or its archives and none was given."
+        },
+        {
+          "id": "gracefoReading:verifyDataPool:cacheNotWritable",
+          "cond": "No cache folder can be written for an archive."
+        },
+        {
+          "id": "gracefoReading:verifyDataPool:conflictingOptions",
+          "cond": "An option and its deprecated alias were both given ('Verbose' and 'Progress', or 'OpenArchives' and 'Archives'; since 2.6.0)."
+        },
+        {
+          "id": "gracefoReading:dataPool:notSet",
+          "cond": "No folder given and no pool is set."
+        },
+        {
+          "id": "gracefoReading:dataPool:notFolder",
+          "cond": "No folder given and the pool set is no folder."
+        },
+        {
+          "id": "gracefoReading:verifyDataPool:verificationFailed",
+          "cond": "(Warning) At least one row is not OK."
+        },
+        {
+          "id": "gracefoReading:verifyDataPool:manifestLineUnparsable",
+          "cond": "(Warning) Line matched neither format."
+        },
+        {
+          "id": "gracefoReading:verifyDataPool:unknownAlgorithm",
+          "cond": "(Warning) Digest length names no algorithm."
+        },
+        {
+          "id": "gracefoReading:verifyDataPool:hashingUnavailable",
+          "cond": "(Warning) No JVM or no such digest."
+        },
+        {
+          "id": "gracefoReading:verifyDataPool:unreadableArchive",
+          "cond": "(Warning) An archive cannot be opened; it is reported UNREADABLE."
+        }
+      ],
+      "examples": [
+        "% These examples need a data pool (DATAPOOL or the preference\n% astrobayer/dataPool) holding archives or checksum manifests.\n% 1. verify the whole pool\n[rep, sum1] = gracefoReading.verifyDataPool(\"\", 'Verbose', true);\ndisp(rep(rep.status ~= \"OK\", :));\nfprintf('%d of %d file(s) verified\\n', sum1.numOk, sum1.numChecked);",
+        "% 2. one year of GRACE-FO Level-1B archives, each against its own list\npool = gracefoReading.dataPool();\nrep = gracefoReading.verifyDataPool(fullfile(pool, 'GRACEFO', 'L1B', ...\n    'RL04', '2020'));",
+        "% 3. one month, against the manifest written beside it\nm = fullfile(pool, 'GRACEFO', 'L1B', 'RL04', '2020', ...\n    'SHA256SUMS_2020-01.txt');\nrep = gracefoReading.verifyDataPool(fileparts(m), 'Manifests', m, ...\n    'ReportUnlisted', false);",
+        "% 4. fail a batch job on the first bad file\n[~, s] = gracefoReading.verifyDataPool();\nassert(s.ok, 'Pool %s failed verification: %d mismatch(es).', ...\n    s.pool, s.numMismatch);"
+      ],
+      "seealso": [
+        "findL1bFiles",
+        "findItsgFiles",
+        "readL1b",
+        "poolFiles",
+        "dataPool"
+      ]
     },
     {
       "name": "readEventList",
-      "purpose": "Read an official GRACE/GRACE-FO event list (TN-01, TN-01a)"
-    },
-    {
-      "name": "readGroopsInstrument",
-      "purpose": "Read a GROOPS ASCII instrument file",
+      "purpose": "Read an official GRACE/GRACE-FO event list (TN-01, TN-01a)",
       "syntax": [
-        "[time, data, info] = gracefoReading.readGroopsInstrument(fileName)"
+        "eventRows = gracefoReading.readEventList(fileName)",
+        "eventRows = gracefoReading.readEventList(fileName, Name, Value)",
+        "[eventRows, aux] = gracefoReading.readEventList(___)"
       ],
-      "description": "Reads an ASCII instrument file in the convention written by writeGroopsInstrument (version line, two-integer type/dimension header, lone record count, decimal-MJD records). Counterpart to the writer: enables roundtrip verification and reading GROOPS-produced files into MATLAB. The header-convention caveat of the writer applies to both directions until verified against the GROOPS release in use (HANDOVER.md).",
+      "description": "Reads the two official event lists the project publishes beside the Level-1 data and returns one table row per event, with the provenance of every row (G-05, issue #20): TN-01 \"sequence of events\", machine-readable. Each line is <epoch> <satellite> <key> <count> <count values> <free text>, where epoch is GPS seconds past 2000-01-01 12:00 and a leading \"x\" disables the line. The manoeuvres are the rows whose key is MANV. TN-01a \"spacecraft events\", written by the operators. Entries are grouped under a YYYY-MM-DD date; an entry starts at the indentation of the date field and wrapped text is indented deeper. **This function reads; it does not interpret.** The values of a TN-01 row are returned as the numbers the file gives, under the key the file gives, and a TN-01a entry is returned as its date and its text. Nothing is inferred that the list does not state - turning these rows into mask layers and calibration windows is the business of the preprocessing chain, which knows what it wants them for. That division is why the text and the line number travel with every row.",
       "inputs": [
         {
           "name": "fileName",
           "size": "1x1",
           "type": "string / char",
-          "desc": "Path to the file (mustBeFile). Required, positional."
+          "desc": "Path to TN-01_SOE.txt, TN-01a_SCE.txt, or a copy of either. Plain or gzip-compressed. Validation: mustBeFile. Required, positional."
+        },
+        {
+          "name": "'ListType'",
+          "size": "1x1",
+          "type": "string",
+          "desc": "Which list this is (since 2.6.0; replaces 'Format'). Options: \"auto\" | \"soe\" | \"sce\". \"auto\" decides from the content: a file whose first data line parses as the TN-01 grammar is an SOE, one led by YYYY-MM-DD entries is an SCE. Default \"auto\"."
+        },
+        {
+          "name": "'Format'",
+          "size": "1x1",
+          "type": "string",
+          "desc": "(deprecated since 2.6.0, use 'ListType') The same choice under its old name. Giving both raises conflictingOptions. Options: \"auto\" | \"soe\" | \"sce\". Default \"\" (not given)."
+        },
+        {
+          "name": "'Satellite'",
+          "size": "1x1",
+          "type": "string",
+          "desc": "Keep only rows whose satellite token matches, case insensitively (\"gracec\" keeps the GRACEC rows). Options: any token the file uses, e.g. \"GRACEC\", \"GRACED\"; \"\" keeps everything. Only TN-01 rows carry a satellite token, so a non-empty value removes every TN-01a row. GRACE-FO 1 = C (L1B file names) = GRACEFO-1 (ITSG) = GRACEC (TN-01); GRACE-FO 2 = D = GRACEFO-2 = GRACED. A value that keeps no row returns an empty table with the noEventsForSatellite warning (since 2.6.0). Default \"\" (no filter)."
+        },
+        {
+          "name": "'TimeFormat'",
+          "size": "1x1",
+          "type": "string",
+          "desc": "Representation of the time column. Options: \"mjd\" (an [N x 2] integer MJD and seconds of day) | \"datetime\" ([N x 1] datetime on the GPS scale). \"gpsns\", offered by the other readers, is not offered. Default \"mjd\"."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "eventRows",
+          "size": "Nx8",
+          "type": "table",
+          "desc": "One row per event, in file order; N = rows kept. Variables: time (double, Nx2): or datetime [N x 1]; satellite (string): \"\" for a TN-01a entry; key (string): the TN-01 key, \"\" for TN-01a; values (cell): the TN-01 numeric values as a row vector, {} for TN-01a; text (string): the free text of the row; disabled (logical): true for a TN-01 line commented out with a leading \"x\"; dayOnly (logical): true when the file gave a DATE and no time of day, which is every TN-01a row. Such a time is the start of that day and must not be read as an instant; line (double): line number in the source file."
+        },
+        {
+          "name": "aux",
+          "size": "1x1",
+          "type": "struct",
+          "desc": "fileName, format (\"soe\" | \"sce\"), numRows, numDisabled, numUnparsable, unparsableLines (double [U x 1]), headerComments (string [H x 1], the leading \"#\" lines) and timeSystem. timeSystem is the string \"GPS\" for an SOE, whose epochs are GPS seconds, and \"date\" for an SCE, whose dates carry no time scale at all. It is a string here, where readL1b and readItsgProduct return the char 'GPS'; compare with == or strcmp, not isequal."
+        }
+      ],
+      "auxFields": [],
+      "errors": [
+        {
+          "id": "gracefoReading:readEventList:formatNotRecognised",
+          "cond": "'ListType' is \"auto\" and the content matches neither list."
+        },
+        {
+          "id": "gracefoReading:readEventList:noEvents",
+          "cond": "The file holds no parsable event at all."
+        },
+        {
+          "id": "gracefoReading:readEventList:conflictingOptions",
+          "cond": "'ListType' and its deprecated alias 'Format' both given."
+        },
+        {
+          "id": "gracefoReading:readEventList:unparsableLines",
+          "cond": "(Warning) At least one line matched neither grammar and was skipped."
+        },
+        {
+          "id": "gracefoReading:readEventList:noEventsForSatellite",
+          "cond": "(Warning) 'Satellite' keeps no row of a file that holds events; the message names the satellite tokens present."
+        }
+      ],
+      "examples": [
+        "% 1. every manoeuvre of GRACE-C, as datetimes\nev = gracefoReading.readEventList('TN-01_SOE.txt', ...\n    'Satellite', \"GRACEC\", 'TimeFormat', \"datetime\");\nmanv = ev(ev.key == \"MANV\", :);\nfprintf('%d manoeuvre(s), first %s\\n', height(manv), string(manv.time(1)));",
+        "% 2. the operators' log for one day (MJD 58262 = 2018-05-24)\nsce = gracefoReading.readEventList('TN-01a_SCE.txt');\nonDay = sce(sce.time(:,1) == 58262, :);\ndisp(onDay.text);",
+        "% 3. what the reader could not parse\n[~, a] = gracefoReading.readEventList('TN-01_SOE.txt');\nfprintf('%d event row(s) read, %d line(s) unparsable\\n', ...\n    a.numRows, a.numUnparsable);"
+      ],
+      "seealso": [
+        "readL1b",
+        "findGaps",
+        "decodeQualFlags"
+      ]
+    },
+    {
+      "name": "readGroopsInstrument",
+      "purpose": "Read a GROOPS ASCII instrument file",
+      "syntax": [
+        "[time, data, info] = gracefoReading.readGroopsInstrument(fileName)",
+        "[time, data, info] = gracefoReading.readGroopsInstrument(fileName, ...",
+        "Name, Value)"
+      ],
+      "description": "Reads a GROOPS ASCII instrument file, plain or gzip-compressed, in either of the two dialects in use: - the one gracefoReading.writeGroopsInstrument emits: a version line, a \"<typeCode> <dataColumns>\" header, a lone record count and one record per line starting with the decimal MJD; - the one real GROOPS installations emit, e.g. the TU Graz (ITSG) orbit products: the same lines with '#' comment lines interleaved, which carry the epoch type name and a column legend (\"Time [MJD] data0: pos x [m] data1: ...\"). Comment lines are separated from the header before it is parsed, the legend names and units the columns, and where a legend exists it - not the second header integer - fixes the column count. It is the counterpart of the writer and serves two purposes: roundtrip verification of the export, and reading GROOPS-produced series back into MATLAB for comparison with Level-1B data. gracefoReading.readItsgProduct builds on the same parser and adds what the ITSG files do not carry (frame, padding columns). The decimal-MJD time tag is recovered from the DIGITS of the record line, not from the double that sscanf would return. The integer and fractional parts are split at the decimal point and converted with int64 arithmetic, so the epoch is exact to every digit the file prints. Reading the same token through a double loses the low digits: a double holds MJD 58849 to an ulp of 0.63 microseconds, and over 200 000 epochs of 2020-01-01 the double path misplaced them by up to 314 ns while the digit path was exact. That is why 'TimeFormat', \"gpsns\" is offered here at all - it would otherwise return nine digits of which three are noise.",
+      "inputs": [
+        {
+          "name": "fileName",
+          "size": "1x1",
+          "type": "string / char",
+          "desc": "Path to a GROOPS ASCII instrument file, plain or gzip-compressed (.gz), in either dialect. Validation: mustBeFile. Required, positional."
+        },
+        {
+          "name": "'TimeFormat'",
+          "size": "1x1",
+          "type": "string",
+          "desc": "Representation of the TIME output, matching gracefoReading.readL1b so the two readers hand off to the same downstream code. Options: \"mjd\" (integer MJD + seconds of day), \"datetime\" (GPS time scale), \"gpsns\" (int64 GPS nanoseconds past 2000-01-01 12:00:00). Default \"mjd\"."
         }
       ],
       "outputs": [
         {
           "name": "time",
-          "size": "Nx2",
-          "type": "double",
-          "desc": "Integer MJD and seconds of day recovered from the decimal-MJD column (~1.3 microseconds resolution around MJD 58849)."
+          "size": "Nx2 or Nx1",
+          "type": "double / datetime / int64",
+          "desc": "Epochs according to 'TimeFormat': integer MJD and seconds of day (default), datetime on the GPS time scale, or int64 GPS nanoseconds. The MJD column and the nanosecond count are both derived by integer arithmetic from the printed digits."
         },
         {
           "name": "data",
           "size": "NxM",
           "type": "double",
-          "desc": "Data columns."
+          "desc": "Data columns; M equals info.dataColumns."
         },
         {
           "name": "info",
           "size": "1x1",
           "type": "struct",
-          "desc": "version, typeCode, dataColumns, numRecords as declared in the header."
+          "desc": "Header content, fields: version (double): version tag from the first line; typeCode (double): first integer of the type header (GROOPS epoch type code); typeName (char): epoch type name from the first comment line that is not the legend or a rule, e.g. 'ORBIT'; '' when none; headerCount (double): the second integer of the type header, raw. In the writer's dialect it is the column count; the ITSG products write 1 there whatever their columns; dataColumns (double): number of data columns read: the legend's entry count when the file has a legend, otherwise headerCount; numRecords (double): declared number of records; columnNames (cell): [1 x C] column names from the legend, e.g. 'pos x'; {} without one; columnUnits (cell): [1 x C] units from the legend's [..] brackets, '' where none; {} without a legend; timeColumnLabel (char): the legend's text before data0, e.g. 'Time [MJD]'; '' without a legend; comments (cell): [H x 1] the raw '#' lines."
         }
       ],
       "auxFields": [],
       "errors": [
         {
           "id": "gracefoReading:readGroopsInstrument:badFormat",
-          "cond": "Header lines not in the expected convention."
+          "cond": "First line or header lines not in the expected convention."
         },
         {
           "id": "gracefoReading:readGroopsInstrument:countMismatch",
-          "cond": "Declared record/column counts do not match the data."
+          "cond": "Declared record or column count does not match the data."
+        },
+        {
+          "id": "gracefoReading:readGroopsInstrument:badTimeToken",
+          "cond": "A time tag is not a plain fixed-point decimal MJD."
         }
       ],
       "examples": [
-        "gracefoReading.writeGroopsInstrument('acc.txt', t, acc);\n[t2, acc2, info] = gracefoReading.readGroopsInstrument('acc.txt');"
+        "% 1. roundtrip check of the exporter\n[t, acc] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');\ngracefoReading.writeGroopsInstrument('act.txt', t, acc(:,1:3));\n[t2, acc2, info] = gracefoReading.readGroopsInstrument('act.txt');\nfprintf('max |dt| = %.3g s\\n', ...\n    max(abs((t2(:,1)-t(:,1))*86400 + t2(:,2)-t(:,2))));",
+        "% 2. real GROOPS output: an ITSG orbit, columns named by its legend\n[tg, dg, info] = gracefoReading.readGroopsInstrument( ...\n    'GRACEFO-1_reducedDynamicOrbit_2020-01-01.txt');\nfprintf('%s: %s\\n', info.typeName, strjoin(info.columnNames, ', '));",
+        "% 3. exact int64 nanoseconds, for a lossless handoff\ntns = gracefoReading.readGroopsInstrument( ...\n    'GRACEFO-1_kinematicOrbit_2020-01-01.txt', 'TimeFormat', 'gpsns');"
       ],
       "seealso": [
-        "writeGroopsInstrument"
+        "writeGroopsInstrument",
+        "readL1b"
       ]
     },
     {
       "name": "dataPool",
-      "purpose": "Root folder of the astrobayer data pool"
+      "purpose": "Root folder of the astrobayer data pool",
+      "syntax": [
+        "pool = gracefoReading.dataPool()",
+        "pool = gracefoReading.dataPool('DataPool', folder)",
+        "[pool, source] = gracefoReading.dataPool(...)"
+      ],
+      "description": "All data of all astrobayer toolboxes live below one folder, the pool (docs/DATA_POOL.md). Every toolbox finds it the same way, and this function is gracefoReading's implementation of that rule. The first of these that is set decides: 1. the 'DataPool' argument; 2. the environment variable DATAPOOL; 3. the MATLAB preference astrobayer/dataPool, which setupGraceFOReading (and every other astrobayer setup) writes when it is given 'DataPool'. READING_DATA_POOL, the name this toolbox used until 1.5.0, was read with a warning through 2.0.0 and is not read since 2.1.0. When none is set the function refuses with an error that says how to set one, rather than guessing a folder: a pool chosen by guess would let the user's data and the tests look in different places. A candidate that is set but names no folder is refused too, and is not passed over for a later one.",
+      "inputs": [
+        {
+          "name": "'DataPool'",
+          "size": "1x1",
+          "type": "string / char",
+          "desc": "Pool root to use for this call; it is checked, not stored (setupGraceFOReading stores it). Default \"\" (look up DATAPOOL, then the preference)."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "pool",
+          "size": "1x1",
+          "type": "string",
+          "desc": "Absolute path of the pool root, an existing folder."
+        },
+        {
+          "name": "source",
+          "size": "1x1",
+          "type": "string",
+          "desc": "Where it came from: \"argument\", \"DATAPOOL\", or \"preference\"."
+        }
+      ],
+      "auxFields": [],
+      "errors": [
+        {
+          "id": "gracefoReading:dataPool:notSet",
+          "cond": "No argument, no DATAPOOL and no preference."
+        },
+        {
+          "id": "gracefoReading:dataPool:notFolder",
+          "cond": "The candidate that decided names no existing folder."
+        }
+      ],
+      "examples": [
+        "% 1. check a folder before passing it on (here a new, empty one)\nfolder = tempname;\nmkdir(folder);\n[pool, src] = gracefoReading.dataPool('DataPool', folder)",
+        "% 2. where the setup and the realdata tests look (needs DATAPOOL\n%    or the preference astrobayer/dataPool to be set)\npool = gracefoReading.dataPool()"
+      ],
+      "seealso": [
+        "setupGraceFOReading",
+        "verifyDataPool"
+      ]
     },
     {
       "name": "poolFiles",
-      "purpose": "The files of a day of a product, taken from its archives in the pool"
+      "purpose": "The files of a day of a product, taken from its archives in the pool",
+      "syntax": [
+        "files = gracefoReading.poolFiles(product, day)",
+        "files = gracefoReading.poolFiles(product, day, Name, Value)"
+      ],
+      "description": "Answers \"give me the files of day D of this product from the data pool\" for the products the pool keeps as downloaded archives (docs/DATA_POOL.md sections 2 and 6, revised 2026-12-01): nothing in the pool is unpacked or renamed, so a day's Level-1B and Level-1A files sit inside the day's archives (.tgz, .tar.gz), and this function opens them. For every day asked for it composes the expected archive names from the catalogue (the same table setupGraceFOReading prints and section 6 shows), extracts each archive that is present into <pool>/cache/gracefoReading/<path of the archive below the pool>/ on first use (below tempdir where the pool is not writable) and reuses that extraction while the archive is unchanged. The members are then found by file name, recursively, so the archive's internal folder layout does not matter. The result can be passed to readL1b, readL1bMulti and the other readers directly. Archives per product and day: \"GRACEFO-L1B\" GRACEFO/L1B/RL04/<yyyy>/ gracefo_1B_<yyyy-mm-dd>_RL04.ascii.<noLRI|LRI|ACX|ACX2>.tgz \"GRACEFO-L1A\" GRACEFO/L1A/RL04/<yyyy>/ gracefo_1A_<yyyy-mm-dd>_RL04.ascii.<noLRI|LRI|ACX2>.tgz \"GRACE-L1B\" GRACE/L1B/JPL/RL02/<yyyy>/grace_1B_<yyyy-mm-dd>_02.tar.gz \"AEI-LRI1B\" GRACEFO/LRI1B/AEI_v54/<yyyy>/ <yyyy>-month<mm>_RL54_Level1B.tgz (release v54) A day's instrument files may be spread over several archives of that day (noLRI, LRI, ACX, ACX2); every one present is opened. The AEI archive holds a whole month, so of its members only those whose name contains the day (yyyy-mm-dd) are returned.",
+      "inputs": [
+        {
+          "name": "product",
+          "size": "1x1",
+          "type": "string / char",
+          "desc": "Which product's archives to open. Options: \"GRACEFO-L1B\" | \"GRACEFO-L1A\" | \"GRACE-L1B\" | \"AEI-LRI1B\". Required, positional."
+        },
+        {
+          "name": "day",
+          "size": "Nx1 or 1xN",
+          "type": "datetime / string / char",
+          "desc": "The day(s), as datetime (the time of day is ignored) or as \"yyyy-mm-dd\" text. Repeated days count once. Required, positional."
+        },
+        {
+          "name": "'DataPool'",
+          "size": "1x1",
+          "type": "string / char",
+          "desc": "Pool root. Default \"\" (DATAPOOL, then the preference astrobayer/dataPool, as gracefoReading.dataPool resolves)."
+        },
+        {
+          "name": "'Pattern'",
+          "size": "1x1",
+          "type": "string / char",
+          "desc": "File-name pattern the members must match, with the wildcard \"*\", e.g. \"ACC1B_*_C_04.txt\" or \"LRI1B_*\". Default \"*\" (every member of the day; nested archives themselves are never returned)."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "files",
+          "size": "Kx1",
+          "type": "string",
+          "desc": "Absolute paths of the extracted member files that match, in the cache, sorted; empty when every archive of every day is present and none holds a match."
+        }
+      ],
+      "auxFields": [],
+      "errors": [
+        {
+          "id": "gracefoReading:poolFiles:Missing",
+          "cond": "No archive of a day is in the pool, or none holds the pattern while some are absent."
+        },
+        {
+          "id": "gracefoReading:poolFiles:badDay",
+          "cond": "A day is not a datetime or yyyy-mm-dd."
+        },
+        {
+          "id": "gracefoReading:poolFiles:unreadableArchive",
+          "cond": "An archive cannot be opened or holds no file."
+        },
+        {
+          "id": "gracefoReading:poolFiles:cacheNotWritable",
+          "cond": "No cache folder can be written."
+        },
+        {
+          "id": "gracefoReading:dataPool:notSet",
+          "cond": "No pool is set."
+        },
+        {
+          "id": "gracefoReading:dataPool:notFolder",
+          "cond": "The pool is no folder."
+        }
+      ],
+      "examples": [
+        "% These examples need a data pool (DATAPOOL or the preference\n% astrobayer/dataPool) holding the archives of the days named.\n% 1. the ACT1B file of GRACE-FO 1 on 2020-01-01, then read it\nf = gracefoReading.poolFiles(\"GRACEFO-L1B\", \"2020-01-01\", ...\n    'Pattern', \"ACT1B_*_C_04.txt\");\n[t, acc, aux] = gracefoReading.readL1b(f);",
+        "% 2. a week of KBR1B, read as one series\ndays = datetime(2020,1,1) + caldays(0:6);\nf = gracefoReading.poolFiles(\"GRACEFO-L1B\", days, 'Pattern', \"KBR1B_*\");\n[t, kbr] = gracefoReading.readL1bMulti(f);",
+        "% 3. the AEI v54 LRI1B of one day\nf = gracefoReading.poolFiles(\"AEI-LRI1B\", datetime(2019,6,1), ...\n    'Pattern', \"LRI1B_*\");"
+      ],
+      "seealso": [
+        "downloadL1b",
+        "downloadL1a",
+        "findL1bFiles",
+        "readL1bMulti",
+        "dataPool",
+        "verifyDataPool"
+      ]
     },
     {
       "name": "downloadL1b",
-      "purpose": "Download GRACE-FO Level-1B RL04 archives from ISDC into the data pool"
+      "purpose": "Download GRACE-FO Level-1B RL04 archives from ISDC into the data pool",
+      "syntax": [
+        "report = gracefoReading.downloadL1b()",
+        "report = gracefoReading.downloadL1b(Name, Value)",
+        "[report, summary] = gracefoReading.downloadL1b(___)"
+      ],
+      "description": "Downloads (since 2.3.0) the daily GRACE-FO Level-1B RL04 ASCII archives of JPL from the GFZ Information System and Data Center over HTTPS (for clients that cannot use FTP), https://isdc-data.gfz.de/grace-fo/Level-1B/JPL/INSTRUMENT/RL04/<yyyy>/ into the data pool, exactly as a download by hand would put them (docs/DATA_POOL.md section 2 and table 6.1): <pool>/GRACEFO/L1B/RL04/<yyyy>/gracefo_1B_<yyyy-mm-dd>_RL04.ascii.<set>.tgz where gracefoReading.poolFiles(\"GRACEFO-L1B\", day) then reads them. Nothing is unpacked or renamed. Which archives exist is read from the server's directory index, so every set the server offers is found (noLRI, LRI, ACX until 2024-05-31, ACX2 from 2024-01-01). Two modes: \"update\" (default) downloads only archives that are NEW (not in the pool) or CHANGED (the pool's copy has another size than the server lists, or is older than the server's modification time). Run it again at any time to bring the pool up to date; current files are not touched. \"all\" downloads every archive of the range again and replaces the pool's copies. With no DateRange, the range is every day the server holds, so downloadL1b() mirrors the whole release (about 140 GB per year, most of it noLRI) and downloadL1b() run later fetches only what has been added or reprocessed since. Use 'DryRun' first to see the list and the volume. Each file is written to the pool's cache first, checked against the server's Content-Length and the gzip signature, and only then moved into the product folder, so an interrupted or failed download never leaves a broken archive in the pool. A failure is reported and the remaining files continue.",
+      "inputs": [
+        {
+          "name": "'Mode'",
+          "size": "1x1",
+          "type": "string / char",
+          "desc": "\"update\" or \"all\", as above. Default \"update\"."
+        },
+        {
+          "name": "'DateRange'",
+          "size": "1x1 or 1x2",
+          "type": "datetime / string / char",
+          "desc": "One day or the first and last day (inclusive), as datetime (time of day ignored) or \"yyyy-mm-dd\" text. Default [] (every day on the server)."
+        },
+        {
+          "name": "'Sets'",
+          "size": "1xS",
+          "type": "string / char",
+          "desc": "Only these sets, e.g. [\"noLRI\", \"LRI\"] or \"ACX2\". Default strings(1, 0) (every set listed)."
+        },
+        {
+          "name": "'DataPool'",
+          "size": "1x1",
+          "type": "string / char",
+          "desc": "Pool root. Default \"\" (DATAPOOL, then the preference astrobayer/dataPool, as gracefoReading.dataPool resolves)."
+        },
+        {
+          "name": "'DryRun'",
+          "size": "1x1",
+          "type": "logical",
+          "desc": "true lists in report (status \"planned\") what would be downloaded, without downloading anything; nothing is printed per file. Default false."
+        },
+        {
+          "name": "'Timeout'",
+          "size": "1x1",
+          "type": "double",
+          "desc": "Seconds to wait for the server per request. Default 600."
+        },
+        {
+          "name": "'Verbose'",
+          "size": "1x1",
+          "type": "logical",
+          "desc": "Print one plan line (archives listed, to download, volume), then one line per file downloaded and a closing summary line (no summary with DryRun). Default true."
+        },
+        {
+          "name": "'Transport'",
+          "size": "1x1",
+          "type": "struct",
+          "desc": "The HTTP operations, fields listing, head, get (function handles, see gracefoReading.internal.isdcTransport). Replaced by the tests so that they never connect. Default [] (gracefoReading.internal.isdcTransport)."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "report",
+          "size": "Fx9",
+          "type": "table",
+          "desc": "One row per listed archive of the range, sorted by day and set: file (string, path in the pool), url (string), day (datetime), set (string), remoteModified (datetime, UTC), bytes (double, the Content-Length for a downloaded row, otherwise the index's rounded size, e.g. \"136M\" = 142606336), reason (\"new\" | \"changed\" | \"current\" | \"forced\"), status (\"downloaded\" | \"skipped\" | \"planned\" | \"failed\"), message (string, why a row failed). The status is lowercase because it names the action taken; the verdicts of gracefoReading.verifyDataPool are UPPERCASE (\"OK\")."
+        },
+        {
+          "name": "summary",
+          "size": "1x1",
+          "type": "struct",
+          "desc": "Counts listed, new, changed, current, forced, downloaded, failed; bytesDownloaded (double); pool (string); seconds (double); ok (logical, true when no row failed; since 2.6.0)."
+        }
+      ],
+      "auxFields": [],
+      "errors": [
+        {
+          "id": "gracefoReading:downloadL1b:listingFailed",
+          "cond": "An index page of the server could not be read."
+        },
+        {
+          "id": "gracefoReading:downloadL1b:noListing",
+          "cond": "A page holds no index."
+        },
+        {
+          "id": "gracefoReading:downloadL1b:unparsableListing",
+          "cond": "A page links entries whose date or size it cannot read."
+        },
+        {
+          "id": "gracefoReading:downloadL1b:badDateRange",
+          "cond": "DateRange is not one or two days in order."
+        },
+        {
+          "id": "gracefoReading:downloadL1b:badSets",
+          "cond": "Sets repeats a set or holds empty text."
+        },
+        {
+          "id": "gracefoReading:downloadL1b:noWritableFolder",
+          "cond": "No staging folder can be written, neither in the pool's cache nor below tempdir (since 2.6.0)."
+        },
+        {
+          "id": "gracefoReading:dataPool:notSet",
+          "cond": "No pool is set."
+        },
+        {
+          "id": "gracefoReading:dataPool:notFolder",
+          "cond": "The pool is no folder."
+        },
+        {
+          "id": "gracefoReading:downloadL1b:downloadFailed",
+          "cond": "(Warning) At least one file failed (see report)."
+        }
+      ],
+      "examples": [
+        "% These examples need a data pool (DATAPOOL or the preference\n% astrobayer/dataPool) and a connection to isdc-data.gfz.de.\n% 1. what is missing or changed for January 2020, without download\nr = gracefoReading.downloadL1b('DateRange', [\"2020-01-01\" \"2020-01-31\"], ...\n    'DryRun', true);\ngroupcounts(r, 'reason')",
+        "% 2. bring the pool up to date for 2020 (only new or changed files)\ngracefoReading.downloadL1b('DateRange', [\"2020-01-01\" \"2020-12-31\"]);",
+        "% 3. only the LRI and ACX2 sets of one day, then read ACH1B\n%    (each archive also holds a .rpt report per product, so the\n%    pattern names the .txt)\ngracefoReading.downloadL1b('DateRange', datetime(2025,3,1), ...\n    'Sets', [\"LRI\", \"ACX2\"]);\nf = gracefoReading.poolFiles(\"GRACEFO-L1B\", \"2025-03-01\", ...\n    'Pattern', \"ACH1B_*_04.txt\");\n[t, ach] = gracefoReading.readL1b(f);",
+        "% 4. download every archive of a month again, replacing the copies\ngracefoReading.downloadL1b('DateRange', [\"2024-06-01\" \"2024-06-30\"], ...\n    'Mode', \"all\");",
+        "% 5. mirror the whole release, later only what is new\ngracefoReading.downloadL1b();"
+      ],
+      "seealso": [
+        "downloadL1a",
+        "poolFiles",
+        "verifyDataPool",
+        "dataPool"
+      ]
     },
     {
       "name": "downloadL1a",
-      "purpose": "Download GRACE-FO Level-1A RL04 archives from ISDC into the data pool"
+      "purpose": "Download GRACE-FO Level-1A RL04 archives from ISDC into the data pool",
+      "syntax": [
+        "report = gracefoReading.downloadL1a()",
+        "report = gracefoReading.downloadL1a(Name, Value)",
+        "[report, summary] = gracefoReading.downloadL1a(___)"
+      ],
+      "description": "Downloads (since 2.3.0) the daily GRACE-FO Level-1A RL04 ASCII archives of JPL from the GFZ Information System and Data Center over HTTPS (for clients that cannot use FTP), https://isdc-data.gfz.de/grace-fo/Level-1A/JPL/INSTRUMENT/RL04/<yyyy>/ into the data pool, exactly as a download by hand would put them (docs/DATA_POOL.md section 2 and table 6.1): <pool>/GRACEFO/L1A/RL04/<yyyy>/gracefo_1A_<yyyy-mm-dd>_RL04.ascii.<set>.tgz where gracefoReading.poolFiles(\"GRACEFO-L1A\", day) then reads them. Nothing is unpacked or renamed. Which archives exist is read from the server's directory index, so every set the server offers is found (noLRI, LRI, and ACX2 from 2026-06-12). Two modes: \"update\" (default) downloads only archives that are NEW (not in the pool) or CHANGED (the pool's copy has another size than the server lists, or is older than the server's modification time). Run it again at any time to bring the pool up to date; current files are not touched. \"all\" downloads every archive of the range again and replaces the pool's copies. With no DateRange, the range is every day the server holds, so downloadL1a() mirrors the whole release (about 180 GB per year: noLRI about 390 MB and LRI about 100 MB per day) and downloadL1a() run later fetches only what has been added or reprocessed since. Use 'DryRun' first to see the list and the volume. Each file is written to the pool's cache first, checked against the server's Content-Length and the gzip signature, and only then moved into the product folder, so an interrupted or failed download never leaves a broken archive in the pool. A failure is reported and the remaining files continue.",
+      "inputs": [
+        {
+          "name": "'Mode'",
+          "size": "1x1",
+          "type": "string / char",
+          "desc": "\"update\" or \"all\", as above. Default \"update\"."
+        },
+        {
+          "name": "'DateRange'",
+          "size": "1x1 or 1x2",
+          "type": "datetime / string / char",
+          "desc": "One day or the first and last day (inclusive), as datetime (time of day ignored) or \"yyyy-mm-dd\" text. Default [] (every day on the server)."
+        },
+        {
+          "name": "'Sets'",
+          "size": "1xS",
+          "type": "string / char",
+          "desc": "Only these sets, e.g. [\"noLRI\", \"LRI\"] or \"ACX2\". Default strings(1, 0) (every set listed)."
+        },
+        {
+          "name": "'DataPool'",
+          "size": "1x1",
+          "type": "string / char",
+          "desc": "Pool root. Default \"\" (DATAPOOL, then the preference astrobayer/dataPool, as gracefoReading.dataPool resolves)."
+        },
+        {
+          "name": "'DryRun'",
+          "size": "1x1",
+          "type": "logical",
+          "desc": "true lists in report (status \"planned\") what would be downloaded, without downloading anything; nothing is printed per file. Default false."
+        },
+        {
+          "name": "'Timeout'",
+          "size": "1x1",
+          "type": "double",
+          "desc": "Seconds to wait for the server per request. Default 600."
+        },
+        {
+          "name": "'Verbose'",
+          "size": "1x1",
+          "type": "logical",
+          "desc": "Print one plan line (archives listed, to download, volume), then one line per file downloaded and a closing summary line (no summary with DryRun). Default true."
+        },
+        {
+          "name": "'Transport'",
+          "size": "1x1",
+          "type": "struct",
+          "desc": "The HTTP operations, fields listing, head, get (function handles, see gracefoReading.internal.isdcTransport). Replaced by the tests so that they never connect. Default [] (gracefoReading.internal.isdcTransport)."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "report",
+          "size": "Fx9",
+          "type": "table",
+          "desc": "One row per listed archive of the range, sorted by day and set: file (string, path in the pool), url (string), day (datetime), set (string), remoteModified (datetime, UTC), bytes (double, the Content-Length for a downloaded row, otherwise the index's rounded size, e.g. \"136M\" = 142606336), reason (\"new\" | \"changed\" | \"current\" | \"forced\"), status (\"downloaded\" | \"skipped\" | \"planned\" | \"failed\"), message (string, why a row failed). The status is lowercase because it names the action taken; the verdicts of gracefoReading.verifyDataPool are UPPERCASE (\"OK\")."
+        },
+        {
+          "name": "summary",
+          "size": "1x1",
+          "type": "struct",
+          "desc": "Counts listed, new, changed, current, forced, downloaded, failed; bytesDownloaded (double); pool (string); seconds (double); ok (logical, true when no row failed; since 2.6.0)."
+        }
+      ],
+      "auxFields": [],
+      "errors": [
+        {
+          "id": "gracefoReading:downloadL1a:listingFailed",
+          "cond": "An index page of the server could not be read."
+        },
+        {
+          "id": "gracefoReading:downloadL1a:noListing",
+          "cond": "A page holds no index."
+        },
+        {
+          "id": "gracefoReading:downloadL1a:unparsableListing",
+          "cond": "A page links entries whose date or size it cannot read."
+        },
+        {
+          "id": "gracefoReading:downloadL1a:badDateRange",
+          "cond": "DateRange is not one or two days in order."
+        },
+        {
+          "id": "gracefoReading:downloadL1a:badSets",
+          "cond": "Sets repeats a set or holds empty text."
+        },
+        {
+          "id": "gracefoReading:downloadL1a:noWritableFolder",
+          "cond": "No staging folder can be written, neither in the pool's cache nor below tempdir (since 2.6.0)."
+        },
+        {
+          "id": "gracefoReading:dataPool:notSet",
+          "cond": "No pool is set."
+        },
+        {
+          "id": "gracefoReading:dataPool:notFolder",
+          "cond": "The pool is no folder."
+        },
+        {
+          "id": "gracefoReading:downloadL1a:downloadFailed",
+          "cond": "(Warning) At least one file failed (see report)."
+        }
+      ],
+      "examples": [
+        "% These examples need a data pool (DATAPOOL or the preference\n% astrobayer/dataPool) and a connection to isdc-data.gfz.de.\n% 1. what is missing or changed for January 2020, without download\nr = gracefoReading.downloadL1a('DateRange', [\"2020-01-01\" \"2020-01-31\"], ...\n    'DryRun', true);\ngroupcounts(r, 'reason')",
+        "% 2. bring the pool up to date for 2020 (only new or changed files)\ngracefoReading.downloadL1a('DateRange', [\"2020-01-01\" \"2020-12-31\"]);",
+        "% 3. only the LRI set of one day, then list the day's files\ngracefoReading.downloadL1a('DateRange', datetime(2025,3,1), 'Sets', \"LRI\");\nf = gracefoReading.poolFiles(\"GRACEFO-L1A\", \"2025-03-01\");",
+        "% 4. download every archive of a month again, replacing the copies\ngracefoReading.downloadL1a('DateRange', [\"2024-06-01\" \"2024-06-30\"], ...\n    'Mode', \"all\");",
+        "% 5. mirror the whole release, later only what is new\ngracefoReading.downloadL1a();"
+      ],
+      "seealso": [
+        "downloadL1b",
+        "poolFiles",
+        "verifyDataPool",
+        "dataPool"
+      ]
     }
   ]
 }

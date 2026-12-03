@@ -56,12 +56,15 @@ function [pool, source] = dataPool(options)
 %     gracefoReading:dataPool:notFolder   the candidate that decided
 %                                         names no existing folder
 %
-%   EXAMPLES
-%     % 1. where the setup and the realdata tests look
-%     pool = gracefoReading.dataPool()
+%   EXAMPLE
+%     % 1. check a folder before passing it on (here a new, empty one)
+%     folder = tempname;
+%     mkdir(folder);
+%     [pool, src] = gracefoReading.dataPool('DataPool', folder)
 %
-%     % 2. check a folder before passing it on
-%     [pool, src] = gracefoReading.dataPool('DataPool', "E:\DATAPOOL");
+%     % 2. where the setup and the realdata tests look (needs DATAPOOL
+%     %    or the preference astrobayer/dataPool to be set)
+%     pool = gracefoReading.dataPool()
 %
 %   See also setupGraceFOReading,
 %            gracefoReading.verifyDataPool

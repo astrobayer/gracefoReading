@@ -24,9 +24,14 @@ function setupGraceFOReading(options)
 %          docs/DATA_POOL.md section 2).
 %          Without a pool it prints how to set DATAPOOL, and the folders
 %          below <pool>.
+%       4. prints a "Try:" hint: the two lines that take a day's file
+%          from the pool's archives (gracefoReading.poolFiles) and read
+%          it (gracefoReading.readL1b), and how to run the test suites.
 %
-%     gracefoReading downloads nothing (2.0.0): the user downloads the
-%     data and places them in the pool. Missing data never make the
+%     The setup downloads nothing. Since 2.3.0 gracefoReading.downloadL1b
+%     and gracefoReading.downloadL1a download the GRACE-FO Level-1
+%     archives on request; every other product is downloaded by the
+%     user and placed in the pool. Missing data never make the
 %     setup fail. Given 'DataPool', the setup creates the folder when it
 %     does not exist and stores it in the shared preference
 %     astrobayer/dataPool, which every astrobayer toolbox reads after
@@ -58,9 +63,12 @@ function setupGraceFOReading(options)
 %                shared folder <pool>/RawData/tests/realdata into their
 %                product folders: since 2.2.0 only the ITSG kinematic
 %                orbit, because the Level-1 products are read from their
-%                archives as downloaded and a loose file is not read. A file is moved only when its product
-%                folder does not already hold that name; nothing is
-%                deleted or overwritten, and nothing is downloaded.
+%                archives as downloaded and a loose file is not read. A
+%                file is moved only when its product folder does not
+%                already hold that name; nothing is deleted or
+%                overwritten, and nothing is downloaded. Without a pool
+%                (none set, or the one set is no folder) MovePool is
+%                ignored silently.
 %                Options: true | false. Default: false.
 %
 %     'TestData', 'Fetch', 'Downloader' - removed in 2.0.0 (the
@@ -103,18 +111,21 @@ function setupGraceFOReading(options)
 %                                       for this session only
 %     gracefoReading:setup:oldRelease   MATLAB older than R2020b
 %
-%   EXAMPLES
+%   EXAMPLE
 %     % 1. from the toolbox root: path, documentation, data report
 %     setupGraceFOReading
 %
 %     % 2. first installation on this machine: name the pool once
+%     %    (your own pool folder in place of E:\DATAPOOL; it is stored
+%     %    in the preference astrobayer/dataPool)
 %     setupGraceFOReading('DataPool', "E:\DATAPOOL")
 %
 %     % 3. this session only (CI, a throw-away session)
 %     setupGraceFOReading('Save', false)
 %
 %   See also gracefoReading.dataPool, gracefoReading.verifyDataPool,
-%            runCI, savepath
+%            gracefoReading.poolFiles, gracefoReading.downloadL1b,
+%            gracefoReading.downloadL1a, runCI, savepath
 %
 %   Toolbox:  gracefoReading v2.5.2
 %   Created:  2026-08-01
@@ -169,7 +180,9 @@ end
 localReport(pool);
 
 fprintf('Try:\n');
-fprintf('  [t, obs, aux] = gracefoReading.readL1b(''ACT1B_2020-01-01_C_04.txt'');\n');
+fprintf(['  f = gracefoReading.poolFiles("GRACEFO-L1B", "2020-01-01", ', ...
+    '''Pattern'', "ACT1B_*_C_04.txt");\n']);
+fprintf('  [t, acc, aux] = gracefoReading.readL1b(f);\n');
 fprintf('  results = runtests(fullfile(''%s'', ''tests''));\n', here);
 end
 
@@ -209,9 +222,9 @@ for c = gracefoReading.internal.poolCatalogue()'
     if strlength(pool) == 0
         mark = "[no pool]";
     else
-        here = localHolds(pool, c);
-        if strlength(here) > 0
-            fprintf('  %-9s %s   %s\n', '[ok]', c.name, here);
+        heldIn = localHolds(pool, c);
+        if strlength(heldIn) > 0
+            fprintf('  %-9s %s   %s\n', '[ok]', c.name, heldIn);
             continue
         end
         mark = "[missing]";
@@ -228,13 +241,13 @@ for c = gracefoReading.internal.poolCatalogue()'
 end
 end
 
-function here = localHolds(pool, c)
+function heldIn = localHolds(pool, c)
 % The first folder of the product that holds a file named like one of
 % its files (placeholders as "*"), or "". A product without file names
 % (another toolbox's) is there when its folder holds any entry. An
 % unpacked day folder of an older layout does not count: the readers
 % read the archives as downloaded (docs/DATA_POOL.md section 2).
-here = "";
+heldIn = "";
 folder = regexprep(strip(c.folder, "/"), "<[^>]*>", "*");
 if isempty(c.files)
     % followed down to its first date placeholder, as before 2.2.0
@@ -251,7 +264,7 @@ else
     end
 end
 if ~isempty(d)
-    here = string(d(1).folder) + filesep;
+    heldIn = string(d(1).folder) + filesep;
 end
 end
 

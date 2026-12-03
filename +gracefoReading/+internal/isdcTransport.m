@@ -44,8 +44,16 @@ function t = isdcTransport(timeout)
 %     - A response other than 200 is raised as an error by the handle
 %       (webread/websave raise their own; head raises
 %       gracefoReading:isdcTransport:httpStatus).
+%     - The HEAD request waits timeout seconds for the connection and
+%       timeout seconds between received packets, as webread and
+%       websave do with weboptions Timeout (since 2.6.0; before, only
+%       the connection was bounded). Not testable without a network:
+%       the tests replace the whole transport.
 %
 %   ERRORS
+%     (internal identifiers: isdcDownload catches every error of a
+%     handle and reports its message in the failed row's message, so
+%     neither id reaches the caller of downloadL1a or downloadL1b)
 %     gracefoReading:isdcTransport:httpStatus   a HEAD request was not
 %                                               answered with 200
 %     gracefoReading:isdcTransport:noLength     the answer names no
@@ -64,7 +72,6 @@ function t = isdcTransport(timeout)
 %   Created:  2026-12-02
 %   Updated:  2026-12-02
 %   Author:   Matthias Weigelt with support of Anthropic Claude
-%             (Claude Opus 5.5, 2026-12-02 10:00)
 
 arguments
     timeout (1,1) double {mustBePositive} = 600
@@ -80,9 +87,11 @@ end
 % ========================================================================
 function h = localHead(url, timeout)
 req = matlab.net.http.RequestMessage(matlab.net.http.RequestMethod.HEAD);
-options = matlab.net.http.HTTPOptions('ConnectTimeout', timeout);
+% the same bounds as weboptions('Timeout', timeout) gives webread/websave
+options = matlab.net.http.HTTPOptions('ConnectTimeout', timeout, 'DataTimeout', timeout);
 resp = req.send(matlab.net.URI(char(url)), options);
 if resp.StatusCode ~= matlab.net.http.StatusCode.OK
+    % internal id (see ERRORS): isdcDownload's localFetch catches it
     error('gracefoReading:isdcTransport:httpStatus', ...
         'HEAD %s was answered with %d %s.', url, ...
         double(resp.StatusCode), char(resp.StatusLine.ReasonPhrase));

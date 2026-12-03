@@ -9,8 +9,9 @@ function files = poolFiles(product, day, options)
 %     Answers "give me the files of day D of this product from the data
 %     pool" for the products the pool keeps as downloaded archives
 %     (docs/DATA_POOL.md sections 2 and 6, revised 2026-12-01): nothing
-%     in the pool is unpacked or renamed, so a day's Level-1B files sit
-%     inside the day's .tgz archives, and this function opens them.
+%     in the pool is unpacked or renamed, so a day's Level-1B and
+%     Level-1A files sit inside the day's archives (.tgz, .tar.gz), and
+%     this function opens them.
 %
 %     For every day asked for it composes the expected archive names
 %     from the catalogue (the same table setupGraceFOReading prints and
@@ -97,7 +98,9 @@ function files = poolFiles(product, day, options)
 %     gracefoReading:dataPool:notSet              no pool is set
 %     gracefoReading:dataPool:notFolder           the pool is no folder
 %
-%   EXAMPLES
+%   EXAMPLE
+%     % These examples need a data pool (DATAPOOL or the preference
+%     % astrobayer/dataPool) holding the archives of the days named.
 %     % 1. the ACT1B file of GRACE-FO 1 on 2020-01-01, then read it
 %     f = gracefoReading.poolFiles("GRACEFO-L1B", "2020-01-01", ...
 %         'Pattern', "ACT1B_*_C_04.txt");

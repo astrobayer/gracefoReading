@@ -40,13 +40,18 @@ classdef testDownloadL1 < matlab.unittest.TestCase
 %     - an index page whose rows cannot be read (date layout changed)
 %       raises unparsableListing and fetches nothing
 %     - a downloaded archive is read by gracefoReading.poolFiles
+%     - summary.ok (2.6.0) is a logical, true for a dry run and a run
+%       without failures, false when a row failed
+%       (testSummaryOkSaysNoRowFailed)
 %
 %   ACCURACY AND LIMITATIONS
 %     - The real server is not contacted here; the one real download
 %       made during development is recorded in HANDOVER.md, not
 %       repeated by CI.
-%     - The tempdir fallback of the staging folder is not exercised
-%       (making a folder unwritable is not portable across runners).
+%     - The tempdir fallback of the staging folder, and the
+%       noWritableFolder error when the fallback cannot be created
+%       either (2.6.0), are not exercised (making a folder unwritable is
+%       not portable across runners).
 %
 %   EXAMPLE
 %     results = runtests('testDownloadL1');
@@ -56,7 +61,6 @@ classdef testDownloadL1 < matlab.unittest.TestCase
 %   Created:  2026-12-02
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
-%             (Claude Opus 5.5, 2026-12-02 10:00)
 
     properties (Constant)
         Base1B = "https://isdc-data.gfz.de/grace-fo/Level-1B/JPL/INSTRUMENT/RL04/"
@@ -359,6 +363,25 @@ classdef testDownloadL1 < matlab.unittest.TestCase
             testCase.verifyEqual(r.status, "failed");
             testCase.verifyTrue(contains(r.message, "gzip"), r.message);
             testCase.verifyEqual(fileread(testCase.local(name)), before);
+        end
+
+        function testSummaryOkSaysNoRowFailed(testCase)
+            testCase.seed2020();
+            [~, s] = testCase.call(@gracefoReading.downloadL1b, 'DryRun', true);
+            testCase.verifyClass(s.ok, 'logical');
+            testCase.verifyTrue(s.ok, 'a dry run fails nothing');
+            [~, s] = testCase.call(@gracefoReading.downloadL1b);
+            testCase.verifyTrue(s.ok, 'every row downloaded');
+
+            % every transfer now comes short
+            t = testCase.transport();
+            t.get = @(url, file) localWrite(file, uint8([31 139 1 2 3]));
+            w = warning('off', 'gracefoReading:downloadL1b:downloadFailed');
+            c = onCleanup(@() warning(w)); %#ok<NASGU>
+            [r, s] = gracefoReading.downloadL1b('DataPool', testCase.pool, ...
+                'Transport', t, 'Verbose', false, 'Mode', "all");
+            testCase.verifyEqual(s.failed, height(r));
+            testCase.verifyFalse(s.ok, 'a failed row clears ok');
         end
 
         function testUnreadableListingIsNotTakenAsEmpty(testCase)

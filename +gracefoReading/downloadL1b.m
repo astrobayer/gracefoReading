@@ -7,9 +7,9 @@ function [report, summary] = downloadL1b(options)
 %     [report, summary] = gracefoReading.downloadL1b(___)
 %
 %   DESCRIPTION
-%     Downloads the daily GRACE-FO Level-1B RL04 ASCII archives of JPL
-%     from the GFZ Information System and Data Center over HTTPS (for
-%     clients that cannot use FTP),
+%     Downloads (since 2.3.0) the daily GRACE-FO Level-1B RL04 ASCII
+%     archives of JPL from the GFZ Information System and Data Center
+%     over HTTPS (for clients that cannot use FTP),
 %
 %       https://isdc-data.gfz.de/grace-fo/Level-1B/JPL/INSTRUMENT/RL04/<yyyy>/
 %
@@ -55,7 +55,7 @@ function [report, summary] = downloadL1b(options)
 %
 %     'Sets' - string | char, [1 x S]
 %                Only these sets, e.g. ["noLRI", "LRI"] or "ACX2".
-%                Default: [] (every set listed).
+%                Default: strings(1, 0) (every set listed).
 %
 %     'DataPool' - string | char, 1x1
 %                Pool root.
@@ -64,8 +64,9 @@ function [report, summary] = downloadL1b(options)
 %                resolves).
 %
 %     'DryRun' - logical, 1x1
-%                true lists what would be downloaded (status "planned")
-%                without downloading anything.
+%                true lists in report (status "planned") what would be
+%                downloaded, without downloading anything; nothing is
+%                printed per file.
 %                Default: false.
 %
 %     'Timeout' - double, 1x1
@@ -73,7 +74,9 @@ function [report, summary] = downloadL1b(options)
 %                Default: 600.
 %
 %     'Verbose' - logical, 1x1
-%                Print the plan, one line per file and a summary.
+%                Print one plan line (archives listed, to download,
+%                volume), then one line per file downloaded and a
+%                closing summary line (no summary with DryRun).
 %                Default: true.
 %
 %     'Transport' - struct, 1x1
@@ -88,14 +91,19 @@ function [report, summary] = downloadL1b(options)
 %                One row per listed archive of the range, sorted by day
 %                and set: file (string, path in the pool), url (string),
 %                day (datetime), set (string), remoteModified (datetime,
-%                UTC), bytes (double), reason ("new" | "changed" |
+%                UTC), bytes (double, the Content-Length for a
+%                downloaded row, otherwise the index's rounded size,
+%                e.g. "136M" = 142606336), reason ("new" | "changed" |
 %                "current" | "forced"), status ("downloaded" |
 %                "skipped" | "planned" | "failed"), message (string,
-%                why a row failed).
+%                why a row failed). The status is lowercase because it
+%                names the action taken; the verdicts of
+%                gracefoReading.verifyDataPool are UPPERCASE ("OK").
 %     summary - struct, 1x1
 %                Counts listed, new, changed, current, forced,
 %                downloaded, failed; bytesDownloaded (double); pool
-%                (string); seconds (double).
+%                (string); seconds (double); ok (logical, true when no
+%                row failed; since 2.6.0).
 %
 %   ACCURACY AND LIMITATIONS
 %     - "update" compares with the server's directory index (rounded
@@ -106,9 +114,10 @@ function [report, summary] = downloadL1b(options)
 %       list by gracefoReading.verifyDataPool.
 %     - Archives that the server no longer lists stay in the pool.
 %     - Files are fetched one after the other; an interrupted transfer
-%       starts again from its first byte (the HTTP client used cannot resume). A
-%       stale ".part" file below <pool>/cache/gracefoReading/download/
-%       is overwritten on the next run and is safe to delete.
+%       starts again from its first byte (the HTTP client used cannot
+%       resume). A stale ".part" file below
+%       <pool>/cache/gracefoReading/download/ is overwritten on the next
+%       run and is safe to delete.
 %     - The pool's cached extraction of a replaced archive is renewed
 %       by gracefoReading.poolFiles on its next use (size and time
 %       differ).
@@ -126,12 +135,21 @@ function [report, summary] = downloadL1b(options)
 %                                                two days in order
 %     gracefoReading:downloadL1b:badSets         Sets repeats a set or
 %                                                holds empty text
+%     gracefoReading:downloadL1b:noWritableFolder  no staging folder
+%                                                can be written, neither
+%                                                in the pool's cache nor
+%                                                below tempdir (since
+%                                                2.6.0)
 %     gracefoReading:dataPool:notSet             no pool is set
 %     gracefoReading:dataPool:notFolder          the pool is no folder
-%     WARNING gracefoReading:downloadL1b:downloadFailed  at least one
-%                                                file failed (see report)
 %
-%   EXAMPLES
+%   WARNINGS
+%     gracefoReading:downloadL1b:downloadFailed  at least one file
+%                                                failed (see report)
+%
+%   EXAMPLE
+%     % These examples need a data pool (DATAPOOL or the preference
+%     % astrobayer/dataPool) and a connection to isdc-data.gfz.de.
 %     % 1. what is missing or changed for January 2020, without download
 %     r = gracefoReading.downloadL1b('DateRange', ["2020-01-01" "2020-01-31"], ...
 %         'DryRun', true);
@@ -163,7 +181,6 @@ function [report, summary] = downloadL1b(options)
 %   Created:  2026-12-02
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
-%             (Claude Opus 5.5, 2026-12-02 10:00)
 
 arguments
     options.Mode (1,1) string {mustBeMember(options.Mode, ["update", "all"])} = "update"

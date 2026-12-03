@@ -71,7 +71,6 @@ function entries = parseIsdcListing(html)
 %   Created:  2026-12-02
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
-%             (Claude Opus 5.5, 2026-12-02 10:00)
 
 arguments
     html {mustBeTextScalar}
@@ -91,7 +90,7 @@ timeText = strings(n, 1);
 keep = true(n, 1);
 for k = 1:n
     href = string(tok(k).href);
-    if startsWith(href, "?") || contains(href, "?")
+    if contains(href, "?")
         keep(k) = false;
         continue
     end

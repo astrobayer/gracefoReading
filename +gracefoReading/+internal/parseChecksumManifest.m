@@ -84,15 +84,15 @@ arguments
 end
 
 txt = string(fileread(manifestFile));
-lines = splitlines(regexprep(txt, '\r\n?', newline));
+textLines = splitlines(regexprep(txt, '\r\n?', newline));
 
 names = strings(0, 1);
 digests = strings(0, 1);
 algos = strings(0, 1);
 unparsable = zeros(0, 1);
 
-for i = 1:numel(lines)
-    ln = strtrim(lines(i));
+for i = 1:numel(textLines)
+    ln = strtrim(textLines(i));
     if strlength(ln) == 0 || startsWith(ln, "#")
         continue
     end

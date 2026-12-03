@@ -65,7 +65,7 @@ function [fields, keys, values] = parseClassicHeader(headerLines)
 %            gracefoReading.internal.parseClassicProduct,
 %            gracefoReading.internal.parseClassicBinary
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-09-22
 %   Updated:  2026-09-22
 %   Author:   Matthias Weigelt with support of Anthropic Claude

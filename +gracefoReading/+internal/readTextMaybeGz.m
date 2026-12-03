@@ -50,7 +50,7 @@ function txt = readTextMaybeGz(fileName)
 %            gracefoReading.internal.gunzipToBytes,
 %            gracefoReading.internal.readBytesMaybeGz
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-08-14
 %   Author:   Matthias Weigelt with support of Anthropic Claude

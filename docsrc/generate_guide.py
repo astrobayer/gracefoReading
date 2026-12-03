@@ -443,7 +443,7 @@ def build(tb=None):
          "    idx = stats.segments(s,1):stats.segments(s,2);\n"
          "    processSegment(t(idx,:), obs(idx,:));\n"
          "end",
-         ["Pass 'NominalRate' when the series is dominated by gaps, since the "
+         ["Pass 'NominalInterval' when the series is dominated by gaps, since the "
           "automatic estimate is the median difference.",
           "All three time formats give identical results.",
           "stats.segments always has at least one row."]),
@@ -535,7 +535,7 @@ def build(tb=None):
              "assert(isempty(rep.missingDates), 'archive incomplete');\n\n"
              "[t, acc, aux] = gracefoReading.readL1bMulti(files, ...\n"
              "    'ApplyQualityFlags', true, 'CacheDir', fullfile(tempdir,'l1b'));\n\n"
-             "[gaps, stats] = gracefoReading.findGaps(t, 'NominalRate', 1);\n"
+             "[gaps, stats] = gracefoReading.findGaps(t, 'NominalInterval', 1);\n"
              "fprintf('%d records, %d gap(s), %d missing epoch(s)\\n', ...\n"
              "    size(t,1), stats.numGaps, stats.totalMissing);\n\n"
              "ix = ismember(aux.obsNames, {'lin_accl_x','lin_accl_y','lin_accl_z'});\n"

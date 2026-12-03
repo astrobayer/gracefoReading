@@ -61,7 +61,7 @@ function aux = filterAuxRecords(aux, keep, nRec)
 %
 %   See also gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

@@ -81,12 +81,14 @@ function writeGroopsInstrument(fileName, time, data, options)
 %       preserves the full time tag inside MATLAB.
 %     - Data values are written with 'NumberFormat'; the default keeps full
 %       double precision, a shorter format silently truncates.
-%     - The header conventions (version tag, type codes) reflect the
-%       documented GROOPS ASCII layout but have NOT been verified
-%       against a file produced by a specific GROOPS installation;
-%       confirm both before relying on this export in production (see
-%       HANDOVER.md, open topics). gracefoReading.readGroopsInstrument
-%       reads the format back and makes that check a two-line test.
+%     - The version tag (20200123) matches real GROOPS files, and
+%       gracefoReading.readGroopsInstrument, verified on five real ITSG
+%       files, reads the export back. Whether a GROOPS installation reads
+%       the export is NOT verified: real GROOPS files carry a type-name
+%       comment, a column legend and a rule that this writer omits, and
+%       write 1 as the second header integer where this writer writes the
+%       column count (HANDOVER.md, open topic O-2). Check with your
+%       GROOPS version before production use.
 %     - NaN values are written as the platform's printf representation
 %       of NaN; GROOPS may not accept them, so filter or fill gaps
 %       before export.
@@ -114,7 +116,7 @@ function writeGroopsInstrument(fileName, time, data, options)
 %
 %   See also gracefoReading.readGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

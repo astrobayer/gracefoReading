@@ -39,7 +39,7 @@ classdef testTimeAccuracy < matlab.unittest.TestCase
 %     results = runtests('testTimeAccuracy');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-12-03
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -193,7 +193,7 @@ classdef testTimeAccuracy < matlab.unittest.TestCase
                 [gaps, stats] = gracefoReading.findGaps(tIn{1});
                 testCase.assertEqual(height(gaps), 1, class(tIn{1}));
                 testCase.verifyEqual(gaps.durationSec, 0.8, 'AbsTol', 1e-9, class(tIn{1}));
-                testCase.verifyEqual(stats.nominalRate, 0.1, 'AbsTol', 1e-9, class(tIn{1}));
+                testCase.verifyEqual(stats.nominalInterval, 0.1, 'AbsTol', 1e-9, class(tIn{1}));
                 testCase.verifyEqual(gaps.mjdBefore, m(500), class(tIn{1}));
             end
             gaps = gracefoReading.findGaps(tNs);

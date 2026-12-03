@@ -122,7 +122,7 @@ function [timeMjd, timeNs, obs, aux] = parseClassicBinary(bytes, fileName, timeV
 %            gracefoReading.internal.classicTypeWidth,
 %            gracefoReading.internal.readBytesMaybeGz
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -338,6 +338,7 @@ end
 % ========================================================================
 function [timeMjd, timeNs, obs, aux] = localAssemble(values, layout, ...
     hdrFields, headerLines, fileName, product, numRecordsHeader, timeVarOpt)
+% Epochs, observation matrix and aux struct from the decoded columns.
 names = layout.names;
 fieldNames = gracefoReading.internal.variableFieldNames(names);
 

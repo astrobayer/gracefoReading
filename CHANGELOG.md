@@ -45,8 +45,8 @@ accepted silently are refused.
   end after `END OF HEADER` raises `readL1b:badHeader` instead of an index error.
 - Help corrected: `parseItsgFileName` (an underscore in a satellite name moves into the
   product, not the other way), `readItsgProduct` ("no ITSG counterpart to readL1bMulti" was
-  out of date), `classicLayout` AHK1B (the two 1-byte fields are read unsigned; their sign is
-  not settled by a source or a bundled record).
+  out of date), `classicLayout` AHK1B (a comment called the two 1-byte fields int8; the read
+  software, and the layout, have uint8).
 
 ### Tests
 

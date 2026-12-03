@@ -407,12 +407,9 @@ switch upper(product)
         % variable-length classic product and are why this one could
         % not be inferred: prod_flag is FOUR bytes, so there are 32
         % conditional columns and not 8, and they do NOT share a type
-        % - seven doubles, eighteen floats, then 1 byte/uint16/1 byte/
-        % int32. The two 1-byte fields (status, Tenhz_count) are read
-        % as uint8; the read software's char typing leaves their sign
-        % open, and no bundled record sets their bits, so a count of
-        % 128 or more is unverified (it would read 200, not -56, if
-        % they are signed). Bits 29-31 are undefined; a file that sets one is an
+        % - seven doubles, eighteen floats, then uint8/uint16/uint8/
+        % int32, as GRACEiolib.h declares them (HANDOVER O-15; an
+        % earlier version of this comment said int8). Bits 29-31 are undefined; a file that sets one is an
         % error rather than a guess, because their width is unknown.
         spec = { {'rcvtime_intg'}, 'int32'
                  {'rcvtime_frac'}, 'int32'

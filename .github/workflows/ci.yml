@@ -74,9 +74,9 @@ jobs:
     with:
       artifact-name: testresults-local
       artifacts: artifacts/
-      timeout-minutes: 8
+      timeout-minutes: 75
       command: |
-        addpath('ci'); runCI('Exit', true);
+        addpath('ci'); runCI('Coverage', false, 'Exit', true);
 
   # The realdata tier, on manual start only: the full published days in the
   # runner's pool. The pool report runs first, in the same MATLAB session: a

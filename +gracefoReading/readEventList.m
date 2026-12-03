@@ -364,17 +364,18 @@ function [intSec, fracSec] = localSplitEpoch(token, epoch)
 % whole tag (~5.8e8 s, spacing 1.2e-7 s) would put the event up to 60 ns
 % off (45 ns on a real TN-01 manoeuvre line): the fraction is read alone.
 token = strtrim(string(token));
-parts = regexp(token, '^(\d+)(?:\.(\d*))?$', 'tokens', 'once');
-if isempty(parts)
+if ~matches(token, digitsPattern + optionalPattern("." + optionalPattern(digitsPattern)))
     % exponent or signed form: no digits to split, read through the double
     intSec = floor(epoch);
     fracSec = epoch - intSec;
     return
 end
-intSec = str2double(parts(1));
+intSec = str2double(extractBefore(token + ".", "."));
+fracDigits = extractAfter(token + ".", ".");
+fracDigits = erase(fracDigits, ".");
 fracSec = 0;
-if numel(parts) > 1 && strlength(parts(2)) > 0
-    fracSec = str2double("0." + parts(2));
+if strlength(fracDigits) > 0
+    fracSec = str2double("0." + fracDigits);
 end
 end
 

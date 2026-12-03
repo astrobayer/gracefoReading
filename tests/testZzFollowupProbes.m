@@ -117,7 +117,7 @@ classdef testZzFollowupProbes < matlab.unittest.TestCase
             fprintf('PROFILE readL1b %d records x 8 columns: %.3f s wall (%.1f us/record), profiled total %.3f s\n', ...
                 n, wall, 1e6 * wall / n, tot);
             [~, o] = sort(self, 'descend');
-            for q = o(1:min(10, numel(o)))
+            for q = reshape(o(1:min(10, numel(o))), 1, [])
                 fprintf('PROFILE self %.3f s (%4.1f %%) %s\n', self(q), 100 * self(q) / tot, ft(q).FunctionName);
             end
             % lines of the heaviest toolbox function
@@ -171,7 +171,7 @@ classdef testZzFollowupProbes < matlab.unittest.TestCase
               'F23', [I 'parseDataSection.m'], 'bad = find(~isfinite(tv), 1);', 'bad = [];'
               'F24', [P 'findGaps.m'], 'bad = find(~isfinite(mjd) | ~isfinite(sec), 1);', 'bad = [];'
               'F25', [P 'findGaps.m'], '    if ~(rate > 0)', '    if false'
-              'F26', [P 'readEventList.m'], 'fracSec = str2double("0." + parts(2));', 'fracSec = str2double(token) - intSec;'
+              'F26', [P 'readEventList.m'], 'fracSec = str2double("0." + fracDigits);', 'fracSec = str2double(token) - intSec;'
               'F27', [I 'parseGroopsInstrument.m'], 'nsOfDay = a .* int64(864) + idivide(b .* int64(864), int64(1e7), ''round'');', 'nsOfDay = a .* int64(864) + idivide(b .* int64(864), int64(1e7), ''floor'');'
               'F28', [I 'parseGroopsInstrument.m'], 'badLine = find(perLine ~= expectedCols + 1, 1);', 'badLine = [];'
               'F29', [I 'filterAuxRecords.m'], '''cacheHit'', ''variableFieldNames'', ''classicHeaderFields''};', '''cacheHit''};'

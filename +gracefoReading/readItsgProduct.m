@@ -9,10 +9,11 @@ function [time, obs, aux] = readItsgProduct(fileName, options)
 %     Reads one operational satellite orbit product published by the
 %     Institute of Geodesy, TU Graz, from
 %     ftp.tugraz.at/pub/ITSG/satelliteOrbitProducts/, and returns it in
-%     the same [time, obs, aux] shape as gracefoReading.readL1b. The
-%     products are GROOPS ASCII instrument files, so the parsing is done
-%     by gracefoReading.readGroopsInstrument and this function adds what
-%     the file itself does not carry.
+%     the same [time, obs, aux] shape as gracefoReading.readL1b (but
+%     without readL1b's 'TimeRange' option: the whole file is returned).
+%     The products are GROOPS ASCII instrument files, so the parsing is
+%     done as in gracefoReading.readGroopsInstrument and this function
+%     adds what the file itself does not carry.
 %
 %     Two things it adds are not cosmetic:
 %
@@ -38,8 +39,9 @@ function [time, obs, aux] = readItsgProduct(fileName, options)
 %     product, and the product is identified from the file name, aux
 %     records not just the answer but how it was reached:
 %     aux.frameSource and aux.productSource. An unrecognised product is
-%     never given a frame by guesswork - aux.frame stays empty and the
-%     productNotRecognised warning fires. The time system is not withheld
+%     never given a frame by guesswork - aux.frame stays empty, unless
+%     the caller states one with 'Frame', and the productNotRecognised
+%     warning fires. The time system is not withheld
 %     with it: the README states "All times are GPS times" for the whole
 %     product set rather than per product, so aux.timeSystem is 'GPS'
 %     either way.
@@ -64,7 +66,9 @@ function [time, obs, aux] = readItsgProduct(fileName, options)
 %                one. Provided so a caller who knows better than this
 %                function is never blocked by it; the default is empty
 %                rather than a guess, so an omission stays
-%                distinguishable from a choice.
+%                distinguishable from a choice. Applies to an
+%                unrecognised product as well (since 2.6.0; before, it
+%                was ignored there), with aux.frameSource 'option'.
 %                Default: "" (use the product documentation).
 %
 %     'TimeFormat' - string, 1x1
@@ -90,11 +94,23 @@ function [time, obs, aux] = readItsgProduct(fileName, options)
 %     aux  - struct, 1x1
 %                Fields: product, productSource, satellite, epochDate,
 %                frame, frameDescription, frameSource, timeSystem
-%                (always 'GPS'), timeSystemSource, obsNames, obsUnits,
-%                allColumns, allColumnNames, allColumnUnits, paddingColumns,
-%                groopsType, groopsTypeCode, numRecords, fileName,
-%                comments, and the full info struct from
+%                (always 'GPS'), timeSystemSource, epochDescription
+%                (char, how the epochs are defined), obsNames, obsUnits,
+%                allColumns, allColumnNames, allColumnUnits,
+%                paddingColumns, groopsType, groopsTypeCode, numRecords,
+%                fileName, comments, and the full info struct of
 %                readGroopsInstrument as aux.groopsInfo.
+%                aux.frame (char) takes the values
+%                  'celestial'            kinematicOrbit,
+%                                         kinematicOrbitCovariance,
+%                                         reducedDynamicOrbit
+%                  'satellite'            nonConservativeForces
+%                  'satellite->celestial' attitude: the quaternion
+%                                         rotates the satellite frame
+%                                         (SRF) into the celestial one
+%                  ''                     unrecognised product, no
+%                                         'Frame' given
+%                or the text of 'Frame' when that option is given.
 %
 %   ACCURACY AND LIMITATIONS
 %     - The frame and the time system are NOT in the file. They are
@@ -108,7 +124,7 @@ function [time, obs, aux] = readItsgProduct(fileName, options)
 %       product set - "All times are GPS times" - so aux.timeSystem is
 %       'GPS' for every file this function reads, recognised product or
 %       not. The frame is stated per product, so an unrecognised product
-%       gets no frame at all.
+%       gets no frame unless 'Frame' states one.
 %     - Which columns a product carries is likewise documentation, not
 %       file content, but it is verified against the data on every read.
 %       The reverse is not checked: a column documented as carried that
@@ -123,22 +139,24 @@ function [time, obs, aux] = readItsgProduct(fileName, options)
 %       product table, because no real file was available to read. It
 %       parses as a generic GROOPS file and warns productNotRecognised.
 %     - Epoch tags are exact to 1 ns of what the file prints. The files
-%       carry 18 decimals of a day, finer than a nanosecond, so the
-%       nanosecond outputs round; at most the first 15 decimals are used
-%       (86 ps, see readGroopsInstrument).
+%       carry 18 decimals of a day, finer than a nanosecond; the first 18
+%       fractional digits are used and correctly rounded to 1 ns (see
+%       readGroopsInstrument).
 %
 %   ERRORS
-%     gracefoReading:readItsgProduct:productNotRecognised
-%       (warning) product not identified from the name and not given;
-%       no frame is recorded and every column is returned as an
-%       observation. The time system is still 'GPS'
-%     gracefoReading:readItsgProduct:paddingNotZero
-%       (warning) a column the documentation calls zero padding is not
-%       identically zero in this file
 %     gracefoReading:readItsgProduct:columnCountMismatch
 %       the file has fewer columns than the documented product needs
 %
-%   EXAMPLES
+%   WARNINGS
+%     gracefoReading:readItsgProduct:productNotRecognised
+%       product not identified from the name and not given; no frame is
+%       recorded unless 'Frame' is given, and every column is returned
+%       as an observation. The time system is still 'GPS'
+%     gracefoReading:readItsgProduct:paddingNotZero
+%       a column the documentation calls zero padding is not
+%       identically zero in this file
+%
+%   EXAMPLE
 %     % 1. kinematic orbit: three position columns, not nine
 %     [t, pos, aux] = gracefoReading.readItsgProduct( ...
 %         'GRACEFO-1_kinematicOrbit_2020-01-01.txt');
@@ -147,11 +165,12 @@ function [time, obs, aux] = readItsgProduct(fileName, options)
 %
 %     % 2. exact epochs of a receiver-clock-corrected kinematic orbit
 %     tns = gracefoReading.readItsgProduct( ...
-%         'GRACEFO-1_kinematicOrbit_2020-01-01.txt.gz', 'TimeFormat', 'gpsns');
+%         'GRACEFO-1_kinematicOrbit_2020-01-01.txt', 'TimeFormat', 'gpsns');
 %     fprintf('sampling is constant: %d\n', numel(unique(diff(tns))) == 1);
 %
 %     % 3. a day of orbit and its epoch-wise covariance
-%     [tk, pos] = gracefoReading.readItsgProduct('GRACEFO-1_kinematicOrbit_2020-01-01.txt');
+%     [tk, pos] = gracefoReading.readItsgProduct( ...
+%         'GRACEFO-1_kinematicOrbit_2020-01-01.txt');
 %     [tc, cov] = gracefoReading.readItsgProduct( ...
 %         'GRACEFO-1_kinematicOrbitCovariance_2020-01-01.txt');
 %     % cov columns are xx yy zz xy xz yz in m^2, on the same epochs as pos
@@ -200,13 +219,22 @@ nCol = size(allData, 2);
 if isempty(spec)
     warning('gracefoReading:readItsgProduct:productNotRecognised', ...
         ['%s: product "%s" is not in the documented table, so no frame is ', ...
-         'recorded and all %d column(s) are returned as observations. ', ...
+         'documented for it and all %d column(s) are returned as observations. ', ...
          'Pass ''Product'' or ''Frame'' to say what this file is.'], ...
         fileName, product, nCol);
     carried = 1:nCol;
-    aux.frame = '';
-    aux.frameDescription = '';
-    aux.frameSource = 'undeclared';
+    % 'Frame' is the caller's statement, not a guess, so it is recorded
+    % here as for a recognised product (2.6.0; it used to be ignored,
+    % although the warning above advises passing it).
+    if options.Frame ~= ""
+        aux.frame = char(options.Frame);
+        aux.frameDescription = '';
+        aux.frameSource = 'option';
+    else
+        aux.frame = '';
+        aux.frameDescription = '';
+        aux.frameSource = 'undeclared';
+    end
 else
     if nCol < max(spec.carried)
         error('gracefoReading:readItsgProduct:columnCountMismatch', ...

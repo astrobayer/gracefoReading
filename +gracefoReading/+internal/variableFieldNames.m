@@ -19,18 +19,18 @@ function [fieldNames, adjusted] = variableFieldNames(varNames)
 %
 %     Step 2 exists because step 1 alone is not injective, and real
 %     products depend on the difference. The GRACE-FO accelerometer
-%     housekeeping product AHK1B declares the sensor temperatures
-%     "TSU Y+", "TSU Y-", "TSU Z+" and "TSU Z-" (the last with a space
-%     where the others carry an underscore). makeValidName maps "+"
-%     and "-" to the same underscore, so the four names collapse onto
-%     two fields and two of the four temperature columns would be
-%     silently overwritten by the other two. Making the list unique
-%     keeps all four reachable, in declaration order.
+%     housekeeping product AHK1B declares, among others, the sensor
+%     temperatures "TSU_Y+", "TSU_Y-", "TSU_Z+" and "TSU Z-" (the last
+%     with a space where the others carry an underscore) and the
+%     voltages "+15V" / "-15V" and "+48V" / "-48V". makeValidName maps
+%     "+" and "-" to the same underscore, so "TSU_Y+" and "TSU_Y-"
+%     collapse onto one field, as do the two members of each voltage
+%     pair, and one column of each pair would be silently overwritten
+%     by the other. Making the list unique keeps every column
+%     reachable, in declaration order.
 %
-%     Names that are already valid, unique MATLAB identifiers - which
-%     is every column of every product read so far - are returned
-%     unchanged, so this function is the identity on the existing
-%     fixtures. Internal function; the public interface is
+%     Names that are already valid and unique are returned unchanged.
+%     Internal function; the public interface is
 %     gracefoReading.readL1b.
 %
 %   INPUT

@@ -61,8 +61,8 @@ function key = contentHash(varargin)
 
 try
     md = java.security.MessageDigest.getInstance('SHA-256');
-    for i = 1:numel(varargin)
-        c = char(varargin{i});
+    for iPart = 1:numel(varargin)
+        c = char(varargin{iPart});
         if all(c(:) < 256)
             bytes = uint8(c(:)');
         else

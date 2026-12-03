@@ -13,9 +13,18 @@ function [files, report] = findItsgFiles(archiveRoot, product, options)
 %     including missing calendar days. With
 %     gracefoReading.readItsgProductMulti this turns a month of orbits
 %     into two lines. It is the ITSG counterpart of
-%     gracefoReading.findL1bFiles and behaves the same way, including
-%     returning an empty result rather than an error when nothing
-%     matches.
+%     gracefoReading.findL1bFiles: it sorts by date, then satellite,
+%     reports missing days the same way, takes 'DateRange' in the same
+%     forms (bounds in either order, time of day ignored), and returns
+%     an empty result rather than an error when nothing matches. It
+%     differs in that
+%       - report also carries products and compressed;
+%       - 'Satellite' is the full name segment ("GRACEFO-1"), not a
+%         letter, and is compared case-sensitively as published;
+%       - there is no 'Release' option, only .txt and .txt.gz files are
+%         listed, and downloaded archives (.tgz) are not opened;
+%       - the product is matched exactly through the parsed name, not
+%         as a file-name prefix.
 %
 %     The product must be given exactly as it appears in the name. The
 %     release-1.0 density products are published as neutralDensity_ACC
@@ -33,14 +42,20 @@ function [files, report] = findItsgFiles(archiveRoot, product, options)
 %                "kinematicOrbitCovariance", "nonConservativeForces".
 %                Required, positional.
 %
-%     'DateRange' - datetime, 1x2
+%     'DateRange' - datetime | string | char, [1 x 1] | [1 x 2]
 %                Inclusive date window, compared against the date in the
-%                file name.
+%                file name; order of the two elements is irrelevant, one
+%                element is one day, and the time of day is ignored.
+%                "yyyy-mm-dd" text is accepted as in
+%                gracefoReading.downloadL1b (since 2.6.0).
 %                Default: [] (every date found).
 %
 %     'Satellite' - string, 1x1
 %                Satellite segment to keep, e.g. "GRACEFO-1". Compared
-%                case-sensitively, as published.
+%                case-sensitively, as published ("gracefo-1" matches
+%                nothing). GRACE-FO 1 = C (L1B file names) = GRACEFO-1
+%                (ITSG) = GRACEC (TN-01); GRACE-FO 2 = D = GRACEFO-2 =
+%                GRACED.
 %                Default: "" (any satellite).
 %
 %     'Recursive' - logical, 1x1
@@ -75,8 +90,14 @@ function [files, report] = findItsgFiles(archiveRoot, product, options)
 %       published series is indistinguishable from a file you have not
 %       downloaded. It reports what is on disk, not what exists.
 %
-%   EXAMPLES
-%     % 1. a month of kinematic orbits, with coverage
+%   ERRORS
+%     gracefoReading:findItsgFiles:badDateRange
+%       'DateRange' is neither datetime nor one or two "yyyy-mm-dd" texts
+%
+%   EXAMPLE
+%     % 1. a month of kinematic orbits, with coverage (root: the archive;
+%     %    here the current folder)
+%     root = pwd;
 %     [files, report] = gracefoReading.findItsgFiles(root, "kinematicOrbit", ...
 %         'DateRange', [datetime(2020,1,1) datetime(2020,1,31)], ...
 %         'Satellite', "GRACEFO-1");
@@ -85,6 +106,9 @@ function [files, report] = findItsgFiles(archiveRoot, product, options)
 %
 %     % 2. straight into a concatenated read
 %     [t, pos, aux] = gracefoReading.readItsgProductMulti(files);
+%
+%     % 3. one day, given as text
+%     files = gracefoReading.findItsgFiles(root, "attitude", 'DateRange', "2020-01-01");
 %
 %   See also gracefoReading.readItsgProductMulti,
 %            gracefoReading.readItsgProduct, gracefoReading.findL1bFiles
@@ -97,10 +121,12 @@ function [files, report] = findItsgFiles(archiveRoot, product, options)
 arguments
     archiveRoot (1,1) string {mustBeFolder}
     product (1,1) string
-    options.DateRange datetime = datetime.empty
+    options.DateRange = datetime.empty
     options.Satellite (1,1) string = ""
     options.Recursive (1,1) logical = true
 end
+
+options.DateRange = localDateRange(options.DateRange);
 
 if options.Recursive
     pattern = fullfile(archiveRoot, '**', "*_" + product + "_*.txt*");
@@ -175,4 +201,35 @@ else
     end
     report.missingDates = span(~ismember(span, dates));
 end
+end
+
+% ========================================================================
+function range = localDateRange(range)
+% 'DateRange' as datetime: a datetime unchanged, "yyyy-mm-dd" text (one or
+% two elements, as downloadL1b takes it) parsed to midnight (2.6.0).
+% The same rule as in findL1bFiles.
+if isempty(range) || isdatetime(range)
+    return
+end
+if isstring(range) && all(strlength(range) == 0)
+    range = datetime.empty;          % "" means no range, as '' and [] do
+    return
+end
+try
+    txt = string(range);
+    ok = any(numel(txt) == [1 2]) && all(matches(txt(:), ...
+        digitsPattern(4) + "-" + digitsPattern(2) + "-" + digitsPattern(2)));
+    if ok
+        d = datetime(txt(:), 'InputFormat', 'yyyy-MM-dd');
+        ok = ~any(isnat(d));
+    end
+catch
+    ok = false;
+end
+if ~ok
+    error('gracefoReading:findItsgFiles:badDateRange', ...
+        ['''DateRange'' must be datetime, or one or two days as "yyyy-mm-dd" ', ...
+         'text.']);
+end
+range = d';
 end

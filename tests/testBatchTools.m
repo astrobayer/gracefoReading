@@ -14,8 +14,11 @@ classdef testBatchTools < matlab.unittest.TestCase
 %
 %   COVERAGE
 %     - findGaps on empty, one-record and NaN input, a non-positive
-%       'NominalRate', and the zero median step of a long-format
+%       'NominalInterval', and the zero median step of a long-format
 %       product (numerics review R-001, R-002, R-004, 2026-12-03)
+%     - findGaps 'NominalRate' (deprecated alias of 'NominalInterval',
+%       2.6.0): identical output incl. stats.nominalRate ==
+%       stats.nominalInterval, and conflictingOptions when both given
 %     - findGaps: gap detection with estimated and explicit rate,
 %       gap-free series, identical results for MJD-pair, datetime and
 %       int64 input including a midnight rollover, segment table,
@@ -23,6 +26,11 @@ classdef testBatchTools < matlab.unittest.TestCase
 %     - findL1bFiles: recursive and flat search, .gz files, satellite
 %       and release filters, date-range narrowing, missing-day report,
 %       rejection of decoy names, empty result without error
+%     - findL1bFiles (2.6.0): a 'DateRange' lower bound with a time of
+%       day keeps that day's file (it was dropped and reported missing);
+%       'DateRange' as "yyyy-mm-dd" text, one or two elements, equal to
+%       the datetime form; badDateRange; badSatellite for a Satellite
+%       longer than one letter (GRACEC, GRACEFO-1)
 %     - readL1bMulti: timeNotMonotonic warning on overlapping files
 %       and warning-free concatenation in correct order; the
 %       findL1bFiles -> readL1bMulti workflow run end to end on the
@@ -36,6 +44,10 @@ classdef testBatchTools < matlab.unittest.TestCase
 %       fractional digits and truncation past them, a record line with
 %       the wrong column count, and refusal of exponential, signed and
 %       non-numeric tags
+%     - writeGroopsInstrument (2.6.0): 'Format' (deprecated alias of
+%       'NumberFormat') writes byte-identical files, conflictingOptions
+%       when both are given, badTimeFormat for int64 time and for a
+%       datetime with a TimeZone
 %
 %   ACCURACY AND LIMITATIONS
 %     - The GROOPS roundtrip is checked to better than 1e-5 s, the
@@ -43,8 +55,8 @@ classdef testBatchTools < matlab.unittest.TestCase
 %       forms it; the reader itself is exact to the printed digits and
 %       is tested separately against fixtures written as literal text.
 %       Neither can verify compatibility with a real GROOPS
-%       installation, nor that these functions read the TU Graz
-%       operational orbit products (HANDOVER.md, O-8).
+%       installation; reading real GROOPS output (the TU Graz orbit
+%       products) is tested in testItsgProducts.
 %     - Nanosecond expectations are derived independently in Python
 %       from the printed digits before being hardcoded here, per
 %       HANDOVER.md section D.
@@ -139,7 +151,7 @@ classdef testBatchTools < matlab.unittest.TestCase
 
         function testFindGapsNoGapsAndExplicitRate(testCase)
             t = [repmat(51544, 5, 1), (0:4)' * 5];
-            [gaps, stats] = gracefoReading.findGaps(t, 'NominalRate', 5);
+            [gaps, stats] = gracefoReading.findGaps(t, 'NominalInterval', 5);
             testCase.verifyEqual(height(gaps), 0);
             testCase.verifyFalse(stats.rateEstimated);
             testCase.verifyEqual(stats.longestGapSec, 0);
@@ -150,13 +162,13 @@ classdef testBatchTools < matlab.unittest.TestCase
             % day rollover included: MJD pair, datetime, int64 ns agree.
             % 5 s sampling continuous across midnight, then one 25 s gap.
             tPair = [51544 86390; 51544 86395; 51545 0; 51545 25];
-            [g1, s1] = gracefoReading.findGaps(tPair, 'NominalRate', 5);
+            [g1, s1] = gracefoReading.findGaps(tPair, 'NominalInterval', 5);
 
             tDt = datetime(2000,1,1) + days(tPair(:,1) - 51544) + seconds(tPair(:,2));
-            [g2, s2] = gracefoReading.findGaps(tDt, 'NominalRate', 5);
+            [g2, s2] = gracefoReading.findGaps(tDt, 'NominalInterval', 5);
 
             tNs = int64((tPair(:,1) - 51544) * 86400 - 43200 + tPair(:,2)) * int64(1e9);
-            [g3, s3] = gracefoReading.findGaps(tNs, 'NominalRate', 5);
+            [g3, s3] = gracefoReading.findGaps(tNs, 'NominalInterval', 5);
 
             testCase.verifyEqual(s1.numGaps, 1);
             testCase.verifyEqual(g1.indexBefore, 3);
@@ -191,10 +203,10 @@ classdef testBatchTools < matlab.unittest.TestCase
             testCase.verifyEqual(st.segments, [1 1]);
             testCase.verifyError(@() gracefoReading.findGaps([58849 0; 58849 NaN; 58849 2]), ...
                 'gracefoReading:findGaps:nonFiniteTime');
-            testCase.verifyError(@() gracefoReading.findGaps([58849 0; 58849 1], 'NominalRate', 0), ...
-                'gracefoReading:findGaps:badNominalRate');
-            testCase.verifyError(@() gracefoReading.findGaps([58849 0; 58849 1], 'NominalRate', -1), ...
-                'gracefoReading:findGaps:badNominalRate');
+            testCase.verifyError(@() gracefoReading.findGaps([58849 0; 58849 1], ...
+                'NominalInterval', 0), 'gracefoReading:findGaps:badNominalRate');
+            testCase.verifyError(@() gracefoReading.findGaps([58849 0; 58849 1], ...
+                'NominalInterval', -1), 'gracefoReading:findGaps:badNominalRate');
         end
 
         function testFindGapsRefusesLongFormatRate(testCase)
@@ -209,9 +221,9 @@ classdef testBatchTools < matlab.unittest.TestCase
             clear c
             testCase.verifyError(@() gracefoReading.findGaps(t), ...
                 'gracefoReading:findGaps:noNominalRate');
-            [g, st] = gracefoReading.findGaps(t, 'NominalRate', 1);
+            [g, st] = gracefoReading.findGaps(t, 'NominalInterval', 1);
             testCase.verifyTrue(all(isfinite(g.missingRecords)));
-            testCase.verifyEqual(st.nominalRate, 1);
+            testCase.verifyEqual(st.nominalInterval, 1);
         end
 
         function testFindL1bFiles(testCase)
@@ -248,6 +260,90 @@ classdef testBatchTools < matlab.unittest.TestCase
             % nothing found is an empty result, not an error
             f4 = gracefoReading.findL1bFiles(d, "LRI1B");
             testCase.verifyEmpty(f4);
+        end
+
+        function testFindGapsNominalRateAliasIsIdentical(testCase)
+            % A-001: 'NominalRate' was an interval in seconds under the
+            % name of a rate. The new name must not change a single number.
+            gps = [0:10:50, 90:10:120]';
+            t = [repmat(51544, numel(gps), 1), 43200 + gps];
+            [gNew, sNew] = gracefoReading.findGaps(t, 'NominalInterval', 10);
+            [gOld, sOld] = gracefoReading.findGaps(t, 'NominalRate', 10);
+            testCase.verifyEqual(gOld, gNew);
+            testCase.verifyEqual(sOld, sNew);
+            testCase.verifyEqual(sNew.nominalInterval, 10);
+            testCase.verifyEqual(sNew.nominalRate, sNew.nominalInterval);
+            % the estimated interval is reported under both names too
+            [~, sEst] = gracefoReading.findGaps(t);
+            testCase.verifyEqual(sEst.nominalRate, sEst.nominalInterval);
+            % the alias is validated like the new name
+            testCase.verifyError(@() gracefoReading.findGaps(t, 'NominalRate', 0), ...
+                'gracefoReading:findGaps:badNominalRate');
+        end
+
+        function testFindGapsConflictingIntervalOptions(testCase)
+            t = [repmat(51544, 3, 1), (0:2)' * 5];
+            testCase.verifyError(@() gracefoReading.findGaps(t, ...
+                'NominalInterval', 5, 'NominalRate', 5), ...
+                'gracefoReading:findGaps:conflictingOptions');
+        end
+
+        function testFindL1bFilesDateRangeForms(testCase)
+            % A-005 / behaviour fix (2.6.0). A lower bound with a time of
+            % day dropped that day's file, and missingDates (which does
+            % dateshift) then reported the same day missing.
+            d = testCase.workDir;
+            touch = @(p) fclose(fopen(p, 'w'));
+            touch(fullfile(d, 'ACT1B_2020-01-01_C_04.txt'));
+            touch(fullfile(d, 'ACT1B_2020-01-02_C_04.txt'));
+            touch(fullfile(d, 'ACT1B_2020-01-03_C_04.txt'));
+
+            [f, rep] = gracefoReading.findL1bFiles(d, "ACT1B", 'DateRange', ...
+                [datetime(2020,1,1,6,0,0), datetime(2020,1,2,6,0,0)]);
+            testCase.verifyNumElements(f, 2);
+            testCase.verifyEqual(rep.dates, [datetime(2020,1,1); datetime(2020,1,2)]);
+            testCase.verifyEmpty(rep.missingDates);
+
+            % text as downloadL1b takes it: equal to the datetime form
+            [fDt, rDt] = gracefoReading.findL1bFiles(d, "ACT1B", 'DateRange', ...
+                [datetime(2020,1,2), datetime(2020,1,3)]);
+            [fTx, rTx] = gracefoReading.findL1bFiles(d, "ACT1B", 'DateRange', ...
+                ["2020-01-02", "2020-01-03"]);
+            testCase.verifyEqual(fTx, fDt);
+            testCase.verifyEqual(rTx, rDt);
+            % one element is one day, as string, char or cellstr
+            for one = {"2020-01-02", '2020-01-02', {'2020-01-02'}}
+                [f1, r1] = gracefoReading.findL1bFiles(d, "ACT1B", 'DateRange', one{1});
+                testCase.verifyNumElements(f1, 1);
+                testCase.verifyEqual(r1.dates, datetime(2020,1,2));
+            end
+            % order of the two is irrelevant, as for datetime
+            fRev = gracefoReading.findL1bFiles(d, "ACT1B", 'DateRange', ...
+                ["2020-01-03", "2020-01-02"]);
+            testCase.verifyEqual(fRev, fDt);
+
+            for bad = {"2020/01/02", ["2020-01-01", "2020-01-02", "2020-01-03"], ...
+                       738000}
+                testCase.verifyError(@() gracefoReading.findL1bFiles(d, "ACT1B", ...
+                    'DateRange', bad{1}), 'gracefoReading:findL1bFiles:badDateRange');
+            end
+        end
+
+        function testFindL1bFilesRefusesLongSatellite(testCase)
+            % A-002: the name carries one letter, so "GRACEC" (TN-01) or
+            % "GRACEFO-1" (ITSG) matched nothing and looked like an empty
+            % archive. Refused now; single letters behave as before.
+            d = testCase.workDir;
+            fclose(fopen(fullfile(d, 'ACT1B_2020-01-01_C_04.txt'), 'w'));
+            for sat = ["GRACEC", "GRACEFO-1", "CC"]
+                testCase.verifyError(@() gracefoReading.findL1bFiles(d, "ACT1B", ...
+                    'Satellite', sat), 'gracefoReading:findL1bFiles:badSatellite', ...
+                    sprintf('Satellite "%s" should have been refused', sat));
+            end
+            testCase.verifyNumElements( ...
+                gracefoReading.findL1bFiles(d, "ACT1B", 'Satellite', "C"), 1);
+            testCase.verifyEmpty( ...
+                gracefoReading.findL1bFiles(d, "ACT1B", 'Satellite', "D"));
         end
 
         function testFindL1bFilesOutputFeedsMultiDirectly(testCase)
@@ -318,6 +414,44 @@ classdef testBatchTools < matlab.unittest.TestCase
             % decimal-MJD roundtrip: ~1.3 us resolution around MJD 58849
             dtSec = (t2(:,1) - t(:,1)) * 86400 + (t2(:,2) - t(:,2));
             testCase.verifyLessThan(max(abs(dtSec)), 1e-5);
+        end
+
+        function testGroopsWriterFormatAliasIsIdentical(testCase)
+            % A-003: 'Format' -> 'NumberFormat'; the old name must write the
+            % very same bytes, and giving both is refused.
+            t = [58849, 0; 58849, 43200.5];
+            data = [1.5, -2.5; 3.5, -4.5];
+            fNew = fullfile(testCase.workDir, 'new.txt');
+            fOld = fullfile(testCase.workDir, 'old.txt');
+            gracefoReading.writeGroopsInstrument(fNew, t, data, 'NumberFormat', "%.6f");
+            gracefoReading.writeGroopsInstrument(fOld, t, data, 'Format', "%.6f");
+            testCase.verifyEqual(fileread(fOld), fileread(fNew));
+            testCase.verifyTrue(contains(fileread(fNew), " 1.500000 -2.500000"));
+            % the default is unchanged
+            fDef = fullfile(testCase.workDir, 'def.txt');
+            fE16 = fullfile(testCase.workDir, 'e16.txt');
+            gracefoReading.writeGroopsInstrument(fDef, t, data);
+            gracefoReading.writeGroopsInstrument(fE16, t, data, 'NumberFormat', "%.16e");
+            testCase.verifyEqual(fileread(fDef), fileread(fE16));
+            testCase.verifyError(@() gracefoReading.writeGroopsInstrument(fNew, t, data, ...
+                'NumberFormat', "%.6f", 'Format', "%.6f"), ...
+                'gracefoReading:writeGroopsInstrument:conflictingOptions');
+        end
+
+        function testGroopsWriterRefusesGpsnsAndZonedTime(testCase)
+            % D-003: int64 nanoseconds failed with sizeMismatch, a zoned
+            % datetime with a MATLAB error; both name the cause now.
+            f = fullfile(testCase.workDir, 'refused.txt');
+            tns = int64([0; 1]) * int64(1e9);
+            testCase.verifyError(@() gracefoReading.writeGroopsInstrument(f, tns, [1; 2]), ...
+                'gracefoReading:writeGroopsInstrument:badTimeFormat');
+            tz = datetime(2020,1,1,0,0,[0; 1], 'TimeZone', 'UTC');
+            testCase.verifyError(@() gracefoReading.writeGroopsInstrument(f, tz, [1; 2]), ...
+                'gracefoReading:writeGroopsInstrument:badTimeFormat');
+            % unzoned datetime and the MJD pair are still written
+            gracefoReading.writeGroopsInstrument(f, datetime(2020,1,1,0,0,[0; 1]), [1; 2]);
+            [~, d] = gracefoReading.readGroopsInstrument(f);
+            testCase.verifyEqual(d, [1; 2]);
         end
 
         function testGroopsReaderErrors(testCase)

@@ -90,6 +90,8 @@ function [timeMjd, timeNs, obs, aux] = parseClassicBinary(bytes, fileName, timeV
 %       the one that catches truncation.
 %
 %   ERRORS
+%     gracefoReading:readL1b:badHeader
+%       no "END OF HEADER" marker, or no line end after it
 %     gracefoReading:readL1b:unsupportedClassicProduct
 %       no measured layout for this product
 %     gracefoReading:readL1b:classicRecordMismatch
@@ -101,6 +103,13 @@ function [timeMjd, timeNs, obs, aux] = parseClassicBinary(bytes, fileName, timeV
 %       header declares no data records
 %     gracefoReading:readL1b:badTimeVariable
 %       'TimeVariable' of more than two parts, or an empty part
+%     gracefoReading:readL1b:timeVariableNotFound
+%       'TimeVariable' names a column the layout does not have
+%     gracefoReading:readL1b:noTime
+%       no time tag column identified in the layout
+%     gracefoReading:readL1b:badClassicType
+%       the layout names a field type of unknown width (from
+%       gracefoReading.internal.classicTypeWidth)
 %
 %   EXAMPLE
 %     % internal use only; reached via gracefoReading.readL1b:
@@ -110,6 +119,7 @@ function [timeMjd, timeNs, obs, aux] = parseClassicBinary(bytes, fileName, timeV
 %
 %   See also gracefoReading.readL1b,
 %            gracefoReading.internal.classicLayout,
+%            gracefoReading.internal.classicTypeWidth,
 %            gracefoReading.internal.readBytesMaybeGz
 %
 %   Toolbox:  gracefoReading v2.5.2
@@ -199,7 +209,7 @@ off = 0;
 k = 1;
 while k <= numel(layout.names)
     t = layout.types{k};
-    w = localWidth(t);
+    w = gracefoReading.internal.classicTypeWidth(t);
     % group the run of identically typed columns that follows
     kEnd = k;
     while kEnd < numel(layout.names) && strcmp(layout.types{kEnd+1}, t)
@@ -251,7 +261,7 @@ pf = layout.prodFlagIdx;
 nNames = numel(layout.names);
 headW = 0;
 for k = 1:pf
-    headW = headW + localWidth(layout.types{k});
+    headW = headW + gracefoReading.internal.classicTypeWidth(layout.types{k});
 end
 nBits = layout.prodFlagBits;
 
@@ -277,7 +287,7 @@ for r = 1:nRec
     o = off;
     for k = 1:pf
         t = layout.types{k};
-        w = localWidth(t);
+        w = gracefoReading.internal.classicTypeWidth(t);
         raw = data(o+1:o+w);
         switch t
             case 'char',  values{k}(r) = char(raw);
@@ -300,7 +310,7 @@ for r = 1:nRec
                 fileName, r, setBits(b) - 1, layout.names{pf});
         end
         t = layout.types{col};
-        w = localWidth(t);
+        w = gracefoReading.internal.classicTypeWidth(t);
         if o + w > numel(data)
             error('gracefoReading:readL1b:classicRecordMismatch', ...
                 ['%s: record %d needs %d more byte(s) for column "%s" but ', ...
@@ -329,7 +339,6 @@ end
 function [timeMjd, timeNs, obs, aux] = localAssemble(values, layout, ...
     hdrFields, headerLines, fileName, product, numRecordsHeader, timeVarOpt)
 names = layout.names;
-nVar = numel(names);
 fieldNames = gracefoReading.internal.variableFieldNames(names);
 
 % bit-string columns: the file stores a BYTE, the toolbox speaks the
@@ -339,57 +348,8 @@ isFlag = ~cellfun('isempty', regexpi(names, 'flag|qualflg', 'once'));
 isChar = strcmp(layout.types, 'char');
 isId   = ~cellfun('isempty', regexpi(names, '_id$', 'once'));
 
-% time columns
-% AHK1B shares the ACC1A record and therefore calls its split tag
-% rcvtime_intg/rcvtime_frac where THR1B and MAS1B call it time_intg/
-% time_frac. Same meaning, same microsecond fraction, different name.
-iIntg = find(strcmpi(names, 'time_intg'), 1);
-iFrac = find(strcmpi(names, 'time_frac'), 1);
-if isempty(iIntg) || isempty(iFrac)
-    iIntg = find(strcmpi(names, 'rcvtime_intg'), 1);
-    iFrac = find(strcmpi(names, 'rcvtime_frac'), 1);
-end
-iGps  = find(strcmpi(names, 'gps_time'), 1);
-if strlength(timeVarOpt) > 0
-    parts = strtrim(split(timeVarOpt, '+'));
-    if numel(parts) > 2 || any(strlength(parts) == 0)
-        error('gracefoReading:readL1b:badTimeVariable', ...
-            ['TimeVariable "%s" names %d part(s); it must be one variable or ', ...
-             'two joined by ''+'' (whole and fractional seconds).'], ...
-            timeVarOpt, numel(parts));
-    end
-    idx = zeros(1, numel(parts));
-    for p = 1:numel(parts)
-        q = find(strcmpi(names, parts(p)), 1);
-        if isempty(q)
-            error('gracefoReading:readL1b:timeVariableNotFound', ...
-                'TimeVariable "%s" not found among classic columns: %s', ...
-                timeVarOpt, strjoin(names, ', '));
-        end
-        idx(p) = q;
-    end
-    if numel(idx) == 2
-        iIntg = idx(1); iFrac = idx(2); iGps = [];
-    else
-        iGps = idx(1); iIntg = []; iFrac = [];
-    end
-end
-
-if ~isempty(iIntg) && ~isempty(iFrac)
-    % classic split tags are documented in microseconds and measured so
-    [timeMjd, timeNs, mjdEpoch] = gracefoReading.internal.gpsSecondsToMjd( ...
-        values{iIntg}, values{iFrac} * 1e-6);
-    timeVarUsed = sprintf('%s+%s', names{iIntg}, names{iFrac});
-    timeCols = [iIntg, iFrac];
-elseif ~isempty(iGps)
-    [timeMjd, timeNs, mjdEpoch] = gracefoReading.internal.gpsSecondsToMjd( ...
-        values{iGps}, zeros(numel(values{iGps}), 1));
-    timeVarUsed = names{iGps};
-    timeCols = iGps;
-else
-    error('gracefoReading:readL1b:noTime', ...
-        'Could not identify a time tag column among: %s', strjoin(names, ', '));
-end
+[timeMjd, timeNs, mjdEpoch, timeVarUsed, timeCols] = ...
+    localResolveTimeColumns(values, names, timeVarOpt);
 
 isAux = isChar | isFlag | isId;
 isAux(timeCols) = true;
@@ -416,12 +376,65 @@ aux.numRecordsFlagged = 0;
 aux.header = headerLines(:);
 aux.classicHeaderFields = hdrFields;
 
+[units, attrs] = localUnitsAndAttributes(layout, fieldNames, isChar);
+aux.variableUnits = units;
+aux.variableAttributes = attrs;
+
+aux = localFlagAuxFields(aux, values, layout, fieldNames, isAux, isFlag, timeCols);
+end
+
+% ========================================================================
+function [timeMjd, timeNs, mjdEpoch, timeVarUsed, timeCols] = ...
+    localResolveTimeColumns(values, names, timeVarOpt)
+% Time-tag columns of the layout ('TimeVariable' first, else by name) and
+% the epochs they give.
+%
+% AHK1B shares the ACC1A record and therefore calls its split tag
+% rcvtime_intg/rcvtime_frac where THR1B and MAS1B call it time_intg/
+% time_frac. Same meaning, same microsecond fraction, different name.
+iIntg = find(strcmpi(names, 'time_intg'), 1);
+iFrac = find(strcmpi(names, 'time_frac'), 1);
+if isempty(iIntg) || isempty(iFrac)
+    iIntg = find(strcmpi(names, 'rcvtime_intg'), 1);
+    iFrac = find(strcmpi(names, 'rcvtime_frac'), 1);
+end
+iGps  = find(strcmpi(names, 'gps_time'), 1);
+if strlength(timeVarOpt) > 0
+    idx = gracefoReading.internal.parseTimeVariableOption(timeVarOpt, names, ...
+        'classic columns');
+    if numel(idx) == 2
+        iIntg = idx(1); iFrac = idx(2); iGps = [];
+    else
+        iGps = idx(1); iIntg = []; iFrac = [];
+    end
+end
+
+if ~isempty(iIntg) && ~isempty(iFrac)
+    % classic split tags are documented in microseconds and measured so
+    [timeMjd, timeNs, mjdEpoch] = gracefoReading.internal.gpsSecondsToMjd( ...
+        values{iIntg}, values{iFrac} * 1e-6);
+    timeVarUsed = sprintf('%s+%s', names{iIntg}, names{iFrac});
+    timeCols = [iIntg, iFrac];
+elseif ~isempty(iGps)
+    [timeMjd, timeNs, mjdEpoch] = gracefoReading.internal.gpsSecondsToMjd( ...
+        values{iGps}, zeros(numel(values{iGps}), 1));
+    timeVarUsed = names{iGps};
+    timeCols = iGps;
+else
+    error('gracefoReading:readL1b:noTime', ...
+        'Could not identify a time tag column among: %s', strjoin(names, ', '));
+end
+end
+
+% ========================================================================
+function [units, attrs] = localUnitsAndAttributes(layout, fieldNames, isChar)
 % Units and flag meanings: classic headers carry neither, so they come
 % from the product's handbook table in classicLayout; '' is "not stated"
 % and is left out, as a YAML header without a units line would be.
+names = layout.names;
 units = struct();
 attrs = struct();
-for k = 1:nVar
+for k = 1:numel(names)
     a = struct();
     if isChar(k)
         a.units = 'char';
@@ -436,21 +449,21 @@ for k = 1:nVar
     if isfield(a, 'units'), units.(fieldNames{k}) = a.units; end
     attrs.(fieldNames{k}) = a;
 end
-aux.variableUnits = units;
-aux.variableAttributes = attrs;
+end
 
-for k = 1:nVar
+% ========================================================================
+function aux = localFlagAuxFields(aux, values, layout, fieldNames, isAux, ...
+    isFlag, timeCols)
+% One aux field per auxiliary, non-time column; a flag column also gets
+% its decoded bit matrix.
+for k = 1:numel(layout.names)
     if ~isAux(k) || any(k == timeCols), continue; end
     fn = fieldNames{k};
     if isFlag(k)
-        raw = localBitString(values{k}, 8 * localWidth(layout.types{k}));
+        raw = localBitString(values{k}, ...
+            8 * gracefoReading.internal.classicTypeWidth(layout.types{k}));
         aux.(fn) = raw;
-        bitsFn = [regexprep(fn, '_', ''), 'Bits'];
-        if strcmpi(fn, 'prod_flag'), bitsFn = 'prodFlagBits'; end
-        if strcmpi(fn, 'qualflg'),   bitsFn = 'qualflgBits';  end
-        aux.(bitsFn) = raw(:, end:-1:1) == '1';
-    elseif isChar(k)
-        aux.(fn) = values{k};
+        aux.(gracefoReading.internal.flagBitsFieldName(fn)) = raw(:, end:-1:1) == '1';
     else
         aux.(fn) = values{k};
     end
@@ -465,17 +478,4 @@ function s = localBitString(v, nBits)
 % eight characters, AHK1B's prod_flag is four bytes and gives
 % thirty-two, which is what the GRACE-FO product declares as well.
 s = dec2bin(uint32(v), nBits);
-end
-
-% ========================================================================
-function w = localWidth(t)
-switch t
-    case {'char', 'uint8'},          w = 1;
-    case {'int16','uint16'},         w = 2;
-    case {'int32','uint32','single'},w = 4;
-    case 'double',                   w = 8;
-    otherwise
-        error('gracefoReading:readL1b:badClassicType', ...
-            'Unknown classic field type "%s".', t);
-end
 end

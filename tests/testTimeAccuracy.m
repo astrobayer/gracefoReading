@@ -131,9 +131,9 @@ classdef testTimeAccuracy < matlab.unittest.TestCase
         function testMjdSecondsOfDayOnMissionEraSweep(testCase)
             rng(20261203);
             n = 1e5;
-            i = randi([580000000, 850000000], n, 1);
+            wholeSec = randi([580000000, 850000000], n, 1);
             ns = randi([0, 999999999], n, 1);
-            [tm, tns] = gracefoReading.internal.gpsSecondsToMjd(i, ns * 1e-9);
+            [tm, tns] = gracefoReading.internal.gpsSecondsToMjd(wholeSec, ns * 1e-9);
             [m, s] = testCase.exactPair(tns);
             testCase.verifyEqual(tm(:, 1), m);
             testCase.verifyLessThanOrEqual(max(abs(tm(:, 2) - s)), testCase.TOL_SEC);

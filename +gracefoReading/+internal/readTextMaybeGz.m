@@ -6,12 +6,13 @@ function txt = readTextMaybeGz(fileName)
 %
 %   DESCRIPTION
 %     Returns the full text content of a file as a char row vector.
-%     Files ending in ".gz" are decompressed in memory using the JVM's
-%     GZIPInputStream when Java is available; if that fails, for
-%     example under -nojvm, a temporary-directory gunzip fallback is
-%     used and cleaned up afterwards. Internal function - the public
-%     interface is gracefoReading.readL1b, which accepts .gz paths
-%     directly.
+%     A plain file is read with fileread. A file ending in ".gz" is
+%     decompressed by gracefoReading.internal.gunzipToBytes (in memory
+%     via the JVM when available, else through a temporary folder) and
+%     its bytes are mapped one to one onto characters. Internal
+%     function - its callers are gracefoReading.readEventList and
+%     gracefoReading.internal.parseGroopsInstrument; readL1b reads
+%     through gracefoReading.internal.readBytesMaybeGz instead.
 %
 %   INPUT
 %     fileName - string | char, 1x1
@@ -23,30 +24,31 @@ function txt = readTextMaybeGz(fileName)
 %                Complete file content, line endings preserved.
 %
 %   ACCURACY AND LIMITATIONS
-%     - The in-memory path reads the whole file at once via
-%       org.apache.commons.io.IOUtils.toByteArray. A byte-buffer read
-%       loop must NOT be used from MATLAB: Java primitive arrays are
-%       passed by value, so an out-parameter fills a copy and the
-%       MATLAB side silently keeps its zeros. That defect produced
-%       zero-filled text and is the reason for the current
-%       implementation.
+%     - Decompression is gunzipToBytes'; its help records the Java
+%       pass-by-value trap that rules out a byte-buffer read loop.
 %     - Memory use is roughly the uncompressed size; a full day of
 %       1 Hz ASCII data is a few tens of megabytes, which is
 %       comfortable, but very large concatenated archives should be
 %       read file by file.
 %     - Only gzip is handled. Other containers (zip, bz2) must be
 %       unpacked beforehand.
-%     - Content is returned as char, i.e. interpreted as 8-bit text;
-%       the ASCII products contain no multi-byte characters.
+%     - Content is returned as char. A .gz file is interpreted as
+%       8-bit text (one character per byte); a plain file goes through
+%       fileread and its default encoding. The ASCII products contain
+%       no multi-byte characters, so both give the same text.
 %
 %   ERRORS
 %     (none of its own; propagates errors from gunzip or fileread)
 %
 %   EXAMPLE
-%     % internal use only; called by gracefoReading.readL1b:
-%     txt = gracefoReading.internal.readTextMaybeGz('ACT1B_2020-01-01_C_04.txt.gz');
+%     % internal use only; called by gracefoReading.readEventList and
+%     % gracefoReading.internal.parseGroopsInstrument:
+%     txt = gracefoReading.internal.readTextMaybeGz('TN-01_SOE.txt');
 %
-%   See also gracefoReading.readL1b
+%   See also gracefoReading.readEventList,
+%            gracefoReading.internal.parseGroopsInstrument,
+%            gracefoReading.internal.gunzipToBytes,
+%            gracefoReading.internal.readBytesMaybeGz
 %
 %   Toolbox:  gracefoReading v2.5.2
 %   Created:  2026-08-01
@@ -62,29 +64,5 @@ if ~endsWith(fileName, ".gz", 'IgnoreCase', true)
     return
 end
 
-% In-memory decompression via Java, no temp files.
-% NOTE: a byte-buffer read loop (gzs.read(jbuf, ...)) does NOT work from
-% MATLAB: Java primitive arrays are auto-converted to MATLAB arrays and
-% passed BY VALUE, so Java's out-parameter fills a copy and the MATLAB
-% side keeps its zeros (silent data corruption, found by unit test).
-% IOUtils.toByteArray performs the whole read inside Java and returns
-% the finished array, avoiding the out-parameter pattern entirely.
-try
-    fis = java.io.FileInputStream(char(fileName));
-    clnF = onCleanup(@() fis.close()); %#ok<NASGU>
-    gzs = java.util.zip.GZIPInputStream(fis);
-    bytes = org.apache.commons.io.IOUtils.toByteArray(gzs);  % int8 vector
-    gzs.close();
-    if ~isempty(bytes)
-        txt = char(reshape(typecast(int8(bytes), 'uint8'), 1, []));
-        return
-    end
-catch
-    % fall through to gunzip
-end
-
-outDir = tempname; mkdir(outDir);
-cleanupTmp = onCleanup(@() rmdir(outDir, 's')); %#ok<NASGU>
-unzipped = gunzip(fileName, outDir);
-txt = fileread(unzipped{1});
+txt = char(gracefoReading.internal.gunzipToBytes(fileName));
 end

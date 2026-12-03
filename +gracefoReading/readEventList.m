@@ -1,10 +1,10 @@
-function [events, aux] = readEventList(fileName, options)
+function [eventRows, aux] = readEventList(fileName, options)
 %READEVENTLIST  Read an official GRACE/GRACE-FO event list (TN-01, TN-01a).
 %
 %   SYNTAX
-%     events = gracefoReading.readEventList(fileName)
-%     events = gracefoReading.readEventList(fileName, Name, Value)
-%     [events, aux] = gracefoReading.readEventList(___)
+%     eventRows = gracefoReading.readEventList(fileName)
+%     eventRows = gracefoReading.readEventList(fileName, Name, Value)
+%     [eventRows, aux] = gracefoReading.readEventList(___)
 %
 %   DESCRIPTION
 %     Reads the two official event lists the project publishes beside
@@ -36,31 +36,43 @@ function [events, aux] = readEventList(fileName, options)
 %                either. Plain or gzip-compressed.
 %                Validation: mustBeFile. Required, positional.
 %
-%     'Format' - string, 1x1
-%                Which list this is.
+%     'ListType' - string, 1x1
+%                Which list this is (since 2.6.0; replaces 'Format').
 %                Options: "auto" | "soe" | "sce". "auto" decides from
 %                the content: a file whose first data line parses as
 %                the TN-01 grammar is an SOE, one led by YYYY-MM-DD
 %                entries is an SCE.
 %                Default: "auto".
 %
+%     'Format' - string, 1x1
+%                (deprecated since 2.6.0, use 'ListType') The same
+%                choice under its old name. Giving both raises
+%                conflictingOptions.
+%                Options: "auto" | "soe" | "sce".
+%                Default: "" (not given).
+%
 %     'Satellite' - string, 1x1
 %                Keep only rows whose satellite token matches, case
-%                insensitively.
+%                insensitively ("gracec" keeps the GRACEC rows).
 %                Options: any token the file uses, e.g. "GRACEC",
 %                "GRACED"; "" keeps everything. Only TN-01 rows carry
 %                a satellite token, so a non-empty value removes every
-%                TN-01a row.
+%                TN-01a row. GRACE-FO 1 = C (L1B file names) =
+%                GRACEFO-1 (ITSG) = GRACEC (TN-01); GRACE-FO 2 = D =
+%                GRACEFO-2 = GRACED. A value that keeps no row returns
+%                an empty table with the noEventsForSatellite warning
+%                (since 2.6.0).
 %                Default: "" (no filter).
 %
 %     'TimeFormat' - string, 1x1
 %                Representation of the time column.
 %                Options: "mjd" (an [N x 2] integer MJD and seconds of
 %                day) | "datetime" ([N x 1] datetime on the GPS scale).
+%                "gpsns", offered by the other readers, is not offered.
 %                Default: "mjd".
 %
 %   OUTPUT
-%     events - table, [N x 8]
+%     eventRows - table, [N x 8]
 %                One row per event, in file order; N = rows kept.
 %                Variables:
 %                  time       double [N x 2] or datetime [N x 1]
@@ -81,9 +93,11 @@ function [events, aux] = readEventList(fileName, options)
 %                fileName, format ("soe" | "sce"), numRows, numDisabled,
 %                numUnparsable, unparsableLines (double [U x 1]),
 %                headerComments (string [H x 1], the leading "#" lines)
-%                and timeSystem. timeSystem is "GPS" for an SOE, whose
-%                epochs are GPS seconds, and "date" for an SCE, whose
-%                dates carry no time scale at all.
+%                and timeSystem. timeSystem is the string "GPS" for an
+%                SOE, whose epochs are GPS seconds, and "date" for an
+%                SCE, whose dates carry no time scale at all. It is a
+%                string here, where readL1b and readItsgProduct return
+%                the char 'GPS'; compare with == or strcmp, not isequal.
 %
 %   ACCURACY AND LIMITATIONS
 %     - **TN-01a is prose.** Its entries are a human log; only the date
@@ -123,29 +137,35 @@ function [events, aux] = readEventList(fileName, options)
 %
 %   ERRORS
 %     gracefoReading:readEventList:formatNotRecognised
-%       'Format' is "auto" and the content matches neither list
+%       'ListType' is "auto" and the content matches neither list
 %     gracefoReading:readEventList:noEvents
 %       the file holds no parsable event at all
+%     gracefoReading:readEventList:conflictingOptions
+%       'ListType' and its deprecated alias 'Format' both given
 %
 %   WARNINGS
 %     gracefoReading:readEventList:unparsableLines
 %       at least one line matched neither grammar and was skipped
+%     gracefoReading:readEventList:noEventsForSatellite
+%       'Satellite' keeps no row of a file that holds events; the
+%       message names the satellite tokens present
 %
-%   EXAMPLES
+%   EXAMPLE
 %     % 1. every manoeuvre of GRACE-C, as datetimes
 %     ev = gracefoReading.readEventList('TN-01_SOE.txt', ...
 %         'Satellite', "GRACEC", 'TimeFormat', "datetime");
 %     manv = ev(ev.key == "MANV", :);
-%     fprintf('%d manoeuvre(s), first %s\n', height(manv), manv.time(1));
+%     fprintf('%d manoeuvre(s), first %s\n', height(manv), string(manv.time(1)));
 %
-%     % 2. the operators' log for one day
+%     % 2. the operators' log for one day (MJD 58262 = 2018-05-24)
 %     sce = gracefoReading.readEventList('TN-01a_SCE.txt');
-%     onDay = sce(sce.time(:,1) == 58849, :);
+%     onDay = sce(sce.time(:,1) == 58262, :);
 %     disp(onDay.text);
 %
 %     % 3. what the reader could not parse
 %     [~, a] = gracefoReading.readEventList('TN-01_SOE.txt');
-%     fprintf('%d of %d line(s) unparsable\n', a.numUnparsable, a.numRows);
+%     fprintf('%d event row(s) read, %d line(s) unparsable\n', ...
+%         a.numRows, a.numUnparsable);
 %
 %   See also gracefoReading.readL1b, gracefoReading.findGaps,
 %            gracefoReading.decodeQualFlags
@@ -157,29 +177,45 @@ function [events, aux] = readEventList(fileName, options)
 
 arguments
     fileName (1,1) string {mustBeFile}
-    options.Format (1,1) string ...
-        {mustBeMember(options.Format, ["auto","soe","sce"])} = "auto"
+    % "" = not given, so that giving both names can be detected
+    options.ListType (1,1) string ...
+        {mustBeMember(options.ListType, ["","auto","soe","sce"])} = ""
+    options.Format (1,1) string ...            % deprecated alias of ListType
+        {mustBeMember(options.Format, ["","auto","soe","sce"])} = ""
     options.Satellite (1,1) string = ""
     options.TimeFormat (1,1) string ...
         {mustBeMember(options.TimeFormat, ["mjd","datetime"])} = "mjd"
 end
 
+% 'Format' read like a file or number format; it names which LIST this is.
+if options.Format ~= ""
+    if options.ListType ~= ""
+        error('gracefoReading:readEventList:conflictingOptions', ...
+            ['''ListType'' and its deprecated alias ''Format'' were both ', ...
+             'given; pass ''ListType'' only.']);
+    end
+    options.ListType = options.Format;
+end
+if options.ListType == ""
+    options.ListType = "auto";
+end
+
 txt = gracefoReading.internal.readTextMaybeGz(fileName);
-lines = splitlines(string(txt));
+fileLines = splitlines(string(txt));
 
-isComment = startsWith(strtrim(lines), "#");
-headerComments = lines(isComment);
+isComment = startsWith(strtrim(fileLines), "#");
+headerComments = fileLines(isComment);
 
-fmt = options.Format;
+fmt = options.ListType;
 if fmt == "auto"
-    fmt = localDetectFormat(lines, isComment, fileName);
+    fmt = localDetectFormat(fileLines, isComment, fileName);
 end
 
 if fmt == "soe"
-    [tbl, unparsable] = localParseSoe(lines, isComment);
+    [tbl, unparsable] = localParseSoe(fileLines, isComment);
     timeSystem = "GPS";
 else
-    [tbl, unparsable] = localParseSce(lines, isComment);
+    [tbl, unparsable] = localParseSce(fileLines, isComment);
     timeSystem = "date";
 end
 
@@ -197,8 +233,22 @@ if isempty(tbl)
 end
 
 if strlength(options.Satellite) > 0
+    present = unique(tbl.satellite(tbl.satellite ~= ""));
     keep = strcmpi(tbl.satellite, options.Satellite);
     tbl = tbl(keep, :);
+    % noEvents above guards the file, not the filter: a token the file does
+    % not use returned an empty table without a word (up to 2.5.2)
+    if height(tbl) == 0
+        if isempty(present)
+            presentText = "none (a TN-01a list carries no satellite token)";
+        else
+            presentText = strjoin(present', ", ");
+        end
+        warning('gracefoReading:readEventList:noEventsForSatellite', ...
+            ['No row of %s has the satellite token "%s" (compared case ', ...
+             'insensitively); the result is empty. Tokens present: %s.'], ...
+            fileName, options.Satellite, presentText);
+    end
 end
 
 if options.TimeFormat == "datetime"
@@ -209,13 +259,13 @@ if options.TimeFormat == "datetime"
     tbl.time = gracefoReading.internal.formatEpoch(tbl.time, ...
         zeros(height(tbl), 1, 'int64'), "datetime", mjdEpoch);
 end
-events = tbl;
+eventRows = tbl;
 
 aux = struct();
 aux.fileName = fileName;
 aux.format = fmt;
-aux.numRows = height(events);
-aux.numDisabled = sum(events.disabled);
+aux.numRows = height(eventRows);
+aux.numDisabled = sum(eventRows.disabled);
 aux.numUnparsable = numel(unparsable);
 aux.unparsableLines = unparsable(:);
 aux.headerComments = headerComments(:);
@@ -223,10 +273,10 @@ aux.timeSystem = timeSystem;
 end
 
 % ========================================================================
-function fmt = localDetectFormat(lines, isComment, fileName)
+function fmt = localDetectFormat(fileLines, isComment, fileName)
 % Decided from the content, never from the file name: a copy renamed by
 % a fetch script must still read correctly.
-body = strtrim(lines(~isComment & strlength(strtrim(lines)) > 0));
+body = strtrim(fileLines(~isComment & strlength(strtrim(fileLines)) > 0));
 if isempty(body)
     error('gracefoReading:readEventList:formatNotRecognised', ...
         '%s holds no content outside its comment lines.', fileName);
@@ -242,13 +292,13 @@ else
     error('gracefoReading:readEventList:formatNotRecognised', ...
         ['%s matches neither the TN-01 grammar (epoch satellite key count ', ...
          'values) nor the TN-01a one (YYYY-MM-DD entries). Name the list ', ...
-         'with the ''Format'' option if it is one of them.'], fileName);
+         'with the ''ListType'' option if it is one of them.'], fileName);
 end
 end
 
 % ========================================================================
-function [tbl, unparsable] = localParseSoe(lines, isComment)
-n = numel(lines);
+function [tbl, unparsable] = localParseSoe(fileLines, isComment)
+n = numel(fileLines);
 time = zeros(n, 2); sat = strings(n, 1); key = strings(n, 1);
 vals = cell(n, 1); txt = strings(n, 1);
 disabled = false(n, 1); lineNo = zeros(n, 1);
@@ -257,7 +307,7 @@ m = 0;
 
 for i = 1:n
     if isComment(i), continue; end
-    s = strtrim(lines(i));
+    s = strtrim(fileLines(i));
     if strlength(s) == 0, continue; end
 
     % a leading "x" comments the line out; the row is kept and marked
@@ -274,14 +324,14 @@ for i = 1:n
         continue
     end
     epoch = str2double(tok(1));
-    count = str2double(tok(4));
-    if isnan(epoch) || isnan(count) || count < 0 || ...
-            mod(count, 1) ~= 0 || numel(tok) < 4 + count
+    nValues = str2double(tok(4));
+    if isnan(epoch) || isnan(nValues) || nValues < 0 || ...
+            mod(nValues, 1) ~= 0 || numel(tok) < 4 + nValues
         unparsable(end+1, 1) = i; %#ok<AGROW>
         continue
     end
-    v = str2double(tok(5:4+count))';
-    if any(isnan(v)) && count > 0
+    v = str2double(tok(5:4+nValues))';
+    if any(isnan(v)) && nValues > 0
         unparsable(end+1, 1) = i; %#ok<AGROW>
         continue
     end
@@ -293,7 +343,7 @@ for i = 1:n
     sat(m) = upper(tok(2));
     key(m) = tok(3);
     vals{m} = v;
-    txt(m) = strtrim(strjoin(tok(5+count:end), " "));
+    txt(m) = strtrim(strjoin(tok(5+nValues:end), " "));
     disabled(m) = isOff;
     lineNo(m) = i;
 end
@@ -303,10 +353,14 @@ tbl = localTable(time(1:m,:), sat(1:m), key(1:m), vals(1:m), txt(1:m), ...
 end
 
 % ========================================================================
-function [tbl, unparsable] = localParseSce(lines, isComment)
+function [tbl, unparsable] = localParseSce(fileLines, isComment)
 % Entries are grouped under a date. A line indented as far as the date
 % field starts an entry; a deeper one continues the entry before it.
-n = numel(lines);
+n = numel(fileLines);
+% TN-01a layout (its header: "Each day entry starts with date in YYYY-MM-DD
+% format"): entry text begins after "YYYY-MM-DD ", and wrapped lines are
+% indented beyond it. A line indented no further than that starts an entry.
+entryIndent = strlength("YYYY-MM-DD ");
 time = zeros(n, 2); txt = strings(n, 1); lineNo = zeros(n, 1);
 unparsable = zeros(0, 1);
 m = 0;
@@ -314,7 +368,7 @@ curMjd = [];
 
 for i = 1:n
     if isComment(i), continue; end
-    raw = lines(i);
+    raw = fileLines(i);
     if strlength(strtrim(raw)) == 0, continue; end
 
     tokDate = regexp(char(raw), '^(\d{4})-(\d{2})-(\d{2})\s+(.*)$', ...
@@ -342,7 +396,7 @@ for i = 1:n
     end
 
     indent = strlength(raw) - strlength(strip(raw, 'left'));
-    if indent <= 11
+    if indent <= entryIndent
         m = m + 1;
         time(m, :) = curMjd;
         txt(m) = strtrim(raw);
@@ -394,7 +448,11 @@ end
 
 % ========================================================================
 function mjd = localDateToMjd(y, mo, d)
-% Calendar date to integer MJD, by the standard civil-date formula.
+% Calendar date to integer MJD. The year is counted from 1 March (a = 1
+% for January and February), so the leap day falls last and the days before
+% month mm follow as floor((153*mm + 2)/5); the Gregorian leap rule enters
+% through the yy/4, yy/100 and yy/400 terms. That gives the Julian Day
+% Number of the date at noon, and MJD = JDN - 2400001.
 a = floor((14 - mo) / 12);
 yy = y + 4800 - a;
 mm = mo + 12 * a - 3;

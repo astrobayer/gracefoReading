@@ -68,7 +68,7 @@ tns = gracefoReading.readL1b(masFile, 'TimeFormat', 'gpsns');
 fprintf('first epoch: %d ns GPS  (class %s)\n', tns(1), class(tns));
 
 %% Gap analysis (MAS1B is nominally hourly)
-[gaps, stats] = gracefoReading.findGaps(t, 'NominalRate', 3600);
+[gaps, stats] = gracefoReading.findGaps(t, 'NominalInterval', 3600);
 fprintf('gaps: %d, longest %.1f s, %d contiguous segment(s)\n', ...
     stats.numGaps, stats.longestGapSec, size(stats.segments, 1));
 

@@ -96,16 +96,19 @@ function [timeColIdx, timeVarUsed, fracScale] = resolveTime(varNames, varAttrs, 
 %
 %   EXAMPLE
 %     % internal use only; called by parseDataSection:
+%     lines = splitlines(string(fileread("THR1B_2020-01-01_C_04.txt")));
+%     hdr = cellstr(lines(1:find(contains(lines, "End of YAML header"), 1)));
+%     [varNames, varAttrs] = gracefoReading.internal.parseHeaderVariables(hdr);
 %     fieldNames = gracefoReading.internal.variableFieldNames(varNames);
 %     [idx, name, scale] = gracefoReading.internal.resolveTime( ...
-%         varNames, varAttrs, "", fieldNames);
+%         varNames, varAttrs, "", fieldNames)    % [1 2], 'time_intg+time_frac', 1e-06
 %
 %   See also gracefoReading.readL1b, gracefoReading.internal.parseDataSection,
 %            gracefoReading.internal.parseTimeVariableOption
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-08-01
-%   Updated:  2026-12-03
+%   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 fracScale = 1;

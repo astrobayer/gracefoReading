@@ -66,17 +66,21 @@ function [entries, unparsable] = parseChecksumManifest(manifestFile)
 %
 %   EXAMPLE
 %     % internal use only; called by gracefoReading.verifyDataPool:
-%     e = gracefoReading.internal.parseChecksumManifest( ...
-%         'SHA256SUMS_2020-01.txt');
-%     fprintf('%d entry/entries, first algorithm %s\n', ...
-%         numel(e.name), e.algorithm(1));
+%     m = [tempname, '.txt'];                    % a tiny manifest in tempdir
+%     fid = fopen(m, 'w');
+%     fprintf(fid, '# demo\n%s  empty.dat\nSHA256 (./a.txt) = %s\nnot a line\n', ...
+%         'd41d8cd98f00b204e9800998ecf8427e', repmat('0', 1, 64));
+%     fclose(fid);
+%     [e, bad] = gracefoReading.internal.parseChecksumManifest(m);
+%     e.algorithm                                % ["MD5"; "SHA-256"]
+%     bad                                        % 4
 %
 %   See also gracefoReading.verifyDataPool,
 %            gracefoReading.internal.fileDigest
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-09-22
-%   Updated:  2026-09-22
+%   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

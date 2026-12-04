@@ -58,14 +58,16 @@ function [timeMjd, timeNs, data, info] = parseGroopsInstrument(fileName)
 %
 %   EXAMPLE
 %     % internal use only; called by readGroopsInstrument:
-%     [tMjd, tNs, data, info] = ...
-%         gracefoReading.internal.parseGroopsInstrument(fileName);
+%     [tMjd, tNs, data, info] = gracefoReading.internal.parseGroopsInstrument( ...
+%         "GRACEFO-1_attitude_2020-01-01.txt");
+%     size(data)                                 % 60 x 4
+%     info.columnNames                           % quaternion 0, x, y, z
 %
 %   See also gracefoReading.readGroopsInstrument, gracefoReading.readItsgProduct
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-09-14
-%   Updated:  2026-12-03
+%   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

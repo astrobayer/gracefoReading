@@ -54,7 +54,7 @@ function report = make_excerpts(pool, outDir)
 %
 %   See also testExcerpts, testRealData, testRealDataFull
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-11-29
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -93,7 +93,7 @@ for k = 1:n
     try
         hit = gracefoReading.poolFiles(product, day, 'DataPool', pool, 'Pattern', name);
     catch err
-        if err.identifier ~= "gracefoReading:poolFiles:Missing"
+        if err.identifier ~= "gracefoReading:poolFiles:missingArchive"
             rethrow(err);
         end
         hit = strings(0, 1);

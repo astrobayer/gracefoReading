@@ -51,14 +51,18 @@ function [timeMjd, timeNs, obs, aux] = parseYamlProduct(lines, hdrEnd, fileName,
 %
 %   EXAMPLE
 %     % internal use only; called by gracefoReading.readL1b:
+%     f = "ACT1B_2020-01-01_C_04.txt";
+%     lines = splitlines(string(fileread(f)));
+%     hdrEnd = find(contains(lines, "End of YAML header"), 1);
 %     [timeMjd, timeNs, obs, aux] = ...
 %         gracefoReading.internal.parseYamlProduct(lines, hdrEnd, f, "");
+%     aux.timeVariable                           % 'gps_time'
 %
 %   See also gracefoReading.readL1b, gracefoReading.internal.parseDataSection
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-08-01
-%   Updated:  2026-08-14
+%   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 headerLines = cellstr(lines(1:hdrEnd));

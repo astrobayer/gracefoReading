@@ -44,9 +44,8 @@ Name, Value)</pre>
 </ul>
 <h2>Errors</h2><table class="args"><tr><th>Error identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:findItsgFiles:badDateRange</td><td>&#x27;DateRange&#x27; is neither datetime nor one or two &quot;yyyy-mm-dd&quot; texts</td></tr></table>
 <h2>Examples</h2>
-<p class="excap">a month of kinematic orbits, with coverage (root: the archive;</p>
-<pre class="example">%    here the current folder)
-root = pwd;
+<p class="excap">a month of kinematic orbits, with coverage (root: the archive; here the current folder)</p>
+<pre class="example">root = pwd;
 [files, report] = gracefoReading.findItsgFiles(root, &quot;kinematicOrbit&quot;, ...
    &#x27;DateRange&#x27;, [datetime(2020,1,1) datetime(2020,1,31)], ...
    &#x27;Satellite&#x27;, &quot;GRACEFO-1&quot;);
@@ -57,5 +56,5 @@ fprintf(&#x27;%d file(s), %d day(s) missing\n&#x27;, ...
 <p class="excap">one day, given as text</p>
 <pre class="example">files = gracefoReading.findItsgFiles(root, &quot;attitude&quot;, &#x27;DateRange&#x27;, &quot;2020-01-01&quot;);</pre>
 <h2>See Also</h2><p><a href="gracefoReading.readItsgProductMulti.html"><code>gracefoReading.readItsgProductMulti</code></a>, <a href="gracefoReading.readItsgProduct.html"><code>gracefoReading.readItsgProduct</code></a>, <a href="gracefoReading.findL1bFiles.html"><code>gracefoReading.findL1bFiles</code></a></p>
-<div class="footer">gracefoReading v2.6.0 &middot; 2026-12-03 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+<div class="footer">gracefoReading v3.0.0 &middot; 2026-12-04 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
 </body></html>

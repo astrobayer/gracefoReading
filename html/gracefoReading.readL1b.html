@@ -60,14 +60,13 @@ plot(t(:,2)/3600, acc(:, strcmp(aux.obsNames,&#x27;lin_accl_x&#x27;)));</pre>
 <pre class="example">[tns, m, aux] = gracefoReading.readL1b(&#x27;MAS1B_2020-01-01_C_04.txt&#x27;, ...
    &#x27;TimeFormat&#x27;, &#x27;gpsns&#x27;, &#x27;QualityBitMask&#x27;, [6 7], ...
    &#x27;CacheDir&#x27;, &#x27;l1bcache&#x27;);</pre>
-<p class="excap">one hour of a KBR1B file as datetime (a .gz copy is read</p>
-<pre class="example">%    the same way, under its .gz name)
-[t, kbr] = gracefoReading.readL1b(&#x27;KBR1B_2020-01-01_Y_04.txt&#x27;, ...
+<p class="excap">one hour of a KBR1B file as datetime (a .gz copy is read the same way, under its .gz name)</p>
+<pre class="example">[t, kbr] = gracefoReading.readL1b(&#x27;KBR1B_2020-01-01_Y_04.txt&#x27;, ...
    &#x27;TimeFormat&#x27;, &#x27;datetime&#x27;, ...
    &#x27;TimeRange&#x27;, [datetime(2020,1,1,0,0,0), datetime(2020,1,1,1,0,0)]);</pre>
 <p class="excap">a classic GRACE binary file; its header decides the variant</p>
 <pre class="example">[t, sca, aux] = gracefoReading.readL1b(&#x27;SCA1B_2008-01-01_A_02.dat&#x27;);
 disp(aux.headerFormat)                 % classicBinary</pre>
 <h2>See Also</h2><p><a href="gracefoReading.readL1bMulti.html"><code>gracefoReading.readL1bMulti</code></a>, <a href="gracefoReading.findGaps.html"><code>gracefoReading.findGaps</code></a>, <a href="gracefoReading.findL1bFiles.html"><code>gracefoReading.findL1bFiles</code></a>, <a href="gracefoReading.decodeQualFlags.html"><code>gracefoReading.decodeQualFlags</code></a>, <a href="gracefoReading.checkQuaternionNorm.html"><code>gracefoReading.checkQuaternionNorm</code></a>, <a href="gracefoReading.writeGroopsInstrument.html"><code>gracefoReading.writeGroopsInstrument</code></a>, <a href="gracefoReading.readGroopsInstrument.html"><code>gracefoReading.readGroopsInstrument</code></a>, <a href="gracefoReading.version.html"><code>gracefoReading.version</code></a></p>
-<div class="footer">gracefoReading v2.6.0 &middot; 2026-12-03 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+<div class="footer">gracefoReading v3.0.0 &middot; 2026-12-04 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
 </body></html>

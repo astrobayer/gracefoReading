@@ -51,7 +51,7 @@ classdef testPoolFiles < matlab.unittest.TestCase
 %     results = runtests('testPoolFiles');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-12-01
 %   Updated:  2026-12-02
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -168,7 +168,7 @@ classdef testPoolFiles < matlab.unittest.TestCase
                 testCase.files("GRACEFO-L1B", "2020-01-02");
                 testCase.verifyFail('no archive of the day must raise Missing');
             catch err
-                testCase.verifyEqual(err.identifier, 'gracefoReading:poolFiles:Missing');
+                testCase.verifyEqual(err.identifier, 'gracefoReading:poolFiles:missingArchive');
                 for set = ["noLRI", "LRI", "ACX", "ACX2"]
                     testCase.verifyTrue(contains(err.message, ...
                         "gracefo_1B_2020-01-02_RL04.ascii." + set + ".tgz"), err.message);
@@ -186,7 +186,7 @@ classdef testPoolFiles < matlab.unittest.TestCase
                 testCase.files("GRACEFO-L1B", "2020-01-01", 'Pattern', "LRI1B_*");
                 testCase.verifyFail('a match missing while an archive is absent is Missing');
             catch err
-                testCase.verifyEqual(err.identifier, 'gracefoReading:poolFiles:Missing');
+                testCase.verifyEqual(err.identifier, 'gracefoReading:poolFiles:missingArchive');
                 testCase.verifyTrue(contains(err.message, "ascii.LRI.tgz"), err.message);
                 testCase.verifyTrue(contains(err.message, "ascii.ACX.tgz"), err.message);
                 testCase.verifyTrue(contains(err.message, "ascii.ACX2.tgz"), err.message);
@@ -197,7 +197,7 @@ classdef testPoolFiles < matlab.unittest.TestCase
             copyfile(fullfile(testCase.realdata, "ACT1B_2020-01-01_C_04.txt"), ...
                 fullfile(testCase.year, "2020-01-03", "ACT1B_2020-01-03_C_04.txt"));
             testCase.verifyError(@() testCase.files("GRACEFO-L1B", "2020-01-03"), ...
-                'gracefoReading:poolFiles:Missing');
+                'gracefoReading:poolFiles:missingArchive');
         end
 
         function testAeiV54MonthArchive(testCase)
@@ -217,7 +217,7 @@ classdef testPoolFiles < matlab.unittest.TestCase
             testCase.verifyNumElements(both, 2, 'repeated days count once');
             testCase.verifyTrue(issorted(both));
             testCase.verifyError(@() testCase.files("AEI-LRI1B", "2020-02-01"), ...
-                'gracefoReading:poolFiles:Missing');
+                'gracefoReading:poolFiles:missingArchive');
         end
 
         function testFindL1bFilesOpensArchives(testCase)

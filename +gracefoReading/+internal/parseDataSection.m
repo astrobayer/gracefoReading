@@ -87,16 +87,25 @@ function [timeMjd, timeNs, obs, aux] = parseDataSection(dataLines, dataLineNos, 
 %                                                 records read differ
 %
 %   EXAMPLE
-%     % internal use only; called by gracefoReading.readL1b:
+%     % internal use only; called by parseYamlProduct (prepared as there):
+%     f = "ACT1B_2020-01-01_C_04.txt";
+%     lines = splitlines(string(fileread(f)));
+%     hdrEnd = find(contains(lines, "End of YAML header"), 1);
+%     hdr = cellstr(lines(1:hdrEnd));
+%     [varNames, varAttrs] = gracefoReading.internal.parseHeaderVariables(hdr);
+%     dataLines = lines(hdrEnd+1:end);
+%     nonEmpty = strlength(strtrim(dataLines)) > 0;
 %     [timeMjd, timeNs, obs, aux] = gracefoReading.internal.parseDataSection( ...
-%         dataLines, lineNos, varNames, varAttrs, f, "", 86400, hdr);
+%         dataLines(nonEmpty), hdrEnd + find(nonEmpty), varNames, varAttrs, ...
+%         f, "", 120, hdr);
+%     size(obs)                                  % 120 x 9
 %
 %   See also gracefoReading.readL1b, gracefoReading.internal.parseYamlProduct,
 %            gracefoReading.internal.parseClassicProduct
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-08-01
-%   Updated:  2026-12-03
+%   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 nVar = numel(varNames);

@@ -28,6 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from helpparse import parse_file  # noqa: E402
+from toolboxmeta import load_spec  # noqa: E402
 
 PKG = os.path.join(ROOT, "+gracefoReading")
 OUT = os.path.join(ROOT, "doc", "gracefoReading_Guide.pdf")
@@ -181,7 +182,7 @@ def changelog_rows():
 
 def build(tb=None):
     if tb is None:
-        spec = json.load(open(os.path.join(HERE, "functionSpecs.json"), encoding="utf-8"))
+        spec = load_spec()
         tb = spec["toolbox"]
         order = [f["name"] for f in spec["functions"]]
     else:

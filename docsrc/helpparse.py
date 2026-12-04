@@ -204,6 +204,12 @@ def parse_examples(lines):
             cur = {'caption': m.group(1).strip(), 'code': []}
             blocks.append(cur)
             continue
+        # A caption continued on the next line: "% 1. text (root: the" then
+        # "%    here the folder)". Indented comment, block has no code yet.
+        if cur is not None and cur['caption'] and not cur['code'] \
+                and re.match(r'^%\s{2,}\S', s.strip()):
+            cur['caption'] += ' ' + s.strip()[1:].strip()
+            continue
         if cur is None:
             cur = {'caption': '', 'code': []}
             blocks.append(cur)

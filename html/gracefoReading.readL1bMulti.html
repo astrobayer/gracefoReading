@@ -51,10 +51,8 @@ a:hover { text-decoration: underline; }
 <pre class="example">files = [&quot;SCA1B_2008-01-01_A_02.dat&quot;, &quot;SCA1B_2008-01-20_A_03.dat&quot;];
 [t, sca, aux] = gracefoReading.readL1bMulti(files);
 disp(aux.recordsPerFile&#x27;);</pre>
-<p class="excap">the same files, cached and flag-filtered; for an archive,</p>
-<pre class="example">%    gracefoReading.findL1bFiles(folder, &quot;ACT1B&quot;, ...) returns the
-%    file list
-[t, sca] = gracefoReading.readL1bMulti(files, ...
+<p class="excap">the same files, cached and flag-filtered; for an archive, gracefoReading.findL1bFiles(folder, &quot;ACT1B&quot;, ...) returns the file list</p>
+<pre class="example">[t, sca] = gracefoReading.readL1bMulti(files, ...
    &#x27;ApplyQualityFlags&#x27;, true, &#x27;CacheDir&#x27;, &#x27;l1bcache&#x27;);</pre>
 <p class="excap">a range the files do not cover: empty, not an error</p>
 <pre class="example">tr = [datetime(2019,12,31,0,0,0), datetime(2019,12,31,1,0,0)];
@@ -63,5 +61,5 @@ if isempty(t)
    fprintf(&#x27;%d file(s) read, no record in range\n&#x27;, numel(aux.fileNames));
 end</pre>
 <h2>See Also</h2><p><a href="gracefoReading.readL1b.html"><code>gracefoReading.readL1b</code></a>, <a href="gracefoReading.findL1bFiles.html"><code>gracefoReading.findL1bFiles</code></a>, <a href="gracefoReading.findGaps.html"><code>gracefoReading.findGaps</code></a></p>
-<div class="footer">gracefoReading v2.6.0 &middot; 2026-12-03 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+<div class="footer">gracefoReading v3.0.0 &middot; 2026-12-04 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
 </body></html>

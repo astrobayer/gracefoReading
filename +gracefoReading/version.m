@@ -26,15 +26,22 @@ function [versionString, info] = version()
 %                  license       char, 'MIT'
 %
 %   ACCURACY AND LIMITATIONS
-%     - The version is a literal maintained in this file and mirrored
-%       in Contents.m and docsrc/functionSpecs.json; the consistency
-%       test testDocConsistency enforces that the three agree. Tests
-%       must never pin a version literal themselves, since that breaks
-%       on the next bump.
+%     - Contents.m is the one version authority (ci-actions
+%       matlab-release, mode file): its second line, "% Version X.Y.Z
+%       yyyy-MM-dd", is read at the first call and kept for the session
+%       (since 2.7.0; before, this file held a copy of the literal).
+%       The help footers and the generated pages are checked against
+%       the same line. Tests must never pin a version literal
+%       themselves, since that breaks on the next bump.
 %     - String comparison of semantic versions is lexicographic and
 %       only reliable while all components stay single-digit; for
 %       robust checks compare the numeric parts, e.g.
 %       sscanf(gracefoReading.version(), '%d.%d.%d').
+%
+%   ERRORS
+%     gracefoReading:version:noVersionLine   Contents.m has no line
+%                                            "% Version X.Y.Z  yyyy-MM-dd"
+%                                            (a damaged installation).
 %
 %   EXAMPLE
 %     % 1. simple assertion in a processing script
@@ -46,15 +53,32 @@ function [versionString, info] = version()
 %
 %   See also gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
-versionString = '2.6.0';
+persistent cached
+if isempty(cached)
+    cached = localReadContents( ...
+        fullfile(fileparts(mfilename('fullpath')), 'Contents.m'));
+end
+versionString = cached.version;
 info = struct( ...
-    'version', versionString, ...
-    'date', '2026-12-03', ...
+    'version', cached.version, ...
+    'date', cached.date, ...
     'developedWith', 'Matthias Weigelt with support of Anthropic Claude', ...
     'license', 'MIT');
+end
+
+% ========================================================================
+function meta = localReadContents(contentsFile)
+% Version and date from the line "% Version X.Y.Z  yyyy-MM-dd".
+tok = regexp(fileread(contentsFile), ...
+    '%\s*Version\s+(\d+\.\d+\.\d+)\s+(\d{4}-\d{2}-\d{2})', 'tokens', 'once');
+if isempty(tok)
+    error('gracefoReading:version:noVersionLine', ...
+        'No line "%% Version X.Y.Z  yyyy-MM-dd" in %s.', contentsFile);
+end
+meta = struct('version', tok{1}, 'date', tok{2});
 end

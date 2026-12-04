@@ -67,14 +67,17 @@ function time = formatEpoch(timeMjd, timeNs, timeFormat, epochMjd)
 %
 %   EXAMPLE
 %     % internal use only; called by readL1b after parsing:
-%     time = gracefoReading.internal.formatEpoch(timeMjd, timeNs, ...
-%         "gpsns", 51544);
+%     [tMjd, tNs, ep] = gracefoReading.internal.gpsSecondsToMjd(631108800, 0);
+%     t = gracefoReading.internal.formatEpoch(tMjd, tNs, "datetime", ep)
+%     % 2020-01-01 00:00:00 on the GPS time scale
+%     ns = gracefoReading.internal.formatEpoch(tMjd, tNs, "gpsns", ep)
+%     % int64 631108800000000000, passed through unchanged
 %
 %   See also gracefoReading.readL1b, gracefoReading.readGroopsInstrument
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-09-14
-%   Updated:  2026-12-03
+%   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 switch timeFormat

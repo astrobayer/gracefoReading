@@ -51,7 +51,7 @@ function bytes = gunzipToBytes(fileName)
 %   See also gracefoReading.internal.readBytesMaybeGz,
 %            gracefoReading.internal.readTextMaybeGz
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-12-03
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

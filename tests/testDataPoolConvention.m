@@ -44,19 +44,22 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
 %     results = runtests('testDataPoolConvention');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-11-28
-%   Updated:  2026-12-01
+%   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties (Constant)
         % SHA-256 of sections 1-5 of docs/DATA_POOL.md: the convention's
         % sections 1-5 as revised 2026-12-01 (sections 2-5: every file
-        % stays as it was downloaded; AEI LRI1B v54 in its year folders;
-        % three download functions):
+        % stays as it was downloaded; AEI LRI1B v54 in its year folders)
+        % and amended 2026-12-04 by the owner (HANDOVER O-20: the ACX2
+        % set in section 3; four download functions in section 4, with
+        % gracefoReading.downloadL1b/downloadL1a), the same text in all
+        % ten repositories that carry it:
         % the lines from "## 1. One root" up to, not including, "## 6.",
         % trailing blank lines dropped, joined by LF, with one final LF.
-        APPROVED_SHA256 = "b18fa2b0e64f1bc10be979cd6ea1d6ac1a21f6beecedeb2f269a5f2c90579015"
+        APPROVED_SHA256 = "3beb07420ed091c1b691fb9fcd3614d5d3a0b74b5a10708cd7eb97038001437e"
     end
 
     properties

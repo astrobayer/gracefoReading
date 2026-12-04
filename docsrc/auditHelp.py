@@ -37,7 +37,8 @@ _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 from mfile import help_span
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SPEC = json.load(open(os.path.join(ROOT, 'docsrc', 'functionSpecs.json')))
+from toolboxmeta import load_spec
+SPEC = load_spec()
 VERSION = SPEC['toolbox']['version']
 AUTHOR_LINE = 'Matthias Weigelt with support of Anthropic Claude'
 

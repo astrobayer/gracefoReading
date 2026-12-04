@@ -1,5 +1,37 @@
 # Changelog — gracefoReading
 
+## 3.0.0 — 2026-12-04
+
+MAJOR: one error identifier is renamed. Everything else is compatible.
+
+### Changed (breaking)
+
+- `poolFiles`: the error `gracefoReading:poolFiles:Missing` is now
+  `gracefoReading:poolFiles:missingArchive` (same condition: an archive of a requested day
+  is not in the pool). It was the one identifier whose reason was capitalised. The four
+  consumers in the organisation (timeSeriesPreparation, NonGravForces, lgdToolbox,
+  orbitintegration) accept both names since their PRs of 2026-12-04. Code of your own that
+  compares `err.identifier` with the old name must change.
+
+### Changed
+
+- **One version authority (HANDOVER O-3).** `Contents.m` line 2 is the version:
+  `gracefoReading.version()` reads it at run time (new error `version:noVersionLine` for a
+  damaged installation), the doc generators and the help audit read it, and
+  `docsrc/functionSpecs.json` no longer carries a version or date. A bump is
+  `python3 docsrc/bumpVersion.py X.Y.Z`, which also rewrites the help footers.
+- **Data-pool convention amended (HANDOVER O-20).** `docs/DATA_POOL.md` section 3 names the
+  ACX2 set for Level-1B and Level-1A, section 4 names `downloadL1b`/`downloadL1a` among the
+  download functions. The same text went into all ten repositories that carry the
+  convention; `testDataPoolConvention` holds the new digest.
+
+### Documentation
+
+- Every help example runs as written, the internal helpers' included (eleven of them were
+  fragments with undefined inputs).
+- The html pages keep an example caption that continues on a second line (six pages showed
+  it cut off, with the code starting at a comment line).
+
 ## 2.6.0 — 2026-12-03
 
 Readability and usability review of the whole toolbox (help text, names, structure,

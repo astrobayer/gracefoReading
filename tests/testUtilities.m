@@ -40,7 +40,8 @@ classdef testUtilities < matlab.unittest.TestCase
 %       every platform, datetime input, custom TypeCode, Version and
 %       Format, sizeMismatch error
 %     - version: semantic-version structure and metadata fields,
-%       deliberately without pinning a literal version
+%       deliberately without pinning a literal version; the version
+%       is the line of Contents.m and version.m holds no literal (3.0.0)
 %
 %   ACCURACY AND LIMITATIONS
 %     - The line-ending test asserts the absence of carriage returns,
@@ -62,9 +63,9 @@ classdef testUtilities < matlab.unittest.TestCase
 %     results = runtests('testUtilities');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-08-01
-%   Updated:  2026-12-03
+%   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -469,6 +470,21 @@ classdef testUtilities < matlab.unittest.TestCase
             testCase.verifyMatches(info.date, '^\d{4}-\d{2}-\d{2}$');
             testCase.verifyEqual(info.license, 'MIT');
             testCase.verifyTrue(contains(info.developedWith, 'Claude'));
+        end
+
+        function testVersionComesFromContents(testCase)
+            % HANDOVER O-3 (3.0.0): Contents.m is the one authority;
+            % version.m holds no literal and returns Contents.m's line.
+            pkg = fileparts(which('gracefoReading.version'));
+            tok = regexp(fileread(fullfile(pkg, 'Contents.m')), ...
+                '% Version (\d+\.\d+\.\d+)\s+(\d{4}-\d{2}-\d{2})', 'tokens', 'once');
+            testCase.assertNotEmpty(tok, 'Contents.m has no version line.');
+            [v, info] = gracefoReading.version();
+            testCase.verifyEqual(v, tok{1});
+            testCase.verifyEqual(info.date, tok{2});
+            code = fileread(fullfile(pkg, 'version.m'));
+            testCase.verifyEmpty(regexp(code, '^[^%\n]*''\d+\.\d+\.\d+''', ...
+                'lineanchors', 'once'), 'version.m carries a version literal.');
         end
 
     end

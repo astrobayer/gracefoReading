@@ -62,14 +62,17 @@ function entries = parseIsdcListing(html)
 %
 %   EXAMPLE
 %     % internal use only; called by gracefoReading.internal.isdcDownload:
-%     e = gracefoReading.internal.parseIsdcListing(fileread("listing.html"));
-%     e(e.isFolder, :)
+%     html = sprintf(['<pre><a href="?C=N;O=D">Name</a>\n', ...
+%         '<a href="old/">old/</a>  2026-07-22 18:14    -\n', ...
+%         '<a href="x.LRI.tgz">x.LRI.tgz</a>  2026-01-20 18:42  3.6K\n</pre>']);
+%     e = gracefoReading.internal.parseIsdcListing(html)
+%     % 2 rows: folder "old"; "x.LRI.tgz", 17:42 UTC, 3686.4 +- 61.44 bytes
 %
 %   See also gracefoReading.downloadL1a, gracefoReading.downloadL1b
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-12-02
-%   Updated:  2026-12-03
+%   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

@@ -62,15 +62,19 @@ function [varNames, varAttrs] = parseHeaderVariables(headerLines)
 %
 %   EXAMPLE
 %     % internal use only; called by parseYamlProduct:
+%     lines = splitlines(string(fileread("ACT1B_2020-01-01_C_04.txt")));
+%     hdr = cellstr(lines(1:find(contains(lines, "End of YAML header"), 1)));
 %     [names, attrs] = gracefoReading.internal.parseHeaderVariables(hdr);
+%     names                                      % gps_time, GRACEFO_id, ..., qualflg
+%     attrs.gps_time.units                       % 'second'
 %
 %   See also gracefoReading.readL1b,
 %            gracefoReading.internal.parseYamlProduct,
 %            gracefoReading.internal.variableFieldNames
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-08-01
-%   Updated:  2026-09-22
+%   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

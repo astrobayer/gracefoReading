@@ -71,7 +71,7 @@ function files = poolFiles(product, day, options)
 %       the cache. The cache is reused while the archive's size and
 %       modification time are unchanged, and is safe to delete.
 %     - A day with no archive at all, or with no match while one of its
-%       archives is absent, is refused (Missing), naming the archive
+%       archives is absent, is refused (missingArchive), naming the archive
 %       path(s) expected: the file asked for may be in the absent one.
 %       A day whose archives are all present but hold no match adds
 %       nothing and is not an error.
@@ -85,10 +85,12 @@ function files = poolFiles(product, day, options)
 %       assumed.
 %
 %   ERRORS
-%     gracefoReading:poolFiles:Missing            no archive of a day is
+%     gracefoReading:poolFiles:missingArchive     no archive of a day is
 %                                                 in the pool, or none
 %                                                 holds the pattern while
-%                                                 some are absent
+%                                                 some are absent (named
+%                                                 poolFiles:Missing up
+%                                                 to 2.6.0)
 %     gracefoReading:poolFiles:badDay             a day is not a
 %                                                 datetime or yyyy-mm-dd
 %     gracefoReading:poolFiles:unreadableArchive  an archive cannot be
@@ -119,7 +121,7 @@ function files = poolFiles(product, day, options)
 %            gracefoReading.findL1bFiles, gracefoReading.readL1bMulti,
 %            gracefoReading.dataPool, gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-12-01
 %   Updated:  2026-12-02
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -177,7 +179,7 @@ for k = 1:numel(days)
 end
 
 if ~isempty(missing)
-    error('gracefoReading:poolFiles:Missing', ...
+    error('gracefoReading:poolFiles:missingArchive', ...
         ['%s: %d archive(s) expected in the pool %s are not there (see ', ...
          'docs/DATA_POOL.md section 6 for where to download them):\n  %s'], ...
         product, numel(missing), pool, strjoin(missing, newline + "  "));

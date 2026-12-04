@@ -51,9 +51,8 @@ Name, Value)</pre>
 <h2>Errors</h2><table class="args"><tr><th>Error identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:readItsgProductMulti:noFiles</td><td>the file list is empty</td></tr><tr><td class="mono">gracefoReading:readItsgProductMulti:inconsistentProduct</td><td>two files are different products</td></tr><tr><td class="mono">gracefoReading:readItsgProductMulti:inconsistentSatellite</td><td>two files are of different satellites</td></tr><tr><td class="mono">gracefoReading:readItsgProductMulti:inconsistentColumns</td><td>two files of the same product expose different observation columns, which means a malformed or mislabelled archive</td></tr></table>
 <h2>Warnings</h2><table class="args"><tr><th>Warning identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:readItsgProductMulti:timeNotMonotonic</td><td>concatenated epochs are not strictly increasing</td></tr></table>
 <h2>Examples</h2>
-<p class="excap">a month of kinematic orbits in two lines (root: the archive;</p>
-<pre class="example">%    here the current folder)
-root = pwd;
+<p class="excap">a month of kinematic orbits in two lines (root: the archive; here the current folder)</p>
+<pre class="example">root = pwd;
 files = gracefoReading.findItsgFiles(root, &quot;kinematicOrbit&quot;, ...
    &#x27;DateRange&#x27;, [datetime(2020,1,1) datetime(2020,1,31)], ...
    &#x27;Satellite&#x27;, &quot;GRACEFO-1&quot;);
@@ -62,5 +61,5 @@ files = gracefoReading.findItsgFiles(root, &quot;kinematicOrbit&quot;, ...
 <pre class="example">tns = gracefoReading.readItsgProductMulti(files, &#x27;TimeFormat&#x27;, &#x27;gpsns&#x27;);
 gaps = gracefoReading.findGaps(tns);</pre>
 <h2>See Also</h2><p><a href="gracefoReading.findItsgFiles.html"><code>gracefoReading.findItsgFiles</code></a>, <a href="gracefoReading.readItsgProduct.html"><code>gracefoReading.readItsgProduct</code></a>, <a href="gracefoReading.readL1bMulti.html"><code>gracefoReading.readL1bMulti</code></a>, <a href="gracefoReading.findGaps.html"><code>gracefoReading.findGaps</code></a></p>
-<div class="footer">gracefoReading v2.6.0 &middot; 2026-12-03 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+<div class="footer">gracefoReading v3.0.0 &middot; 2026-12-04 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
 </body></html>

@@ -51,7 +51,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 %     results = runtests('testRealDataFull');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-11-29
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -179,7 +179,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
                         hits = gracefoReading.poolFiles(c.id, day, ...
                             'DataPool', pool, 'Pattern', name);
                     catch err
-                        if err.identifier ~= "gracefoReading:poolFiles:Missing"
+                        if err.identifier ~= "gracefoReading:poolFiles:missingArchive"
                             rethrow(err);     % a corrupt archive is loud
                         end
                         hits = strings(0, 1);

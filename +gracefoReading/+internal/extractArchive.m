@@ -85,14 +85,17 @@ function [folder, members] = extractArchive(archive, pool, caller)
 %
 %   EXAMPLE
 %     % internal use only; called by gracefoReading.poolFiles:
-%     [d, m] = gracefoReading.internal.extractArchive(a, pool, "poolFiles");
+%     a = [tempname, '.tgz'];                    % a one-member archive in tempdir
+%     tar(a, 'TN-01_SOE.txt');
+%     [d, m] = gracefoReading.internal.extractArchive(a, "", "poolFiles")
+%     % d lies below tempdir; m(1) ends in TN-01_SOE.txt
 %
 %   See also gracefoReading.poolFiles, gracefoReading.findL1bFiles,
 %            gracefoReading.verifyDataPool, untar, unzip
 %
-%   Toolbox:  gracefoReading v2.6.0
+%   Toolbox:  gracefoReading v3.0.0
 %   Created:  2026-12-01
-%   Updated:  2026-12-02
+%   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

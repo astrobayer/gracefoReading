@@ -60,10 +60,8 @@ report = gracefoReading.downloadL1b(Name, Value)
 groupcounts(r, &#x27;reason&#x27;)</pre>
 <p class="excap">bring the pool up to date for 2020 (only new or changed files)</p>
 <pre class="example">gracefoReading.downloadL1b(&#x27;DateRange&#x27;, [&quot;2020-01-01&quot; &quot;2020-12-31&quot;]);</pre>
-<p class="excap">only the LRI and ACX2 sets of one day, then read ACH1B</p>
-<pre class="example">%    (each archive also holds a .rpt report per product, so the
-%    pattern names the .txt)
-gracefoReading.downloadL1b(&#x27;DateRange&#x27;, datetime(2025,3,1), ...
+<p class="excap">only the LRI and ACX2 sets of one day, then read ACH1B (each archive also holds a .rpt report per product, so the pattern names the .txt)</p>
+<pre class="example">gracefoReading.downloadL1b(&#x27;DateRange&#x27;, datetime(2025,3,1), ...
    &#x27;Sets&#x27;, [&quot;LRI&quot;, &quot;ACX2&quot;]);
 f = gracefoReading.poolFiles(&quot;GRACEFO-L1B&quot;, &quot;2025-03-01&quot;, ...
    &#x27;Pattern&#x27;, &quot;ACH1B_*_04.txt&quot;);
@@ -74,5 +72,5 @@ f = gracefoReading.poolFiles(&quot;GRACEFO-L1B&quot;, &quot;2025-03-01&quot;, ..
 <p class="excap">mirror the whole release, later only what is new</p>
 <pre class="example">gracefoReading.downloadL1b();</pre>
 <h2>See Also</h2><p><a href="gracefoReading.downloadL1a.html"><code>gracefoReading.downloadL1a</code></a>, <a href="gracefoReading.poolFiles.html"><code>gracefoReading.poolFiles</code></a>, <a href="gracefoReading.verifyDataPool.html"><code>gracefoReading.verifyDataPool</code></a>, <a href="gracefoReading.dataPool.html"><code>gracefoReading.dataPool</code></a></p>
-<div class="footer">gracefoReading v2.6.0 &middot; 2026-12-03 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+<div class="footer">gracefoReading v3.0.0 &middot; 2026-12-04 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
 </body></html>

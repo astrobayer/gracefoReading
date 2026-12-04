@@ -2,8 +2,6 @@
   "toolbox": {
     "name": "gracefoReading",
     "title": "GRACE-FO Level-1B ASCII data reading toolbox",
-    "version": "2.6.0",
-    "date": "2026-12-03",
     "developedWith": "Matthias Weigelt with the help of Anthropic Claude Opus 5",
     "license": "MIT",
     "matlabRelease": "R2020b or later",
@@ -1749,7 +1747,7 @@
       "auxFields": [],
       "errors": [
         {
-          "id": "gracefoReading:poolFiles:Missing",
+          "id": "gracefoReading:poolFiles:missingArchive",
           "cond": "No archive of a day is in the pool, or none holds the pattern while some are absent."
         },
         {

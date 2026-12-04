@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 from helpparse import parse_file  # noqa: E402
+from toolboxmeta import load_spec  # noqa: E402
 
 HTML_DIR = os.path.join(ROOT, "html")
 PKG = os.path.join(ROOT, "+gracefoReading")
@@ -251,7 +252,7 @@ def load_docs(spec):
 
 
 def main():
-    spec = json.load(open(os.path.join(HERE, "functionSpecs.json"), encoding="utf-8"))
+    spec = load_spec()
     tb = spec["toolbox"]
     aux_by_name = {f["name"]: f.get("auxFields", []) for f in spec["functions"]}
     docs = load_docs(spec)

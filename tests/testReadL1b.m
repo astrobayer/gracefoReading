@@ -33,13 +33,20 @@ classdef testReadL1b < matlab.unittest.TestCase
 %     - prod_flag variable-length records and NaN filling, for MAS1B
 %       gas masses and for AHK1B-style housekeeping temperatures
 %     - declared names that are not MATLAB identifiers and that
-%       collide under makeValidName (AHK1B's "TSU Y+" / "TSU Y-" /
+%       collide under makeValidName (AHK1B's "TSU_Y+" / "TSU_Y-" /
 %       "TSU Z-"): kept verbatim, mapped to distinct aux fields, and
 %       reported by the variableNameAdjusted warning, which stays
 %       silent on a header whose names are already valid (G-04)
 %     - quality filtering: 'ApplyQualityFlags', selective
 %       'QualityBitMask', and the conflicting-options error
 %     - 'TimeRange' filtering with double and datetime bounds
+%     - testTimeRangeWithTimeZoneIsRefused: a 'TimeRange' datetime with
+%       a TimeZone raises badTimeRange, not MATLAB's zoned/unzoned
+%       error (2.6.0)
+%     - testQualityBitOutOfRangeWarns: 'QualityBitMask' bits beyond the
+%       qualflg width raise the qualityBitOutOfRange warning naming
+%       them, and keep the same records as the in-range bits alone; an
+%       in-range mask stays silent (2.6.0)
 %     - content-hashed caching: write, hit, post-parse options from
 %       cache, and invalidation on content change
 %     - classic GRACE path: built-in layout, 'ColumnNames' override,
@@ -64,7 +71,7 @@ classdef testReadL1b < matlab.unittest.TestCase
 %     results = runtests('testReadL1b');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -251,7 +258,8 @@ classdef testReadL1b < matlab.unittest.TestCase
             fprintf(fid, 'header:\n  dimensions:\n    num_records: %d\n', numel(intg));
             fprintf(fid, '  variables:\n');
             fprintf(fid, '    - time_intg:\n        units: seconds\n');
-            fprintf(fid, ['    - time_frac:\n        long_name: Fractional portion of time tag\n', ...
+            fprintf(fid, ['    - time_frac:\n', ...
+                '        long_name: Fractional portion of time tag\n', ...
                 '        units: nanoseconds\n        valid_range: 0, 999999999\n']);
             fprintf(fid, '    - time_ref:\n        units: char\n');
             fprintf(fid, '    - GRACEFO_id:\n        units: char\n');
@@ -616,25 +624,31 @@ classdef testReadL1b < matlab.unittest.TestCase
             d = testCase.workDir;
             % missing marker
             f1 = fullfile(d, 'nomarker.txt');
-            fid = fopen(f1, 'wt'); fprintf(fid, 'header:\n  variables:\n    - gps_time:\n'); fclose(fid);
+            fid = fopen(f1, 'wt');
+            fprintf(fid, 'header:\n  variables:\n    - gps_time:\n');
+            fclose(fid);
             testCase.verifyError(@() gracefoReading.readL1b(f1), ...
                 'gracefoReading:readL1b:badHeader');
             % binary
             f2 = fullfile(d, 'bin.txt');
             fid = fopen(f2, 'wt');
-            fprintf(fid, 'header:\n  format: binary\n  variables:\n    - gps_time:\n# End of YAML header\n');
+            fprintf(fid, ['header:\n  format: binary\n  variables:\n', ...
+                '    - gps_time:\n# End of YAML header\n']);
             fclose(fid);
             testCase.verifyError(@() gracefoReading.readL1b(f2), ...
                 'gracefoReading:readL1b:binaryNotSupported');
             % no variables
             f3 = fullfile(d, 'novars.txt');
-            fid = fopen(f3, 'wt'); fprintf(fid, 'header:\n  dimensions:\n# End of YAML header\n'); fclose(fid);
+            fid = fopen(f3, 'wt');
+            fprintf(fid, 'header:\n  dimensions:\n# End of YAML header\n');
+            fclose(fid);
             testCase.verifyError(@() gracefoReading.readL1b(f3), ...
                 'gracefoReading:readL1b:noVariables');
             % no data
             f4 = fullfile(d, 'nodata.txt');
             fid = fopen(f4, 'wt');
-            fprintf(fid, 'header:\n  variables:\n    - gps_time:\n        units: second\n# End of YAML header\n');
+            fprintf(fid, ['header:\n  variables:\n    - gps_time:\n', ...
+                '        units: second\n# End of YAML header\n']);
             fclose(fid);
             testCase.verifyError(@() gracefoReading.readL1b(f4), ...
                 'gracefoReading:readL1b:noData');
@@ -882,6 +896,59 @@ classdef testReadL1b < matlab.unittest.TestCase
             % reversed bounds still mean the same window
             t = gracefoReading.readL1b(f, 'TimeRange', [51545, 51544.5]);
             testCase.verifySize(t, [3, 2]);
+        end
+
+        function testTimeRangeWithTimeZoneIsRefused(testCase)
+            % 2.6.0: a zoned datetime used to reach MATLAB's own
+            % zoned/unzoned arithmetic error; the bounds are GPS time
+            f = testCase.writeActLike((0:3600:7200)');
+            tr = datetime(2000, 1, 1, [12 13], 0, 0, 'TimeZone', 'UTC');
+            try
+                gracefoReading.readL1b(f, 'TimeRange', tr);
+                testCase.verifyFail('a zoned TimeRange must be refused');
+            catch err
+                testCase.verifyEqual(err.identifier, ...
+                    'gracefoReading:readL1b:badTimeRange');
+                testCase.verifySubstring(err.message, 'TimeZone');
+            end
+            % the same bounds unzoned are accepted
+            t = gracefoReading.readL1b(f, 'TimeRange', ...
+                datetime(2000, 1, 1, [12 13], 0, 0));
+            testCase.verifySize(t, [2, 2]);
+        end
+
+        function testQualityBitOutOfRangeWarns(testCase)
+            % 2.6.0: bits past the 8-bit qualflg used to be dropped
+            % without a word; the kept records are unchanged
+            f = fullfile(testCase.workDir, 'ACT1B_maskrange.txt');
+            fid = fopen(f, 'wt');
+            fprintf(fid, ['header:\n  dimensions:\n    num_records: 3\n', ...
+                '  variables:\n    - gps_time:\n        units: second\n', ...
+                '    - val:\n        units: m\n    - qualflg:\n        comment: c\n', ...
+                '# End of YAML header\n']);
+            fprintf(fid, '1 1.0 00000001\n2 2.0 01000000\n3 3.0 00000000\n');
+            fclose(fid);
+
+            [~, obsIn, auxIn] = testCase.verifyWarningFree( ...
+                @() gracefoReading.readL1b(f, 'QualityBitMask', 6));
+            [~, obsOut, auxOut] = testCase.verifyWarning( ...
+                @() gracefoReading.readL1b(f, 'QualityBitMask', [6 9 12 9]), ...
+                'gracefoReading:readL1b:qualityBitOutOfRange');
+            testCase.verifyEqual(obsOut, obsIn);
+            testCase.verifyEqual(obsOut, [1.0; 3.0], 'AbsTol', 1e-12);
+            testCase.verifyEqual(auxOut.numRecordsFlagged, auxIn.numRecordsFlagged);
+
+            % the message names each out-of-range bit once: promoted to
+            % an error here only to read its text
+            ws = warning();
+            cln = onCleanup(@() warning(ws));
+            warning('error', 'gracefoReading:readL1b:qualityBitOutOfRange');
+            try
+                gracefoReading.readL1b(f, 'QualityBitMask', [6 9 12 9]);
+                testCase.verifyFail('the promoted warning must be raised');
+            catch err
+                testCase.verifySubstring(err.message, 'bit(s) 9, 12 lie');
+            end
         end
 
         function testCacheKeyPartsDoNotRunTogether(testCase)

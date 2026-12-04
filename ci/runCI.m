@@ -79,7 +79,7 @@ function results = runCI(options)
 %       and the docs-in-sync check) runs as a separate CI job; runCI
 %       covers what MATLAB can verify.
 %
-%   EXAMPLES
+%   EXAMPLE
 %     % 1. local run, same reports as CI produces
 %     results = runCI();
 %     disp(table(results));
@@ -95,7 +95,7 @@ function results = runCI(options)
 %
 %   See also runtests, matlab.unittest.TestRunner, buildfile
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-14
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude

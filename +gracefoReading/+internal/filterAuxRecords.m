@@ -43,9 +43,14 @@ function aux = filterAuxRecords(aux, keep, nRec)
 %       per-record data: it is the protected list that keeps it. Up to
 %       2.4.0 variableFieldNames was not on it and came back [0 x M]
 %       when the only record was filtered out.
-%     - numRecordsActual keeps reporting the parsed count, not the
-%       count after filtering; the number removed is in
-%       numRecordsFlagged.
+%     - The record counters are not touched. numRecordsActual keeps
+%       reporting the parsed count, not the count after filtering.
+%       numRecordsFlagged counts only the records the quality options
+%       ('ApplyQualityFlags', 'QualityBitMask') select; removals by
+%       'TimeRange' and 'DropZeroTime' are not counted there (readL1b's
+%       numRecordsZeroTime counts the zero-time records whether or not
+%       they are removed). The total removed is numRecordsActual minus
+%       the number of records kept.
 %
 %   ERRORS
 %     (none)
@@ -56,7 +61,7 @@ function aux = filterAuxRecords(aux, keep, nRec)
 %
 %   See also gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

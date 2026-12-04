@@ -39,7 +39,7 @@ classdef testTimeAccuracy < matlab.unittest.TestCase
 %     results = runtests('testTimeAccuracy');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-12-03
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -131,9 +131,9 @@ classdef testTimeAccuracy < matlab.unittest.TestCase
         function testMjdSecondsOfDayOnMissionEraSweep(testCase)
             rng(20261203);
             n = 1e5;
-            i = randi([580000000, 850000000], n, 1);
+            wholeSec = randi([580000000, 850000000], n, 1);
             ns = randi([0, 999999999], n, 1);
-            [tm, tns] = gracefoReading.internal.gpsSecondsToMjd(i, ns * 1e-9);
+            [tm, tns] = gracefoReading.internal.gpsSecondsToMjd(wholeSec, ns * 1e-9);
             [m, s] = testCase.exactPair(tns);
             testCase.verifyEqual(tm(:, 1), m);
             testCase.verifyLessThanOrEqual(max(abs(tm(:, 2) - s)), testCase.TOL_SEC);
@@ -193,7 +193,7 @@ classdef testTimeAccuracy < matlab.unittest.TestCase
                 [gaps, stats] = gracefoReading.findGaps(tIn{1});
                 testCase.assertEqual(height(gaps), 1, class(tIn{1}));
                 testCase.verifyEqual(gaps.durationSec, 0.8, 'AbsTol', 1e-9, class(tIn{1}));
-                testCase.verifyEqual(stats.nominalRate, 0.1, 'AbsTol', 1e-9, class(tIn{1}));
+                testCase.verifyEqual(stats.nominalInterval, 0.1, 'AbsTol', 1e-9, class(tIn{1}));
                 testCase.verifyEqual(gaps.mjdBefore, m(500), class(tIn{1}));
             end
             gaps = gracefoReading.findGaps(tNs);

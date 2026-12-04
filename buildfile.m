@@ -49,7 +49,7 @@ function plan = buildfile()
 %       detect that a source file changed after docs ran; rerun the
 %       release task rather than individual tasks when in doubt.
 %
-%   EXAMPLES
+%   EXAMPLE
 %     % 1. everyday development loop
 %     buildtool test
 %
@@ -58,7 +58,7 @@ function plan = buildfile()
 %
 %   See also runCI, buildtool, gracefoReading.version
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-08-14
 %   Author:   Matthias Weigelt with support of Anthropic Claude

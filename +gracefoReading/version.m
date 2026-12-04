@@ -36,25 +36,22 @@ function [versionString, info] = version()
 %       robust checks compare the numeric parts, e.g.
 %       sscanf(gracefoReading.version(), '%d.%d.%d').
 %
-%   EXAMPLES
+%   EXAMPLE
 %     % 1. simple assertion in a processing script
 %     assert(string(gracefoReading.version()) >= "1.0.0")
 %
 %     % 2. numeric comparison, robust beyond version 9
-%     % (this example asserted v >= 2.3 until 2026-09-08; the renumbering
-%     %  from 2.3.0 to 1.0.0 left it impossible to satisfy, which is what
-%     %  a runnable EXAMPLE section exists to expose)
 %     v = sscanf(gracefoReading.version(), '%d.%d.%d')';
 %     assert(v(1) > 1 || (v(1) == 1 && v(2) >= 0))
 %
 %   See also gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
-versionString = '2.5.2';
+versionString = '2.6.0';
 info = struct( ...
     'version', versionString, ...
     'date', '2026-12-03', ...

@@ -1,5 +1,67 @@
 # Changelog — gracefoReading
 
+## 2.6.0 — 2026-12-03
+
+Readability and usability review of the whole toolbox (help text, names, structure,
+interfaces), all findings applied (owner: "Fix all of them"). MINOR: options are renamed with
+the old names kept as deprecated aliases, outputs gain fields, and new error and warning
+identifiers appear. Numerical results are unchanged; refactors keep every expression.
+
+### Changed (interface; old names keep working)
+
+- `findGaps`: `'NominalInterval'` replaces `'NominalRate'` (an interval in seconds, not a
+  rate); `stats.nominalInterval` added, `stats.nominalRate` kept as deprecated copy.
+- `readEventList`: `'ListType'` replaces `'Format'`; the event table output is named
+  `eventRows` in the help.
+- `writeGroopsInstrument`: `'NumberFormat'` replaces `'Format'`.
+- `verifyDataPool`: `'Verbose'` replaces `'Progress'`, `'OpenArchives'` replaces
+  `'Archives'`; `folder` is optional and defaults to `dataPool()`.
+- Giving an option and its deprecated alias together raises `<function>:conflictingOptions`
+  (`findGaps`, `readEventList`, `writeGroopsInstrument`, `verifyDataPool`).
+- `checkQuaternionNorm`: `stats.numRecords` added; `stats.n` kept, deprecated.
+- `downloadL1a`/`downloadL1b`: `summary.ok` added.
+- `findL1bFiles`/`findItsgFiles`: `'DateRange'` also accepts text dates.
+
+### Fixed (behaviour)
+
+- `readL1b`: a `'TimeRange'` datetime with a TimeZone raises `badTimeRange` (before: MATLAB's
+  own error); `'QualityBitMask'` bits beyond the `qualflg` width raise the warning
+  `readL1b:qualityBitOutOfRange` (kept records unchanged). `'TimeRange'` is validated in the
+  arguments block, so with several faulty inputs `badTimeRange` can come first.
+- `readEventList`: a satellite with no event in the list raises the warning
+  `noEventsForSatellite` instead of returning an empty table silently.
+- `findL1bFiles`: the lower date bound is taken at the start of its day; a file of that day
+  was reported missing when the bound carried a time of day. A bad satellite raises
+  `badSatellite`; bad date ranges raise `badDateRange` (also `findItsgFiles`).
+- `readItsgProduct`: `'Frame'` also applies to unrecognised products.
+- `writeGroopsInstrument`: int64 or zoned-datetime time raises `badTimeFormat`.
+- `checkQuaternionNorm`: zero records give scalar NaN max/rms.
+- `downloadL1a`/`downloadL1b`: no writable target folder raises `noWritableFolder`.
+- `verifyDataPool`: paths compare case-insensitively only on Windows.
+- `isdcTransport`: the HEAD request also honours the data timeout.
+- `readTextMaybeGz` (internal): a `.gz` file is returned one character per byte also in the
+  temporary-file fallback (before: `fileread`'s default encoding). ASCII files unaffected.
+
+### Documentation
+
+- README quick start runs as written; `setupGraceFOReading` no longer says it downloads.
+- Help examples run with the bundled test data; every help has the same sections
+  (WARNINGS where a function warns).
+- Corrected: `aux.epochMJD` (51544 is 2000-01-01 00:00; the tag epoch is 12:00),
+  `aux.headerFormat` values, the `readL1b` record counters, `decodeQualFlags` bit order, the
+  `readGroopsInstrument` 18-digit rounding, classic layout counts and types, AHK1B column
+  names, `writeGroopsInstrument`'s GROOPS status (reader verified, writer not; O-2).
+- `readL1b`/`readL1bMulti` H1 lines name classic GRACE and binary input.
+
+### Internal
+
+- Split long functions without changing expressions: `parseDataSection`, `parseClassicBinary`
+  (`localAssemble`), `readL1b`, `parseHeaderVariables`, `isdcDownload`, `verifyDataPool`,
+  `extractArchive`, `classicLayout`. Shared helpers `classicTypeWidth`, `flagBitsFieldName`,
+  `parseTimeVariableOption`, `gunzipToBytes`. Shadowing names renamed (`version`, `i`/`j`,
+  `count`, `events`, `single`). Stale `%#ok` suppressions removed.
+- Not done: renaming `poolFiles:Missing`; the external `timeSeriesPreparation` asserts it.
+
 ## 2.5.2 — 2026-12-03
 
 ### Changed

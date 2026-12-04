@@ -16,11 +16,12 @@ function time = formatEpoch(timeMjd, timeNs, timeFormat, epochMjd)
 %     untouched rather than rebuilt from the double pair.
 %
 %     The function exists because the datetime formula was previously
-%     written out at each call site. Two copies of an epoch origin is
-%     the failure mode this repository has already paid for once (see
-%     the 2026-09-06 entry in HANDOVER.md); a divergence between them
-%     would shift every epoch of one reader with nothing visible to say
-%     so. Internal function - the public interfaces are
+%     written out at each call site. The 2026-09-14 entry of HANDOVER.md
+%     section F records the decision: two copies of one rule is the
+%     failure mode this repository had already paid for (the
+%     help-block boundaries, 2026-09-06), and a divergence between two
+%     epoch origins would shift every epoch of one reader with nothing
+%     visible to say so. Internal function - the public interfaces are
 %     gracefoReading.readL1b and gracefoReading.readGroopsInstrument.
 %
 %   INPUT
@@ -38,9 +39,9 @@ function time = formatEpoch(timeMjd, timeNs, timeFormat, epochMjd)
 %                option with mustBeMember before calling.
 %                Required, positional.
 %     epochMjd - double, 1x1
-%                MJD of 2000-01-01 00:00:00, i.e. 51544. Passed in
-%                rather than hardcoded so the origin keeps one
-%                authority in the calling reader.
+%                Must be 51544, the MJD of the datetime origin
+%                datetime(2000,1,1) used below; passed so that callers
+%                state which epoch they assume.
 %                Required, positional.
 %
 %   OUTPUT
@@ -71,7 +72,7 @@ function time = formatEpoch(timeMjd, timeNs, timeFormat, epochMjd)
 %
 %   See also gracefoReading.readL1b, gracefoReading.readGroopsInstrument
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-09-14
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

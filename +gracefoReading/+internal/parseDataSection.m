@@ -56,10 +56,11 @@ function [timeMjd, timeNs, obs, aux] = parseDataSection(dataLines, dataLineNos, 
 %                Core metadata fields; see gracefoReading.readL1b.
 %
 %   ACCURACY AND LIMITATIONS
-%     - timeNs is exact for integer seconds plus a fractional part
-%       given in whole microseconds, which covers the L1B products; the
-%       nanosecond remainder is rounded, so a hypothetical sub-
-%       nanosecond time tag would be quantized.
+%     - timeNs is exact for any fraction that is itself exact to 1 ns,
+%       the microsecond and the nanosecond tags of the L1B products
+%       alike; a sub-nanosecond part is rounded to the nanosecond. The
+%       arithmetic is gracefoReading.internal.gpsSecondsToMjd's, which
+%       states the exact bounds.
 %     - timeMjd is a double pair and therefore not bit-identical to
 %       timeNs; use timeNs where exactness matters.
 %     - Numeric conversion is str2double, i.e. nearest double.
@@ -78,6 +79,13 @@ function [timeMjd, timeNs, obs, aux] = parseDataSection(dataLines, dataLineNos, 
 %     noData, noTime, timeVariableNotFound, unknownFracUnit,
 %     badTimeToken.
 %
+%   WARNINGS
+%     gracefoReading:readL1b:variableNameAdjusted declared variable name
+%                                                 not usable as a struct
+%                                                 field; aux field renamed
+%     gracefoReading:readL1b:recordCountMismatch  header num_records and
+%                                                 records read differ
+%
 %   EXAMPLE
 %     % internal use only; called by gracefoReading.readL1b:
 %     [timeMjd, timeNs, obs, aux] = gracefoReading.internal.parseDataSection( ...
@@ -86,7 +94,7 @@ function [timeMjd, timeNs, obs, aux] = parseDataSection(dataLines, dataLineNos, 
 %   See also gracefoReading.readL1b, gracefoReading.internal.parseYamlProduct,
 %            gracefoReading.internal.parseClassicProduct
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -98,13 +106,74 @@ if nRec == 0
 end
 
 % ---- classify columns --------------------------------------------------
+cls = localClassifyColumns(varNames, varAttrs, fileName);
+
+% ---- prod_flag layout --------------------------------------------------
+% Looked up once: it decides the row-integrity rule, the token layout and
+% whether the rest-of-line rule may apply at all.
+pfIdx = find(strcmpi(varNames, 'prod_flag'), 1);
+hasProdFlag = ~isempty(pfIdx);
+if hasProdFlag
+    nFixed = pfIdx;
+else
+    nFixed = nVar;
+end
+
+% ---- rest-of-line column ----------------------------------------------
+restIdx = localFindRestOfLineColumn(varAttrs, cls.fieldNames, nVar, hasProdFlag);
+hasRestOfLine = restIdx > 0;
+if hasRestOfLine
+    % Free text by construction: never numeric, and never a bit string
+    % even if the name happened to contain "flag".
+    cls.isCharCol(restIdx) = true;
+    cls.isBitStr(restIdx) = false;
+end
+
+% ---- identify time columns --------------------------------------------
+[timeColIdx, timeVarUsed, fracScale] = gracefoReading.internal.resolveTime( ...
+    varNames, varAttrs, timeVarOpt, cls.fieldNames);
+
+% ---- tokenize ----------------------------------------------------------
+tokens = regexp(cellstr(dataLines), '\S+', 'match');
+tokenCounts = cellfun(@numel, tokens);
+
+% ---- row-integrity check ----------------------------------------------
+localCheckRowIntegrity(tokens, tokenCounts, dataLineNos, nVar, nFixed, ...
+    pfIdx, hasProdFlag, hasRestOfLine);
+localWarnRecordCount(numRecordsHeader, nRec, fileName);
+
+% ---- assemble per-variable token columns ------------------------------
+colTok = localSplitTokensToColumns(tokens, dataLines, nVar, nRec, nFixed, ...
+    pfIdx, hasProdFlag, hasRestOfLine);
+
+% ---- convert columns ---------------------------------------------------
+[data, isNumericCol] = localConvertColumns(colTok, cls, varNames, fileName, ...
+    nRec, nVar);
+
+% ---- time tags ---------------------------------------------------------
+[timeMjd, timeNs, mjdEpoch] = localBuildTimeTags(data, isNumericCol, colTok, ...
+    timeColIdx, fracScale, dataLineNos, fileName, varNames);
+
+% ---- classify obs vs aux and assemble aux ------------------------------
+[obs, aux] = localAssembleAux(data, isNumericCol, colTok, cls, varNames, ...
+    varAttrs, timeColIdx, timeVarUsed, mjdEpoch, fileName, ...
+    numRecordsHeader, nRec, headerLines);
+end
+
+% ========================================================================
+function cls = localClassifyColumns(varNames, varAttrs, fileName)
+% Column classes by name and declared attributes, and the field name of
+% each variable; warns (variableNameAdjusted) where a declared name had
+% to be mapped. Fields of cls: fieldNames, isBitStr, isCharCol,
+% isBitStringNumeric, isIdCol, each [1 x V].
+nVar = numel(varNames);
 isBitStr = ~cellfun('isempty', regexpi(varNames, 'flag|qualflg', 'once'));
 % One rule, one call: the field names used here are the same ones
 % parseHeaderVariables keyed varAttrs with, so a name that had to be
 % adjusted (AHK1B's "TSU Z-") still finds its attributes.
 [fieldNames, nameAdjusted] = gracefoReading.internal.variableFieldNames(varNames);
 isCharCol = false(1, nVar);
-isBinText = false(1, nVar);
+isBitStringNumeric = false(1, nVar);
 for k = 1:nVar
     a = varAttrs.(fieldNames{k});
     isCharCol(k) = isfield(a, 'units') && strcmpi(a.units, 'char');
@@ -114,7 +183,7 @@ for k = 1:nVar
     % value rather than exposed as a bit string, because it is
     % CONDITIONAL - absent in most records - and a bit string cannot
     % represent "absent" the way NaN can.
-    isBinText(k) = isfield(a, 'bitStringNumeric') && a.bitStringNumeric;
+    isBitStringNumeric(k) = isfield(a, 'bitStringNumeric') && a.bitStringNumeric;
 end
 if any(nameAdjusted)
     idx = find(nameAdjusted);
@@ -128,7 +197,15 @@ if any(nameAdjusted)
 end
 isIdCol = ~cellfun('isempty', regexpi(varNames, '_id$', 'once'));
 
-% ---- rest-of-line column ----------------------------------------------
+cls = struct('fieldNames', {fieldNames}, 'isBitStr', isBitStr, ...
+    'isCharCol', isCharCol, 'isBitStringNumeric', isBitStringNumeric, ...
+    'isIdCol', isIdCol);
+end
+
+% ========================================================================
+function restIdx = localFindRestOfLineColumn(varAttrs, fieldNames, nVar, hasProdFlag)
+% Index of the column that takes the rest of each line, 0 if none.
+%
 % LHK1B and the other long-format housekeeping products end in a free-text
 % column that the header itself describes as taking what is left of the
 % line. Real LHK1B of 2020-01-01 declares:
@@ -147,8 +224,13 @@ isIdCol = ~cellfun('isempty', regexpi(varNames, '_id$', 'once'));
 % last column whose own comment or long_name says it takes the remaining
 % portion absorbs the surplus. It cannot be inferred from "units: char"
 % either - sensorname does not declare units at all.
+%
+% A file driven by prod_flag already has a rule for its variable columns;
+% the rest-of-line rule is for the products that have no prod_flag at all.
+% No known product declares both, and one that did would need reading
+% before it could be handled.
 restIdx = 0;
-if ~hasProdFlagName(varNames) && nVar >= 2
+if ~hasProdFlag && nVar >= 2
     aLast = varAttrs.(fieldNames{nVar});
     claim = '';
     if isfield(aLast, 'comment'),   claim = [claim, ' ', aLast.comment];   end
@@ -157,34 +239,15 @@ if ~hasProdFlagName(varNames) && nVar >= 2
         restIdx = nVar;
     end
 end
-hasRestOfLine = restIdx > 0;
-if hasRestOfLine
-    % Free text by construction: never numeric, and never a bit string
-    % even if the name happened to contain "flag".
-    isCharCol(restIdx) = true;
-    isBitStr(restIdx) = false;
 end
 
-% ---- identify time columns --------------------------------------------
-[timeColIdx, timeVarUsed, fracScale] = gracefoReading.internal.resolveTime( ...
-    varNames, varAttrs, timeVarOpt, fieldNames);
-
-% ---- prod_flag layout --------------------------------------------------
-pfIdx = find(strcmpi(varNames, 'prod_flag'), 1);
-hasProdFlag = ~isempty(pfIdx);
+% ========================================================================
+function localCheckRowIntegrity(tokens, tokenCounts, dataLineNos, nVar, ...
+    nFixed, pfIdx, hasProdFlag, hasRestOfLine)
+% Every record must carry exactly the tokens its layout declares
+% (columnMismatch with the file line number otherwise).
 if hasProdFlag
-    nFixed = pfIdx;
-else
-    nFixed = nVar;
-end
-
-% ---- tokenize ----------------------------------------------------------
-tokens = regexp(cellstr(dataLines), '\S+', 'match');
-tokenCounts = cellfun(@numel, tokens);
-
-% ---- row-integrity check ----------------------------------------------
-if hasProdFlag
-    for r = 1:nRec
+    for r = 1:numel(tokens)
         if tokenCounts(r) < nFixed
             error('gracefoReading:readL1b:columnMismatch', ...
                 'Data line %d has %d token(s); at least %d fixed columns expected.', ...
@@ -220,31 +283,33 @@ else
             dataLineNos(badIdx), tokenCounts(badIdx), nVar, nVar);
     end
 end
+end
 
+% ========================================================================
+function localWarnRecordCount(numRecordsHeader, nRec, fileName)
+% A header count that disagrees with the records read is reported, not
+% refused.
 if ~isnan(numRecordsHeader) && numRecordsHeader ~= nRec
     warning('gracefoReading:readL1b:recordCountMismatch', ...
         'Header declares num_records=%d but %d data record(s) were read from %s.', ...
         numRecordsHeader, nRec, fileName);
 end
+end
 
-% ---- assemble per-variable token columns ------------------------------
+% ========================================================================
+function colTok = localSplitTokensToColumns(tokens, dataLines, nVar, nRec, ...
+    nFixed, pfIdx, hasProdFlag, hasRestOfLine)
+% One [nRec x 1] cellstr of tokens per declared variable; '' where a
+% prod_flag column is absent from a record.
 colTok = cell(1, nVar);
 if hasProdFlag
     for k = 1:nVar, colTok{k} = repmat({''}, nRec, 1); end
     for r = 1:nRec
         tk = tokens{r};
         for k = 1:nFixed, colTok{k}{r} = tk{k}; end
-        pf = tk{pfIdx};
-        nb = numel(pf);
-        pos = nFixed;
-        for b = 0:nb-1                       % bit 0 = rightmost char
-            if pf(nb - b) == '1'
-                pos = pos + 1;
-                kk = pfIdx + 1 + b;
-                if kk <= nVar
-                    colTok{kk}{r} = tk{pos};
-                end
-            end
+        [cols, vals] = localPlaceProdFlagTokens(tk, pfIdx, nFixed, nVar);
+        for m = 1:numel(cols)
+            colTok{cols(m)}{r} = vals{m};
         end
     end
 elseif hasRestOfLine
@@ -262,18 +327,46 @@ else
     tokMat = vertcat(tokens{:});
     for k = 1:nVar, colTok{k} = tokMat(:, k); end
 end
+end
 
-% ---- convert columns ---------------------------------------------------
+% ========================================================================
+function [cols, vals] = localPlaceProdFlagTokens(tk, pfIdx, nFixed, nVar)
+% The conditional columns one prod_flag record carries: for every set
+% bit b (bit 0 = rightmost character) the next token belongs to column
+% pfIdx + 1 + b. Bits past the declared columns consume their token but
+% place nothing.
+pf = tk{pfIdx};
+nb = numel(pf);
+pos = nFixed;
+cols = zeros(1, 0);
+vals = cell(1, 0);
+for b = 0:nb-1                       % bit 0 = rightmost char
+    if pf(nb - b) == '1'
+        pos = pos + 1;
+        kk = pfIdx + 1 + b;
+        if kk <= nVar
+            cols(end+1) = kk;        %#ok<AGROW> at most nb entries
+            vals{end+1} = tk{pos};   %#ok<AGROW>
+        end
+    end
+end
+end
+
+% ========================================================================
+function [data, isNumericCol] = localConvertColumns(colTok, cls, varNames, ...
+    fileName, nRec, nVar)
+% Numeric value of every column that is neither a bit string nor text;
+% a column with a token str2double cannot read is marked non-numeric.
 data = nan(nRec, nVar);
 isNumericCol = true(1, nVar);
 for k = 1:nVar
-    if isBitStr(k) || isCharCol(k)
+    if cls.isBitStr(k) || cls.isCharCol(k)
         isNumericCol(k) = false;
         continue
     end
     present = ~cellfun('isempty', colTok{k});
     vals = nan(nRec, 1);
-    if isBinText(k)
+    if cls.isBitStringNumeric(k)
         tok = colTok{k}(present);
         bad = find(~cellfun(@(t) all(ismember(t, '01')), tok), 1);
         if ~isempty(bad)
@@ -295,11 +388,17 @@ for k = 1:nVar
         data(:, k) = vals;
     end
 end
+end
 
-% ---- every time-tag token must be a finite number ----------------------
-% A token str2double cannot read made the whole column non-numeric, and a
-% NaN tag became int64 0, the tag-0 placeholder: refused here with its line
-% instead (review R-003, 2026-12-03).
+% ========================================================================
+function [timeMjd, timeNs, mjdEpoch] = localBuildTimeTags(data, isNumericCol, ...
+    colTok, timeColIdx, fracScale, dataLineNos, fileName, varNames)
+% Double MJD pair AND exact int64 nanoseconds from the time-tag columns.
+%
+% Every time-tag token must be a finite number. A token str2double cannot
+% read made the whole column non-numeric, and a NaN tag became int64 0,
+% the tag-0 placeholder: refused here with its line instead (review
+% R-003, 2026-12-03).
 for c = timeColIdx
     tv = data(:, c);
     if ~isNumericCol(c)
@@ -314,12 +413,11 @@ for c = timeColIdx
     end
 end
 
-% ---- build time: double MJD pair AND exact int64 nanoseconds ----------
 % The epoch arithmetic itself lives in internal/gpsSecondsToMjd, shared
 % with the classic binary parser. Splitting the tag into whole and
 % fractional seconds is this function's job, because only here is the
 % declared unit of the fractional column known.
-if numel(timeColIdx) == 1
+if isscalar(timeColIdx)
     v = data(:, timeColIdx);
     intPart = floor(v);
     fracPart = v - intPart;
@@ -329,14 +427,24 @@ else
 end
 [timeMjd, timeNs, mjdEpoch] = ...
     gracefoReading.internal.gpsSecondsToMjd(intPart, fracPart);
+end
+
+% ========================================================================
+function [obs, aux] = localAssembleAux(data, isNumericCol, colTok, cls, ...
+    varNames, varAttrs, timeColIdx, timeVarUsed, mjdEpoch, fileName, ...
+    numRecordsHeader, nRec, headerLines)
+% Observation matrix and the aux struct: metadata, units, attributes and
+% one field per auxiliary column.
+fieldNames = cls.fieldNames;
+nVar = numel(varNames);
 
 % ---- classify obs vs aux ----------------------------------------------
-isAux = ~isNumericCol | isBitStr | isCharCol | isIdCol;
+isAux = ~isNumericCol | cls.isBitStr | cls.isCharCol | cls.isIdCol;
 isAux(timeColIdx) = true;
 obsCols = find(~isAux);
 obs = data(:, obsCols);
 
-% ---- assemble aux ------------------------------------------------------
+% ---- metadata ----------------------------------------------------------
 aux = struct();
 aux.fileName = fileName;
 [~, base] = fileparts(fileName);
@@ -363,16 +471,14 @@ end
 aux.variableUnits = unitStruct;
 aux.variableAttributes = varAttrs;
 
+% ---- auxiliary columns -------------------------------------------------
 for k = 1:nVar
     if ~isAux(k) || any(k == timeColIdx), continue; end
     fn = fieldNames{k};
-    if isBitStr(k)
+    if cls.isBitStr(k)
         raw = char(colTok{k});
         aux.(fn) = raw;
-        bitsFn = [regexprep(fn, '_', ''), 'Bits'];
-        if strcmpi(fn, 'prod_flag'), bitsFn = 'prodFlagBits'; end
-        if strcmpi(fn, 'qualflg'),   bitsFn = 'qualflgBits'; end
-        aux.(bitsFn) = raw(:, end:-1:1) == '1';
+        aux.(gracefoReading.internal.flagBitsFieldName(fn)) = raw(:, end:-1:1) == '1';
     elseif isNumericCol(k)
         aux.(fn) = data(:, k);
     else
@@ -384,13 +490,4 @@ for k = 1:nVar
         end
     end
 end
-end
-
-% ========================================================================
-function tf = hasProdFlagName(varNames)
-% A file driven by prod_flag already has a rule for its variable columns;
-% the rest-of-line rule is for the products that have no prod_flag at all.
-% No known product declares both, and one that did would need reading
-% before it could be handled.
-tf = any(strcmpi(varNames, 'prod_flag'));
 end

@@ -35,12 +35,15 @@ function [timeMjd, timeNs, data, info] = parseGroopsInstrument(fileName)
 %     info - struct, 1x1
 %                version, typeCode, typeName, headerCount, dataColumns,
 %                numRecords, columnNames, columnUnits, timeColumnLabel,
-%                comments. See readGroopsInstrument for the meaning of
-%                headerCount versus dataColumns.
+%                comments. Each field, with headerCount (the raw second
+%                header integer) versus dataColumns (the legend's count
+%                where a legend exists), is documented under OUTPUT info
+%                in gracefoReading.readGroopsInstrument.
 %
 %   ACCURACY AND LIMITATIONS
-%     - Exact to what the file prints, to 1 ns; see readGroopsInstrument
-%       for the digit path and the 15-decimal bound.
+%     - Exact to what the file prints, to 1 ns: the first 18 fractional
+%       digits of the MJD are used, correctly rounded to the nanosecond;
+%       see readGroopsInstrument for the digit path.
 %     - Nothing here interprets the epoch type code. A type this toolbox
 %       has never seen still parses, because the columns come from the
 %       file's own legend.
@@ -60,7 +63,7 @@ function [timeMjd, timeNs, data, info] = parseGroopsInstrument(fileName)
 %
 %   See also gracefoReading.readGroopsInstrument, gracefoReading.readItsgProduct
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-09-14
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

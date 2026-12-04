@@ -36,7 +36,7 @@ classdef testClassicProducts < matlab.unittest.TestCase
 %       qualflg bit 3 - two independently positioned fields selecting
 %       the same records
 %     - GNV1B: orbit radius and speed, coord_ref
-%     - KBR1B: biased range, the four int16 SNR columns, no satellite id
+%     - KBR1B: biased range, the four uint16 SNR columns, no satellite id
 %     - THR1B: 42 counter columns, microsecond fractional time
 %     - MAS1B: prod_flag-driven variable-length records, NaN for absent
 %       columns, and the thruster- and tank-based masses agreeing
@@ -50,6 +50,12 @@ classdef testClassicProducts < matlab.unittest.TestCase
 %     - classic qualflg: a byte in the file, rendered as the same
 %       8-character bit string the GRACE-FO products use, so
 %       decodeQualFlags works on both
+%     - classic ASCII qualflg: written as the 8-character bit string in
+%       every committed .asc file, kept as char, decoded by
+%       decodeQualFlags exactly like its binary twin
+%     - classicTypeWidth (2.6.0): the byte width of every classic field
+%       type, the record lengths it gives the fixed-length layouts, and
+%       badClassicType for an unknown type
 %     - the classic ASCII variant against its binary twin, column for
 %       column, for ACC1B / MAG1B / MAS1B / AHK1B: the MAG1B
 %       time_ref / GRACE_id swap, AHK1B's bit-string `status` and its
@@ -74,8 +80,7 @@ classdef testClassicProducts < matlab.unittest.TestCase
 %     - Two releases: RL02 for the seven products, and RL03 for the
 %       two products RL03 actually publishes, SCA1B and KBR1B. The
 %       record layouts are identical across the two, measured. Nothing
-%       here covers the classic ASCII variant, nor the ACT1B
-%       transplant archive.
+%       here covers the ACT1B transplant archive.
 %     - MAG1B and AHK1B are the two products whose column NAMES come
 %       from a document rather than from a GRACE-FO sibling: the
 %       Level-1B Data Product User Handbook v1.3 section 6.8, and the
@@ -91,7 +96,7 @@ classdef testClassicProducts < matlab.unittest.TestCase
 %     results = runtests('testClassicProducts');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -651,6 +656,39 @@ classdef testClassicProducts < matlab.unittest.TestCase
             testCase.verifyEqual(height(report), 8);
             % bit 0 is the rightmost character, as everywhere else
             testCase.verifyEqual(bits(:,1), aux.qualflg(:,end) == '1');
+        end
+
+        function testClassicAsciiQualflgIsABitString(testCase)
+            % The ASCII files write qualflg as bit characters, never as a
+            % decimal number, so decodeQualFlags decodes it; every bit
+            % is documented, including the 'bits N-M' entries of MAG1B
+            % and MAS1B. (testClassicAsciiMatchesItsBinaryTwin compares
+            % the strings with the binary files.)
+            for nm = ["ACC1B", "AHK1B", "MAG1B", "MAS1B"]
+                [~, ~, s] = gracefoReading.readL1b(testCase.fixture(nm + "_2008-01-01_A_02.asc"));
+                testCase.verifyClass(s.qualflg, 'char', nm);
+                testCase.verifySize(s.qualflg, [40, 8], nm);
+                testCase.verifyTrue(all(ismember(s.qualflg(:), '01')), nm);
+                [bits, report] = gracefoReading.decodeQualFlags(s);
+                testCase.verifyEqual(bits, s.qualflg(:, end:-1:1) == '1', nm);
+                testCase.verifyFalse(any(report.meaning == "(not documented)"), nm);
+            end
+        end
+
+        function testClassicTypeWidth(testCase)
+            w = @gracefoReading.internal.classicTypeWidth;
+            types = {'char', 'uint8', 'int16', 'uint16', 'int32', 'uint32', ...
+                     'single', 'double'};
+            testCase.verifyEqual(cellfun(w, types), [1 1 2 2 4 4 4 8]);
+            % the fixed-length record lengths measured on the real files
+            for pr = {'ACC1B', 78; 'SCA1B', 47; 'GNV1B', 103; 'KBR1B', 93; ...
+                      'THR1B', 179; 'MAG1B', 63}'
+                L = gracefoReading.internal.classicLayout(pr{1});
+                testCase.verifyEqual(sum(cellfun(w, L.types)), pr{2}, pr{1});
+                testCase.verifyEqual(L.recordBytes, pr{2}, pr{1});
+            end
+            testCase.verifyError(@() w('int8'), ...
+                'gracefoReading:readL1b:badClassicType');
         end
 
         function testTruncatedFileIsRefused(testCase)

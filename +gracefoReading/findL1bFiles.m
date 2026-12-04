@@ -36,16 +36,24 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 %                Options: "ACT1B", "ACC1B", "SCA1B", "KBR1B", "LRI1B",
 %                "GNV1B", "THR1B", "MAS1B", ... Required, positional.
 %
-%     'DateRange' - datetime, 1x2
+%     'DateRange' - datetime | string | char, [1 x 1] | [1 x 2]
 %                Inclusive date window; order of the two elements is
-%                irrelevant. Also defines the span over which missing
-%                days are reported.
+%                irrelevant, one element is one day, and the time of day
+%                of a datetime bound is ignored. Also defines the span
+%                over which missing days are reported. "yyyy-mm-dd" text
+%                is accepted as in gracefoReading.downloadL1b (since
+%                2.6.0).
 %                Default: [] (all dates found).
 %
 %     'Satellite' - string, 1x1
-%                Satellite letter in the file name.
+%                Satellite letter in the file name, compared
+%                case-sensitively (upper case, as in the names). A
+%                value longer than one letter is refused (badSatellite,
+%                since 2.6.0).
 %                Options: "C" | "D" (GRACE-FO 1 and 2), "Y" (dual-
 %                satellite products such as KBR1B/LRI1B), "" for any.
+%                GRACE-FO 1 = C (L1B file names) = GRACEFO-1 (ITSG) =
+%                GRACEC (TN-01); GRACE-FO 2 = D = GRACEFO-2 = GRACED.
 %                Default: "" (any satellite).
 %
 %     'Release' - string, 1x1
@@ -98,28 +106,35 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 %                                     an error)
 %     gracefoReading:findL1bFiles:cacheNotWritable   no cache folder can
 %                                     be written
+%     gracefoReading:findL1bFiles:badSatellite       'Satellite' is longer
+%                                     than one letter
+%     gracefoReading:findL1bFiles:badDateRange       'DateRange' is neither
+%                                     datetime nor one or two
+%                                     "yyyy-mm-dd" texts
 %
-%   EXAMPLES
+%   EXAMPLE
 %     % 1. one month of ACT1B for GRACE-FO 1, then read it
+%     archive = pwd;
 %     files = gracefoReading.findL1bFiles(archive, "ACT1B", ...
 %         'DateRange', [datetime(2020,1,1) datetime(2020,1,31)], ...
 %         'Satellite', "C");
 %     [t, acc, aux] = gracefoReading.readL1bMulti(files);
 %
-%     % 2. the same from the pool's archives as downloaded
-%     year = fullfile(gracefoReading.dataPool(), 'GRACEFO', 'L1B', 'RL04', '2020');
-%     files = gracefoReading.findL1bFiles(year, "ACT1B", 'Satellite', "C", ...
-%         'DateRange', [datetime(2020,1,1) datetime(2020,1,7)]);
+%     % 2. one day given as text; a folder of archives as downloaded, e.g.
+%     %    yearDir = fullfile(gracefoReading.dataPool(), 'GRACEFO', 'L1B', 'RL04', '2020'),
+%     %    is searched the same way
+%     files = gracefoReading.findL1bFiles(archive, "ACT1B", 'Satellite', "C", ...
+%         'DateRange', "2020-01-01");
 %
 %     % 3. check archive completeness before a long run
 %     [~, rep] = gracefoReading.findL1bFiles(archive, "KBR1B", 'Satellite', "Y");
-%     fprintf('%s .. %s, %d day(s) missing\n', rep.firstDate, rep.lastDate, ...
-%             numel(rep.missingDates));
+%     fprintf('%s .. %s, %d day(s) missing\n', string(rep.firstDate), ...
+%             string(rep.lastDate), numel(rep.missingDates));
 %
 %   See also gracefoReading.readL1bMulti, gracefoReading.readL1b,
 %            gracefoReading.findGaps, gracefoReading.poolFiles
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -127,10 +142,22 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 arguments
     archiveRoot (1,1) string {mustBeFolder}
     product (1,1) string
-    options.DateRange datetime = datetime.empty
+    options.DateRange = datetime.empty
     options.Satellite (1,1) string = ""
     options.Release (1,1) string = "04"
     options.Recursive (1,1) logical = true
+end
+
+options.DateRange = localDateRange(options.DateRange);
+% The name carries one letter ([A-Z] below), so a longer value - "GRACEC" of
+% TN-01, "GRACEFO-1" of ITSG - matched nothing and returned an empty list
+% that read as "no files". Refused instead, naming the vocabulary.
+if strlength(options.Satellite) > 1
+    error('gracefoReading:findL1bFiles:badSatellite', ...
+        ['''Satellite'' is the one-letter code of the L1B file name: "C" ', ...
+         '(GRACE-FO 1), "D" (GRACE-FO 2) or "Y" (both, e.g. KBR1B); got "%s". ', ...
+         'GRACE-FO 1 = C = GRACEFO-1 (ITSG) = GRACEC (TN-01); ', ...
+         'GRACE-FO 2 = D = GRACEFO-2 = GRACED.'], options.Satellite);
 end
 
 d = localListing(archiveRoot, product + "_*", options.Recursive);
@@ -159,7 +186,11 @@ end
 d = d(keep); dates = dates(keep); sats = sats(keep);
 
 if ~isempty(options.DateRange)
-    inRange = dates >= min(options.DateRange) & dates <= max(options.DateRange);
+    % the lower bound at the start of its day, as for missingDates below: a
+    % bound with a time of day dropped the first day's file and then
+    % reported that day missing (up to 2.5.2)
+    inRange = dates >= dateshift(min(options.DateRange), 'start', 'day') & ...
+              dates <= max(options.DateRange);
     d = d(inRange); dates = dates(inRange); sats = sats(inRange);
 end
 
@@ -254,4 +285,33 @@ for k = 1:numel(a)
     end
 end
 a = a(keep);
+end
+
+function range = localDateRange(range)
+% 'DateRange' as datetime: a datetime unchanged, "yyyy-mm-dd" text (one or
+% two elements, as downloadL1b takes it) parsed to midnight (2.6.0).
+if isempty(range) || isdatetime(range)
+    return
+end
+if isstring(range) && all(strlength(range) == 0)
+    range = datetime.empty;          % "" means no range, as '' and [] do
+    return
+end
+try
+    txt = string(range);
+    ok = any(numel(txt) == [1 2]) && all(matches(txt(:), ...
+        digitsPattern(4) + "-" + digitsPattern(2) + "-" + digitsPattern(2)));
+    if ok
+        d = datetime(txt(:), 'InputFormat', 'yyyy-MM-dd');
+        ok = ~any(isnat(d));
+    end
+catch
+    ok = false;
+end
+if ~ok
+    error('gracefoReading:findL1bFiles:badDateRange', ...
+        ['''DateRange'' must be datetime, or one or two days as "yyyy-mm-dd" ', ...
+         'text.']);
+end
+range = d';
 end

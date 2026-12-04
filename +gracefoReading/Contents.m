@@ -1,9 +1,9 @@
 % GRACEFOREADING  GRACE-FO Level-1B ASCII data reading toolbox (+gracefoReading).
-% Version 2.5.2  2026-12-03
+% Version 2.6.0  2026-12-03
 %
 % Reading
-%   gracefoReading.readL1b               - Read one Level-1B ASCII product file.
-%   gracefoReading.readL1bMulti          - Read and concatenate several files.
+%   gracefoReading.readL1b               - Read one Level-1B product file (ASCII, binary, .gz).
+%   gracefoReading.readL1bMulti          - Read and concatenate several Level-1B files.
 %   gracefoReading.readItsgProduct       - Read a TU Graz (ITSG) satellite orbit
 %                                          product: orbit, covariance, attitude, forces.
 %   gracefoReading.readItsgProductMulti  - Read and concatenate several ITSG files.
@@ -48,7 +48,7 @@
 % THR1B, MAS1B, MAG1B, AHK1B) are validated against real 2008 files in
 % BOTH the binary and the ASCII variant; see tests/testClassicProducts.m.
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

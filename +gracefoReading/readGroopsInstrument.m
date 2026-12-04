@@ -7,13 +7,25 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %         Name, Value)
 %
 %   DESCRIPTION
-%     Reads an ASCII instrument file in the convention written by
-%     gracefoReading.writeGroopsInstrument: a version line, a
-%     two-integer type and dimension header, a lone record count and
-%     one record per line starting with the decimal MJD. It is the
-%     counterpart of the writer and serves two purposes: roundtrip
-%     verification of the export, and reading GROOPS-produced series
-%     back into MATLAB for comparison with Level-1B data.
+%     Reads a GROOPS ASCII instrument file, plain or gzip-compressed, in
+%     either of the two dialects in use:
+%
+%       - the one gracefoReading.writeGroopsInstrument emits: a version
+%         line, a "<typeCode> <dataColumns>" header, a lone record count
+%         and one record per line starting with the decimal MJD;
+%       - the one real GROOPS installations emit, e.g. the TU Graz (ITSG)
+%         orbit products: the same lines with '#' comment lines
+%         interleaved, which carry the epoch type name and a column
+%         legend ("Time [MJD]   data0: pos x [m]   data1: ..."). Comment
+%         lines are separated from the header before it is parsed, the
+%         legend names and units the columns, and where a legend exists
+%         it - not the second header integer - fixes the column count.
+%
+%     It is the counterpart of the writer and serves two purposes:
+%     roundtrip verification of the export, and reading GROOPS-produced
+%     series back into MATLAB for comparison with Level-1B data.
+%     gracefoReading.readItsgProduct builds on the same parser and adds
+%     what the ITSG files do not carry (frame, padding columns).
 %
 %     The decimal-MJD time tag is recovered from the DIGITS of the
 %     record line, not from the double that sscanf would return. The
@@ -28,7 +40,8 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %
 %   INPUT
 %     fileName - string | char, 1x1
-%                Path to a GROOPS ASCII instrument file.
+%                Path to a GROOPS ASCII instrument file, plain or
+%                gzip-compressed (.gz), in either dialect.
 %                Validation: mustBeFile. Required, positional.
 %
 %     'TimeFormat' - string, 1x1
@@ -50,10 +63,29 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %     data - double, [N x M]
 %                Data columns; M equals info.dataColumns.
 %     info - struct, 1x1
-%                  version     double, version tag from the first line
-%                  typeCode    double, first integer of the header
-%                  dataColumns double, declared number of data columns
-%                  numRecords  double, declared number of records
+%                Header content, fields:
+%                  version         double, version tag from the first line
+%                  typeCode        double, first integer of the type
+%                                  header (GROOPS epoch type code)
+%                  typeName        char, epoch type name from the first
+%                                  comment line that is not the legend or
+%                                  a rule, e.g. 'ORBIT'; '' when none
+%                  headerCount     double, the second integer of the type
+%                                  header, raw. In the writer's dialect it
+%                                  is the column count; the ITSG products
+%                                  write 1 there whatever their columns
+%                  dataColumns     double, number of data columns read:
+%                                  the legend's entry count when the file
+%                                  has a legend, otherwise headerCount
+%                  numRecords      double, declared number of records
+%                  columnNames     cell, [1 x C] column names from the
+%                                  legend, e.g. 'pos x'; {} without one
+%                  columnUnits     cell, [1 x C] units from the legend's
+%                                  [..] brackets, '' where none; {}
+%                                  without a legend
+%                  timeColumnLabel char, the legend's text before data0,
+%                                  e.g. 'Time [MJD]'; '' without a legend
+%                  comments        cell, [H x 1] the raw '#' lines
 %
 %   ACCURACY AND LIMITATIONS
 %     - Time is exact with respect to what the file prints. It is NOT
@@ -89,16 +121,15 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %       the reader would report a count error for a time problem.
 %     - Only the ASCII instrument format is read; GROOPS binary files
 %       are not supported.
-%     - Declared record and column counts are enforced, which catches
-%       truncated files, but the type code is not interpreted: the
-%       function does not know what the columns mean. Consult the
-%       GROOPS documentation of the type code in info.
-%     - Header conventions have not been verified against a specific
-%       GROOPS installation (see writeGroopsInstrument limitations);
-%       files from a real installation may carry additional comment
-%       lines, which this reader does not expect. It is therefore NOT
-%       established that this function reads the TU Graz operational
-%       orbit products - see obligation O-8 in HANDOVER.md.
+%     - Declared record and column counts are enforced (the column
+%       count as info.dataColumns defines it), which catches truncated
+%       files, but the type code is not interpreted: the function does
+%       not know what the columns mean beyond the legend's names. Consult
+%       the GROOPS documentation of the type code in info.
+%     - Both dialects are tested: the writer's by roundtrip, the real one
+%       on the five ITSG products bundled in tests/realdata. Comment
+%       lines are recognised by a leading '#' anywhere after the version
+%       line; a dialect with another comment marker is not read.
 %
 %   ERRORS
 %     gracefoReading:readGroopsInstrument:badFormat
@@ -108,24 +139,26 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %     gracefoReading:readGroopsInstrument:badTimeToken
 %       a time tag is not a plain fixed-point decimal MJD
 %
-%   EXAMPLES
+%   EXAMPLE
 %     % 1. roundtrip check of the exporter
-%     gracefoReading.writeGroopsInstrument('acc.txt', t, acc);
-%     [t2, acc2, info] = gracefoReading.readGroopsInstrument('acc.txt');
+%     [t, acc] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');
+%     gracefoReading.writeGroopsInstrument('act.txt', t, acc(:,1:3));
+%     [t2, acc2, info] = gracefoReading.readGroopsInstrument('act.txt');
 %     fprintf('max |dt| = %.3g s\n', ...
 %         max(abs((t2(:,1)-t(:,1))*86400 + t2(:,2)-t(:,2))));
 %
-%     % 2. compare a GROOPS-processed series with Level-1B data
-%     [tg, dg] = gracefoReading.readGroopsInstrument('fromGroops.txt');
-%     [tl, obs] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');
+%     % 2. real GROOPS output: an ITSG orbit, columns named by its legend
+%     [tg, dg, info] = gracefoReading.readGroopsInstrument( ...
+%         'GRACEFO-1_reducedDynamicOrbit_2020-01-01.txt');
+%     fprintf('%s: %s\n', info.typeName, strjoin(info.columnNames, ', '));
 %
 %     % 3. exact int64 nanoseconds, for a lossless handoff
-%     [tns, dg] = gracefoReading.readGroopsInstrument('fromGroops.txt', ...
-%         'TimeFormat', 'gpsns');
+%     tns = gracefoReading.readGroopsInstrument( ...
+%         'GRACEFO-1_kinematicOrbit_2020-01-01.txt', 'TimeFormat', 'gpsns');
 %
 %   See also gracefoReading.writeGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

@@ -54,15 +54,15 @@ function key = contentHash(varargin)
 %
 %   See also gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 try
     md = java.security.MessageDigest.getInstance('SHA-256');
-    for i = 1:numel(varargin)
-        c = char(varargin{i});
+    for iPart = 1:numel(varargin)
+        c = char(varargin{iPart});
         if all(c(:) < 256)
             bytes = uint8(c(:)');
         else

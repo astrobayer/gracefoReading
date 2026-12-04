@@ -36,6 +36,15 @@ classdef testDataPool < matlab.unittest.TestCase
 %       <archive>/<member>), an archive without a list UNLISTED, the
 %       cache never read as data, the extraction reused, 'Archives';
 %       a corrupt archive UNREADABLE with unreadableArchive
+%     - 2.6.0 interface: the folder defaults to the pool
+%       (testFolderDefaultsToThePool) and refuses as dataPool does
+%       without one (testFolderDefaultFailsWithoutPool); 'Verbose' with
+%       its deprecated alias 'Progress' (testVerboseAndDeprecatedProgress)
+%       and 'OpenArchives' with 'Archives'
+%       (testOpenArchivesAndDeprecatedArchives), each pair given together
+%       raising conflictingOptions
+%     - behaviour fix 2.6.0: paths compare case-insensitively on Windows
+%       only (testPathCaseFollowsTheOs)
 %
 %   ACCURACY AND LIMITATIONS
 %     - The fixtures are bytes written here, not real pool files; what
@@ -47,7 +56,7 @@ classdef testDataPool < matlab.unittest.TestCase
 %     results = runtests('testDataPool');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -372,6 +381,100 @@ classdef testDataPool < matlab.unittest.TestCase
             testCase.verifyError(@() gracefoReading.verifyDataPool( ...
                 testCase.workDir), ...
                 'gracefoReading:verifyDataPool:noManifest');
+        end
+
+        % ---- interface of 2.6.0 ---------------------------------------
+
+        function testFolderDefaultsToThePool(testCase)
+            % No folder (or "") verifies the pool gracefoReading.dataPool
+            % resolves; DATAPOOL decides here.
+            import matlab.unittest.fixtures.EnvironmentVariableFixture
+            testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', testCase.workDir));
+            testCase.writeBytes('abc.bin', 'abc');
+            testCase.writeLines('SHA256SUMS_2020-01.txt', testCase.SHA256_ABC + "  abc.bin");
+
+            [rep0, s0] = gracefoReading.verifyDataPool(testCase.workDir);
+            [rep1, s1] = gracefoReading.verifyDataPool();
+            [rep2, s2] = gracefoReading.verifyDataPool("", 'ReportUnlisted', false);
+            testCase.verifyEqual(rep1, rep0);
+            testCase.verifyEqual(s1, s0);
+            testCase.verifyEqual(s2.pool, s0.pool);
+            testCase.verifyEqual(rep2.status, "OK");
+        end
+
+        function testFolderDefaultFailsWithoutPool(testCase)
+            % with no pool set, the default refuses as dataPool does
+            import matlab.unittest.fixtures.EnvironmentVariableFixture
+            testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', ...
+                fullfile(testCase.workDir, 'nosuchfolder')));
+            testCase.verifyError(@() gracefoReading.verifyDataPool(), ...
+                'gracefoReading:dataPool:notFolder');
+        end
+
+        function testVerboseAndDeprecatedProgress(testCase)
+            testCase.writeBytes('abc.bin', 'abc');
+            testCase.writeLines('SHA256SUMS_2020-01.txt', testCase.SHA256_ABC + "  abc.bin");
+            d = testCase.workDir;
+
+            quiet = evalc('gracefoReading.verifyDataPool(d);');
+            testCase.verifyEqual(strtrim(quiet), '', 'Verbose is false by default');
+            loud = evalc('gracefoReading.verifyDataPool(d, ''Verbose'', true);');
+            testCase.verifyTrue(contains(loud, "SHA256SUMS_2020-01.txt: 1 entry"));
+            old = evalc('gracefoReading.verifyDataPool(d, ''Progress'', true);');
+            testCase.verifyEqual(old, loud, 'Progress is an alias of Verbose');
+
+            testCase.verifyError(@() gracefoReading.verifyDataPool(d, ...
+                'Verbose', true, 'Progress', true), ...
+                'gracefoReading:verifyDataPool:conflictingOptions');
+        end
+
+        function testOpenArchivesAndDeprecatedArchives(testCase)
+            % only an archive holds a checksum list: without opening it
+            % there is nothing to verify against
+            import matlab.unittest.fixtures.EnvironmentVariableFixture
+            testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', testCase.workDir));
+            src = fullfile(testCase.workDir, 'src');
+            testCase.writeBytes('src/day/abc.bin', 'abc');
+            testCase.writeLines('src/day/MD5SUM.txt', testCase.MD5_ABC + "  abc.bin");
+            a = fullfile(testCase.workDir, 'day.tgz');
+            tar(a, {'day/abc.bin', 'day/MD5SUM.txt'}, src);
+            rmdir(src, 's');
+            d = testCase.workDir;
+
+            testCase.verifyError(@() gracefoReading.verifyDataPool(d, ...
+                'OpenArchives', false), 'gracefoReading:verifyDataPool:noManifest');
+            testCase.verifyError(@() gracefoReading.verifyDataPool(d, ...
+                'Archives', false), 'gracefoReading:verifyDataPool:noManifest');
+            [~, s] = gracefoReading.verifyDataPool(d, 'OpenArchives', true);
+            testCase.verifyEqual(s.numOk, 1);
+            testCase.verifyError(@() gracefoReading.verifyDataPool(d, ...
+                'OpenArchives', true, 'Archives', true), ...
+                'gracefoReading:verifyDataPool:conflictingOptions');
+        end
+
+        function testPathCaseFollowsTheOs(testCase)
+            % Behaviour fix 2.6.0: paths compare case-insensitively on
+            % Windows only. A manifest lists DATA.BIN; the file on disk is
+            % data.bin.
+            testCase.writeBytes('data.bin', 'abc');
+            testCase.writeLines('SHA256SUMS_2020-01.txt', testCase.SHA256_ABC + "  DATA.BIN");
+            upperExists = isfile(fullfile(testCase.workDir, 'DATA.BIN'));
+            w = warning('off', 'gracefoReading:verifyDataPool:verificationFailed');
+            c = onCleanup(@() warning(w)); %#ok<NASGU>
+            rep = gracefoReading.verifyDataPool(testCase.workDir);
+            st = @(n) rep.status(endsWith(rep.file, filesep + n));
+            if ispc
+                % one file, found through the manifest's spelling
+                testCase.verifyEqual(st("DATA.BIN"), "OK");
+                testCase.verifyEmpty(st("data.bin"));
+            else
+                testCase.assumeFalse(upperExists, ...
+                    'needs a case-sensitive file system (not macOS default)');
+                % two names: the listed one is missing, the file on disk
+                % is unlisted and must not be hidden by the listed name
+                testCase.verifyEqual(st("DATA.BIN"), "MISSING");
+                testCase.verifyEqual(st("data.bin"), "UNLISTED");
+            end
         end
 
     end

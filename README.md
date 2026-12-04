@@ -1,14 +1,16 @@
 # gracefoReading — GRACE-FO Level-1B ASCII reading toolbox for MATLAB
 
-Version 2.1.1 — 2026-11-30 — MIT license — requires MATLAB R2020b+
-Developed with Claude Sonnet 5 (Anthropic).
+Version 2.6.0 — 2026-12-03 — MIT license — requires MATLAB R2020b+
+Developed by Matthias Weigelt with support of Anthropic Claude.
 
 Reads any GRACE-FO Level-1B RL04 ASCII product (ACT1B/ACC1B, SCA1B,
 KBR1B, LRI1B, GNV1B, THR1B, MAS1B, ...) into a common layout:
 
 ```matlab
-setupGraceFOReading                 % path + savepath + docs + test data + reference days
-[time, obs, aux] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');
+setupGraceFOReading   % path + savepath + docs + data-pool report (downloads nothing)
+f = fullfile(fileparts(which('setupGraceFOReading')), 'tests', 'realdata', ...
+    'ACT1B_2020-01-01_C_04.txt');   % a file committed with the toolbox
+[time, obs, aux] = gracefoReading.readL1b(f);
 % time : [N x 2]  integer MJD | seconds of day   (or datetime, on request)
 % obs  : [N x M]  observation columns, names in aux.obsNames
 % aux  : struct   flags, char columns, units, header, provenance
@@ -16,7 +18,8 @@ setupGraceFOReading                 % path + savepath + docs + test data + refer
 
 The reader is driven entirely by each file's own YAML header — no
 per-product layouts are hard-coded. Validated against real PO.DAAC
-RL04 files of 2020-01-01 (all seven products above).
+RL04 files of 2020-01-01 (all seven products above). Days in the data
+pool are read with `gracefoReading.poolFiles` (below).
 
 ## Features
 
@@ -25,7 +28,7 @@ RL04 files of 2020-01-01 (all seven products above).
 - Bit-string flags (`qualflg`, `prod_flag`) preserved as raw bit
   patterns **and** decoded logical bit matrices
 - `prod_flag` variable-length records (MAS1B): absent values → NaN
-- `'TimeRange'`, `'TimeFormat'` (`"mjd"`/`"datetime"`),
+- `'TimeRange'`, `'TimeFormat'` (`"mjd"`/`"datetime"`/`"gpsns"`),
   `'ApplyQualityFlags'` options
 - Strict row-integrity check with exact line numbers; gzip input
 - `'TimeFormat'` `"gpsns"`: exact int64 GPS-nanosecond time (lossless
@@ -75,12 +78,13 @@ RL04 files of 2020-01-01 (all seven products above).
 
 `setupGraceFOReading` does the whole installation (the astrobayer data-pool
 convention, `docs/DATA_POOL.md`): it puts the toolbox on the path and saves it,
-registers the documentation, and checks the data pool. **It downloads nothing**
-(2.0.0): you download the data and place them in the pool. For every product the
+registers the documentation, and checks the data pool. **It downloads nothing**:
+you download the data and place them in the pool (since 2.3.0 `downloadL1b` and
+`downloadL1a` do that for the GRACE-FO Level-1 archives, below). For every product the
 toolbox reads it prints `[ok]` when it is there, and for each missing one where to
 download it, which files and the folder below the pool where they go, as they are:
-nothing is unpacked or renamed (2.2.0); the readers open the archives themselves. Without a pool it prints how to set `DATAPOOL`. Missing data never make it
-fail.
+nothing is unpacked or renamed (2.2.0); the readers open the archives themselves.
+Without a pool it prints how to set `DATAPOOL`. Missing data never make it fail.
 
 ```matlab
 setupGraceFOReading('DataPool', "E:\DATAPOOL")   % first time: name the pool once
@@ -113,9 +117,10 @@ read since 2.1.0. gracefoReading documents the Level-1 archives, the
 ITSG kinematic orbits and the AEI LRI1B v54 months; `docs/DATA_POOL.md` section 6
 is the table the setup prints. What the readers extract goes to
 `<pool>/cache/gracefoReading/` and is safe to delete. Unpacked day folders of the
-layout before 2.2.0 are not read: keep (or download again) the archives. The download functions of 1.x (`fetchL1b`,
-`fetchKinematicOrbit`, `fetchAeiLri1b`) and the setup options `TestData`, `Fetch`
-and `Downloader` were removed in 2.0.0.
+layout before 2.2.0 are not read: keep (or download again) the archives. The
+download functions of 1.x (`fetchL1b`, `fetchKinematicOrbit`, `fetchAeiLri1b`) and
+the setup options `TestData`, `Fetch` and `Downloader` were removed in 2.0.0; since
+2.3.0 `downloadL1b` and `downloadL1a` download the GRACE-FO Level-1 archives (below).
 
 ### Downloading the GRACE-FO Level-1 archives (2.3.0)
 
@@ -161,7 +166,7 @@ results = runCI('Tier', "realdata", 'Coverage', false);
 
 - `doc gracefoReading.readL1b` — MATLAB-style HTML reference pages
   (also directly in `html/`)
-- `doc/gracefoReading_UserManual.pdf` — full manual
+- `doc/gracefoReading_Guide.pdf` — user guide and API reference
 - Both are generated from **one** source, `docsrc/functionSpecs.json`
   (`python3 docsrc/generate_docs.py`), and cross-checked against the
   code by `tests/testDocConsistency.m`.
@@ -171,7 +176,7 @@ results = runCI('Tier', "realdata", 'Coverage', false);
 ## Layout
 
 ```
-setupGraceFOReading.m    installation: path + savepath, docs, test data, reference days (docs/DATA_POOL.md)
+setupGraceFOReading.m    installation: path + savepath, docs, data-pool report (docs/DATA_POOL.md)
                          (tests/ stays off the path)
 ci/runCI.m               CI entry point: all suites + JUnit/coverage reports
 docs/CI_SETUP.md         runner setup, licensing, troubleshooting
@@ -183,7 +188,8 @@ tests/                   matlab.unittest suites (+ realdata/, python_reference/)
 examples/                demoGracefoReading.m (executable tour)
 docsrc/                  documentation single source + generator
 buildfile.m              buildtool tasks: test / docs / check / release
-.github/workflows/       CI: MATLAB suites on Linux + Windows
+.github/workflows/       CI (ci.yml): help audit + docs sync on ubuntu-latest; MATLAB
+                         suite on the self-hosted local runner (fast tier on pull requests)
 ```
 
 Distribution is via zip / git (no .mltbx by design — see HANDOVER.md).

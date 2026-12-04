@@ -43,11 +43,8 @@ a:hover { text-decoration: underline; }
 <p class="excap">simple assertion in a processing script</p>
 <pre class="example">assert(string(gracefoReading.version()) &gt;= &quot;1.0.0&quot;)</pre>
 <p class="excap">numeric comparison, robust beyond version 9</p>
-<pre class="example">% (this example asserted v &gt;= 2.3 until 2026-09-08; the renumbering
-%  from 2.3.0 to 1.0.0 left it impossible to satisfy, which is what
-%  a runnable EXAMPLE section exists to expose)
-v = sscanf(gracefoReading.version(), &#x27;%d.%d.%d&#x27;)&#x27;;
+<pre class="example">v = sscanf(gracefoReading.version(), &#x27;%d.%d.%d&#x27;)&#x27;;
 assert(v(1) &gt; 1 || (v(1) == 1 &amp;&amp; v(2) &gt;= 0))</pre>
 <h2>See Also</h2><p><a href="gracefoReading.readL1b.html"><code>gracefoReading.readL1b</code></a></p>
-<div class="footer">gracefoReading v2.5.2 &middot; 2026-12-03 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+<div class="footer">gracefoReading v2.6.0 &middot; 2026-12-03 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
 </body></html>

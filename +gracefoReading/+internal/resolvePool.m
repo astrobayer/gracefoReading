@@ -17,10 +17,10 @@ function [pool, source] = resolvePool(given)
 %     2.1.0.
 %
 %     Nothing is raised and nothing is printed: gracefoReading.dataPool
-%     turns the answer into an error or a warning, and the tests use
-%     this function directly so that an unset pool skips their
-%     real-data points instead of failing them. Internal function -
-%     the public interface is gracefoReading.dataPool.
+%     turns the answer into an error (it has not warned since 2.1.0),
+%     and the tests use this function directly so that an unset pool
+%     skips their real-data points instead of failing them. Internal
+%     function - the public interface is gracefoReading.dataPool.
 %
 %   INPUT
 %     given - string, 1x1
@@ -51,7 +51,7 @@ function [pool, source] = resolvePool(given)
 %
 %   See also gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-11-28
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude

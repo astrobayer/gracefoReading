@@ -79,8 +79,8 @@ function [timeColIdx, timeVarUsed, fracScale] = resolveTime(varNames, varAttrs, 
 %       declare microseconds; the remaining products carry no time_frac
 %       at all. Do not infer a unit from a sibling product.
 %     - The scale is applied as fracScale*frac, and the exact int64
-%       nanosecond path of parseDataSection then recovers the integer
-%       by round(fracSec*1e9). That round trip was checked exhaustively
+%       nanosecond path of gracefoReading.internal.gpsSecondsToMjd then
+%       recovers the integer by round(fracSec*1e9). That round trip was checked exhaustively
 %       over the full declared valid_range of every supported unit
 %       (0 to 999999999 for nanoseconds): zero mismatches, so 'gpsns'
 %       stays exact for MAG1B as it is for the microsecond products.
@@ -96,35 +96,22 @@ function [timeColIdx, timeVarUsed, fracScale] = resolveTime(varNames, varAttrs, 
 %
 %   EXAMPLE
 %     % internal use only; called by parseDataSection:
+%     fieldNames = gracefoReading.internal.variableFieldNames(varNames);
 %     [idx, name, scale] = gracefoReading.internal.resolveTime( ...
-%         varNames, varAttrs, "");
+%         varNames, varAttrs, "", fieldNames);
 %
-%   See also gracefoReading.readL1b, gracefoReading.internal.parseDataSection
+%   See also gracefoReading.readL1b, gracefoReading.internal.parseDataSection,
+%            gracefoReading.internal.parseTimeVariableOption
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 fracScale = 1;
 if override ~= ""
-    parts = strtrim(split(override, '+'));
-    if numel(parts) > 2 || any(strlength(parts) == 0)
-        error('gracefoReading:readL1b:badTimeVariable', ...
-            ['TimeVariable "%s" names %d part(s); it must be one variable or ', ...
-             'two joined by ''+'' (whole and fractional seconds).'], ...
-            override, numel(parts));
-    end
-    idx = zeros(1, numel(parts));
-    for p = 1:numel(parts)
-        i = find(strcmpi(varNames, parts(p)), 1);
-        if isempty(i)
-            error('gracefoReading:readL1b:timeVariableNotFound', ...
-                'TimeVariable "%s" not found among header variables: %s', ...
-                override, strjoin(varNames, ', '));
-        end
-        idx(p) = i;
-    end
+    idx = gracefoReading.internal.parseTimeVariableOption(override, varNames, ...
+        'header variables');
     timeColIdx = idx;
     timeVarUsed = char(strjoin(varNames(idx), '+'));
     if numel(idx) == 2
@@ -135,17 +122,17 @@ end
 % One-column tags, in order of preference: gps_time (GPS time), then
 % rcv_time, the integer receiver-time second CLK1B declares
 % ("Seconds past 12:00:00 noon of January 1, 2000 in Receiver Time").
-for single = {'gps_time', 'rcv_time'}
-    i = find(strcmpi(varNames, single{1}), 1);
-    if ~isempty(i)
-        timeColIdx = i; timeVarUsed = varNames{i};
+for oneColumnName = {'gps_time', 'rcv_time'}
+    iCol = find(strcmpi(varNames, oneColumnName{1}), 1);
+    if ~isempty(iCol)
+        timeColIdx = iCol; timeVarUsed = varNames{iCol};
         return
     end
 end
 pairs = {{'time_intg','time_frac'}, {'rcvtime_intg','rcvtime_frac'}, {'gps_intg','gps_frac'}};
-for p = 1:numel(pairs)
-    i1 = find(strcmpi(varNames, pairs{p}{1}), 1);
-    i2 = find(strcmpi(varNames, pairs{p}{2}), 1);
+for iPair = 1:numel(pairs)
+    i1 = find(strcmpi(varNames, pairs{iPair}{1}), 1);
+    i2 = find(strcmpi(varNames, pairs{iPair}{2}), 1);
     if ~isempty(i1) && ~isempty(i2)
         timeColIdx = [i1, i2];
         timeVarUsed = sprintf('%s+%s', varNames{i1}, varNames{i2});

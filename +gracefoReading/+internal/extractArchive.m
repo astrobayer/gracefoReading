@@ -90,7 +90,7 @@ function [folder, members] = extractArchive(archive, pool, caller)
 %   See also gracefoReading.poolFiles, gracefoReading.findL1bFiles,
 %            gracefoReading.verifyDataPool, untar, unzip
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-12-01
 %   Updated:  2026-12-02
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -151,35 +151,40 @@ function localInstall(part, folder, stamp, token, idBad, archive)
 % another caller may have installed it a moment ago. The rename refuses an
 % existing target (localRename), so no caller's copy ever appears inside
 % another's folder. PART goes whatever happens.
-cleanPart = onCleanup(@() localRemove(part));   %#ok<NASGU> removes PART on every exit
+cleanPart = onCleanup(@() localRemove(part));   % removes PART on every exit
 [~, leaf, ext] = fileparts(part);
 leaf = leaf + ext;
 for attempt = 1:8
+    % the four states of localMarkerState, each handled
     switch localMarkerState(folder, stamp)
         case "match"
             return
         case "unknown"
             pause(0.1);
-            continue
         case "stale"
-            pause(0.05);
-            if localMarkerState(folder, stamp) == "stale"
-                aside = folder + ".old-" + token + "-" + attempt;
-                if localRename(folder, aside)
-                    localRemove(aside);
-                end
+            localDiscardStale(folder, stamp, token, attempt);
+        case "absent"
+            if ~localRename(part, folder)
+                % the fallback moved PART into a folder another caller had
+                % just installed: remove it from there (if it is there)
+                localRemove(fullfile(folder, leaf));
             end
-            continue
-    end
-    if ~localRename(part, folder)
-        inner = fullfile(folder, leaf);    % the fallback moved PART into a folder
-        if isfolder(inner)                 % another caller had just installed
-            localRemove(inner);
-        end
     end
 end
 if localMarkerState(folder, stamp) ~= "match"
     error(idBad, 'The extraction of "%s" could not be installed in %s.', archive, folder);
+end
+end
+
+function localDiscardStale(folder, stamp, token, attempt)
+% Rename a stale FOLDER aside and remove it, after reading its marker once
+% more: another caller may have installed it a moment ago.
+pause(0.05);
+if localMarkerState(folder, stamp) == "stale"
+    aside = folder + ".old-" + token + "-" + attempt;
+    if localRename(folder, aside)
+        localRemove(aside);
+    end
 end
 end
 
@@ -208,9 +213,9 @@ if strlength(rel) > 0
     primary = string(fullfile(root, "cache", "gracefoReading", rel));
     fallback = string(fullfile(tmpRoot, rel));
 else
-    ext = regexprep(archive, '^[\\/]+', '');
-    ext = strrep(ext, ":", "");
-    primary = string(fullfile(tmpRoot, "external", ext));
+    extPath = regexprep(archive, '^[\\/]+', '');
+    extPath = strrep(extPath, ":", "");
+    primary = string(fullfile(tmpRoot, "external", extPath));
     fallback = primary;
 end
 end
@@ -321,6 +326,8 @@ if endsWith(low, ".zip")
 elseif endsWith(low, [".tgz", ".tar.gz", ".tar"])
     untar(a, out);
 else
+    % internal id, never seen by a user: localExtract catches it and
+    % raises gracefoReading:<caller>:unreadableArchive in its place
     error('gracefoReading:extractArchive:notAnArchive', ...
         '%s is not a .tgz, .tar.gz, .tar or .zip file.', a);
 end

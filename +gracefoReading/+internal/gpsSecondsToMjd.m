@@ -11,10 +11,10 @@ function [timeMjd, timeNs, mjdEpoch] = gpsSecondsToMjd(intSeconds, fracSeconds)
 %     SINGLE POINT OF ACCESS for the epoch arithmetic of this toolbox.
 %     Both L1B record parsers - the header-driven ASCII one and the
 %     classic binary one - convert their time tags here, so the
-%     formula exists once. The 2026-09-14 record states why: the
-%     datetime epoch formula was once about to live in two files, and
-%     a divergence would shift every epoch of one reader with nothing
-%     visible to say so.
+%     formula exists once. The 2026-09-14 entry of HANDOVER.md section F
+%     states why: the datetime epoch formula was once about to live in
+%     two files, and a divergence would shift every epoch of one reader
+%     with nothing visible to say so.
 %
 %     The GRACE and GRACE-FO products share one epoch: GPS seconds
 %     counted from 2000-01-01 12:00:00, which is MJD 51544.5. The
@@ -72,7 +72,7 @@ function [timeMjd, timeNs, mjdEpoch] = gpsSecondsToMjd(intSeconds, fracSeconds)
 %            gracefoReading.internal.parseDataSection,
 %            gracefoReading.internal.formatEpoch
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

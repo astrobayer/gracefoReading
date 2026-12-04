@@ -52,7 +52,7 @@ function [varNames, varAttrs] = parseHeaderVariables(headerLines)
 %       containing a colon is still not recognised.
 %     - Field names are sanitized AND made unique across the whole
 %       ordered list, so names differing only in characters
-%       makeValidName maps together (AHK1B's "TSU Y+" / "TSU Y-")
+%       makeValidName maps together (AHK1B's "TSU_Y+" / "TSU_Y-")
 %       stay distinct fields instead of overwriting each other. The
 %       field name is then a per-file detail; match on varNames.
 %
@@ -68,7 +68,7 @@ function [varNames, varAttrs] = parseHeaderVariables(headerLines)
 %            gracefoReading.internal.parseYamlProduct,
 %            gracefoReading.internal.variableFieldNames
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-09-22
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -83,8 +83,8 @@ inVars = false;
 ci = 0;                                  % index of the variable being filled
 listAttr = '';
 
-for i = 1:numel(headerLines)
-    ln = headerLines{i};
+for iLine = 1:numel(headerLines)
+    ln = headerLines{iLine};
     if contains(ln, 'End of YAML header'), break; end
 
     if ~isempty(regexp(ln, '^  (variables|variable_descriptions):\s*$', 'once'))
@@ -93,24 +93,9 @@ for i = 1:numel(headerLines)
     end
     if ~inVars, continue; end
 
-    % legacy style: "    - name: varname"
-    tok = regexp(ln, '^\s{2,6}-\s+name:\s*(\S+)\s*$', 'tokens', 'once');
-    if ~isempty(tok)
-        varNames{end+1} = strtrim(erase(tok{1}, {'''', '"'})); %#ok<AGROW>
-        attrCells{end+1} = struct(); %#ok<AGROW>
-        ci = numel(varNames);
-        listAttr = '';
-        continue
-    end
-    % real style: "    - varname:". The name is NOT required to be a
-    % MATLAB identifier: AHK1B declares "TSU Z-" with a space, and the
-    % identifier-only pattern used before dropped that column without a
-    % word (V-13, issue #19). Anything up to the terminating colon is
-    % taken as the name; a colon inside it would be ambiguous and is
-    % excluded, which also keeps attribute lines out of this branch.
-    tok = regexp(ln, '^\s{2,6}-\s+(\S[^:]*?)\s*:\s*$', 'tokens', 'once');
-    if ~isempty(tok)
-        varNames{end+1} = strtrim(erase(tok{1}, {'''', '"'})); %#ok<AGROW>
+    [isEntry, name] = localVariableEntry(ln);
+    if isEntry
+        varNames{end+1} = name; %#ok<AGROW>
         attrCells{end+1} = struct(); %#ok<AGROW>
         ci = numel(varNames);
         listAttr = '';
@@ -144,9 +129,36 @@ for i = 1:numel(headerLines)
     end
 end
 
+varAttrs = localAttributeStruct(varNames, attrCells);
+end
+
+% ========================================================================
+function [isEntry, name] = localVariableEntry(ln)
+% Whether ln opens a variable entry, and the declared name if so.
+% Legacy style "    - name: varname" is tried first, then the real style
+% "    - varname:". The name is NOT required to be a MATLAB identifier:
+% AHK1B declares "TSU Z-" with a space, and the identifier-only pattern
+% used before dropped that column without a word (V-13, issue #19).
+% Anything up to the terminating colon is taken as the name; a colon
+% inside it would be ambiguous and is excluded, which also keeps
+% attribute lines out of this branch.
+isEntry = false;
+name = '';
+tok = regexp(ln, '^\s{2,6}-\s+name:\s*(\S+)\s*$', 'tokens', 'once');
+if isempty(tok)
+    tok = regexp(ln, '^\s{2,6}-\s+(\S[^:]*?)\s*:\s*$', 'tokens', 'once');
+end
+if ~isempty(tok)
+    isEntry = true;
+    name = strtrim(erase(tok{1}, {'''', '"'}));
+end
+end
+
+% ========================================================================
+function varAttrs = localAttributeStruct(varNames, attrCells)
 % Field names come from the ONE rule every consumer uses, applied to the
 % complete ordered list: a per-name call cannot see a collision, and
-% AHK1B's four sensor temperatures collide in pairs.
+% AHK1B's sensor temperatures and voltages collide in pairs.
 fieldNames = gracefoReading.internal.variableFieldNames(varNames);
 varAttrs = struct();
 for k = 1:numel(varNames)

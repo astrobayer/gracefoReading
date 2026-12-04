@@ -28,6 +28,10 @@ classdef testEventLists < matlab.unittest.TestCase
 %       one date, dayOnly set, header comments captured, timeSystem
 %       reported as "date" and not as a time scale the file never gives
 %     - format auto-detection from content, and the explicit override
+%       'ListType'; 'Format' as its deprecated alias with identical
+%       output, conflictingOptions when both are given (2.6.0)
+%     - a 'Satellite' value that keeps no row warns
+%       noEventsForSatellite, naming the tokens present (2.6.0)
 %     - a malformed row reported by line number instead of guessed at
 %     - TN-01 epochs at LRI precision against the token's own digits
 %       (2.5.0), an impossible TN-01a date reported, not shifted
@@ -45,7 +49,7 @@ classdef testEventLists < matlab.unittest.TestCase
 %     results = runtests('testEventLists');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -172,7 +176,7 @@ classdef testEventLists < matlab.unittest.TestCase
             fclose(fid);
             w = warning('off', 'gracefoReading:readEventList:unparsableLines');
             c = onCleanup(@() warning(w)); %#ok<NASGU>
-            [ev, aux] = gracefoReading.readEventList(f, 'Format', "sce");
+            [ev, aux] = gracefoReading.readEventList(f, 'ListType', "sce");
             testCase.verifyEqual(height(ev), 2);
             testCase.verifyEqual(ev.time(:, 1), [58177; 57447]);
             testCase.verifyEqual(aux.unparsableLines, [3; 4]);
@@ -260,8 +264,52 @@ classdef testEventLists < matlab.unittest.TestCase
             [~, a3] = gracefoReading.readEventList(copied);
             testCase.verifyEqual(a3.format, "sce");
 
-            [~, a4] = gracefoReading.readEventList(soe, 'Format', "soe");
+            [~, a4] = gracefoReading.readEventList(soe, 'ListType', "soe");
             testCase.verifyEqual(a4.format, "soe");
+        end
+
+        function testFormatIsDeprecatedAliasOfListType(testCase)
+            % A-003 (2.6.0): 'Format' read like a file or number format; it
+            % names the list. The old name must give the identical result.
+            soe = testCase.fixture('TN-01_SOE.txt');
+            [evNew, auxNew] = gracefoReading.readEventList(soe, 'ListType', "soe");
+            [evOld, auxOld] = gracefoReading.readEventList(soe, 'Format', "soe");
+            testCase.verifyEqual(evOld, evNew);
+            testCase.verifyEqual(auxOld, auxNew);
+            testCase.verifyError(@() gracefoReading.readEventList(soe, ...
+                'ListType', "soe", 'Format', "soe"), ...
+                'gracefoReading:readEventList:conflictingOptions');
+            % an explicit "auto" counts as given
+            testCase.verifyError(@() gracefoReading.readEventList(soe, ...
+                'ListType', "auto", 'Format', "soe"), ...
+                'gracefoReading:readEventList:conflictingOptions');
+        end
+
+        function testSatelliteMatchingNothingWarns(testCase)
+            % Behaviour fix (2.6.0): noEvents guards the file, not the
+            % filter, so a token the file does not use ("GRACEFO-1" is the
+            % ITSG name, "C" the L1B letter) returned an empty table
+            % silently. Now it warns and names the tokens present.
+            soe = testCase.fixture('TN-01_SOE.txt');
+            [ev, ~] = testCase.verifyWarning( ...
+                @() gracefoReading.readEventList(soe, 'Satellite', "GRACEFO-1"), ...
+                'gracefoReading:readEventList:noEventsForSatellite');
+            testCase.verifyEqual(height(ev), 0);
+            % the message names what the file does use; evalc keeps the
+            % warning text out of the test log, lastwarn still records it
+            lastwarn('');
+            evalc('gracefoReading.readEventList(soe, ''Satellite'', "C");');
+            [msg, id] = lastwarn;
+            testCase.verifyEqual(id, 'gracefoReading:readEventList:noEventsForSatellite');
+            testCase.verifyTrue(contains(msg, "GRACEC") && contains(msg, "GRACED"), msg);
+            % TN-01a carries no satellite token at all
+            sce = testCase.fixture('TN-01a_SCE.txt');
+            testCase.verifyWarning( ...
+                @() gracefoReading.readEventList(sce, 'Satellite', "GRACEC"), ...
+                'gracefoReading:readEventList:noEventsForSatellite');
+            % a matching token stays silent
+            testCase.verifyWarningFree( ...
+                @() gracefoReading.readEventList(soe, 'Satellite', "graced"));
         end
 
         function testMalformedRowIsReportedNotGuessed(testCase)

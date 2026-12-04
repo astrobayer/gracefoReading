@@ -1,9 +1,10 @@
-function [report, summary] = verifyDataPool(poolFolder, options)
+function [report, summary] = verifyDataPool(folder, options)
 %VERIFYDATAPOOL  Verify a data pool against its published checksums.
 %
 %   SYNTAX
-%     report = gracefoReading.verifyDataPool(poolFolder)
-%     report = gracefoReading.verifyDataPool(poolFolder, Name, Value)
+%     report = gracefoReading.verifyDataPool()
+%     report = gracefoReading.verifyDataPool(folder)
+%     report = gracefoReading.verifyDataPool(folder, Name, Value)
 %     [report, summary] = gracefoReading.verifyDataPool(___)
 %
 %   DESCRIPTION
@@ -41,25 +42,29 @@ function [report, summary] = verifyDataPool(poolFolder, options)
 %     deleted or re-downloaded: the function only reports.
 %
 %   INPUT
-%     poolFolder - string | char, 1x1
-%                Root of the pool to verify, for example the DATAPOOL
-%                root named by the environment variable DATAPOOL, or
-%                one product folder below it.
+%     folder - string | char, 1x1
+%                Folder to verify: the pool root, or one product folder
+%                below it. "" (or no argument) verifies the whole pool
+%                as gracefoReading.dataPool resolves it (since 2.6.0;
+%                before, the argument was required and named poolFolder).
+%                To give options for the whole pool, pass "" first.
 %                Validation: must be an existing folder.
-%                Required, positional.
+%                Default: "" (gracefoReading.dataPool()).
 %
 %     'Manifests' - string, [1 x M] | [M x 1]
 %                Explicit manifest files, overriding the search. Use
 %                this to verify one month against one list instead of
-%                walking the whole pool.
+%                walking the whole pool. Given explicitly, archives are
+%                not opened.
 %                Options: any readable checksum manifests. When empty,
-%                the pool is searched for SHA256SUMS*.txt,
+%                the folder is searched for SHA256SUMS*.txt,
 %                MD5SUMS*.txt, MANIFEST.sha256, *.sha256 and *.md5, and
 %                its archives for any member whose name holds md5,
-%                sha1/256/384/512, checksum, sum(s). or manifest (the
+%                sha1, sha256, sha384 or sha512 (with or without a
+%                hyphen), checksum, "sum." or "sums.", or manifest (the
 %                lists inside the Level-1 day archives, whatever their
-%                producer called them). Given explicitly, archives are not opened.
-%                Default: string.empty (search the pool).
+%                producer called them).
+%                Default: string.empty (search the folder).
 %
 %     'Recursive' - logical, 1x1
 %                Search sub-folders for manifests and for unlisted
@@ -71,16 +76,30 @@ function [report, summary] = verifyDataPool(poolFolder, options)
 %                Manifests themselves are never reported as unlisted.
 %                Options: true | false. Default: true.
 %
-%     'Archives' - logical, 1x1
-%                Open the archives of the pool and verify them against
+%     'OpenArchives' - logical, 1x1
+%                Open the archives of the folder and verify them against
 %                the checksum lists they hold. false skips them; each
-%                archive is then an UNLISTED file of the pool.
+%                archive is then an UNLISTED file of the pool (since
+%                2.6.0; the same as 'Archives').
+%                Options: true | false. Default: true.
+%
+%     'Verbose' - logical, 1x1
+%                Print one line per manifest as it is processed. A
+%                full DATAPOOL is hashed at disk speed and takes
+%                minutes; without this the function looks stuck
+%                (since 2.6.0; the same as 'Progress'). The default
+%                differs from downloadL1b/downloadL1a (true): a
+%                verification is usually run in a batch job.
+%                Options: true | false. Default: false.
+%
+%     'Archives' - logical, 1x1
+%                Deprecated since 2.6.0, use 'OpenArchives'. Giving
+%                both raises conflictingOptions.
 %                Options: true | false. Default: true.
 %
 %     'Progress' - logical, 1x1
-%                Print one line per manifest as it is processed. A
-%                full DATAPOOL is hashed at disk speed and takes
-%                minutes; without this the function looks stuck.
+%                Deprecated since 2.6.0, use 'Verbose'. Giving both
+%                raises conflictingOptions.
 %                Options: true | false. Default: false.
 %
 %   OUTPUT
@@ -102,6 +121,9 @@ function [report, summary] = verifyDataPool(poolFolder, options)
 %                  bytes      double, file size, NaN if absent
 %                  archive    string, the archive the file was taken
 %                             from, "" for a file of the pool itself
+%                The status is UPPERCASE because it is a verdict on a
+%                file; the downloads (downloadL1b, downloadL1a) report
+%                the action taken in lowercase ("downloaded", "failed").
 %     summary - struct, 1x1
 %                Fields pool, manifests (string [M x 1]: the lists of
 %                the pool, then those found inside archives, as
@@ -118,10 +140,13 @@ function [report, summary] = verifyDataPool(poolFolder, options)
 %     - Files are hashed byte for byte, so the cost is one full pass
 %       over every listed file. Verifying a multi-gigabyte pool is
 %       minutes of disk, not seconds; narrow it with 'Manifests' or by
-%       pointing poolFolder at one sub-folder.
+%       pointing folder at one sub-folder.
 %     - A manifest entry naming a file outside the pool, or a path that
 %       does not exist, is reported MISSING rather than silently
 %       dropped.
+%     - Paths are compared case-insensitively on Windows only and
+%       case-sensitively elsewhere (since 2.6.0; before, on every OS):
+%       on Linux a manifest entry DATA.BIN does not cover data.bin.
 %     - The same file listed by two manifests gives two rows. That is
 %       deliberate: two sources claiming different digests for one file
 %       is exactly the state a verification should expose.
@@ -130,14 +155,14 @@ function [report, summary] = verifyDataPool(poolFolder, options)
 %     - Opening the archives costs one extraction each on the first
 %       run (about 190 MB per GRACE-FO Level-1B day); later runs reuse
 %       the cache. Archives of other products (tide models, coastlines)
-%       are opened too when the pool root is verified; point poolFolder
-%       at a product folder, or pass 'Archives', false, to avoid it.
+%       are opened too when the pool root is verified; point folder
+%       at a product folder, or pass 'OpenArchives', false, to avoid it.
 %     - The function reports; it never repairs. Deleting or refetching
 %       a bad file is a decision for the caller.
 %
 %   ERRORS
 %     gracefoReading:verifyDataPool:poolNotFound
-%       poolFolder is not an existing folder
+%       folder is not an existing folder
 %     gracefoReading:verifyDataPool:manifestNotFound
 %       a file named in 'Manifests' does not exist
 %     gracefoReading:verifyDataPool:noManifest
@@ -145,6 +170,13 @@ function [report, summary] = verifyDataPool(poolFolder, options)
 %       given
 %     gracefoReading:verifyDataPool:cacheNotWritable
 %       no cache folder can be written for an archive
+%     gracefoReading:verifyDataPool:conflictingOptions
+%       an option and its deprecated alias were both given ('Verbose'
+%       and 'Progress', or 'OpenArchives' and 'Archives'; since 2.6.0)
+%     gracefoReading:dataPool:notSet
+%       no folder given and no pool is set
+%     gracefoReading:dataPool:notFolder
+%       no folder given and the pool set is no folder
 %
 %   WARNINGS
 %     gracefoReading:verifyDataPool:verificationFailed  at least one row
@@ -159,14 +191,16 @@ function [report, summary] = verifyDataPool(poolFolder, options)
 %                                                       be opened; it is
 %                                                       reported UNREADABLE
 %
-%   EXAMPLES
+%   EXAMPLE
+%     % These examples need a data pool (DATAPOOL or the preference
+%     % astrobayer/dataPool) holding archives or checksum manifests.
 %     % 1. verify the whole pool
-%     pool = gracefoReading.dataPool();
-%     [rep, sum1] = gracefoReading.verifyDataPool(pool, 'Progress', true);
+%     [rep, sum1] = gracefoReading.verifyDataPool("", 'Verbose', true);
 %     disp(rep(rep.status ~= "OK", :));
 %     fprintf('%d of %d file(s) verified\n', sum1.numOk, sum1.numChecked);
 %
 %     % 2. one year of GRACE-FO Level-1B archives, each against its own list
+%     pool = gracefoReading.dataPool();
 %     rep = gracefoReading.verifyDataPool(fullfile(pool, 'GRACEFO', 'L1B', ...
 %         'RL04', '2020'));
 %
@@ -177,32 +211,43 @@ function [report, summary] = verifyDataPool(poolFolder, options)
 %         'ReportUnlisted', false);
 %
 %     % 4. fail a batch job on the first bad file
-%     [~, s] = gracefoReading.verifyDataPool(pool);
+%     [~, s] = gracefoReading.verifyDataPool();
 %     assert(s.ok, 'Pool %s failed verification: %d mismatch(es).', ...
-%         pool, s.numMismatch);
+%         s.pool, s.numMismatch);
 %
 %   See also gracefoReading.findL1bFiles, gracefoReading.findItsgFiles,
-%            gracefoReading.readL1b, gracefoReading.poolFiles
+%            gracefoReading.readL1b, gracefoReading.poolFiles,
+%            gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
-    poolFolder (1,1) string
+    folder (1,1) string = ""
     options.Manifests (1,:) string = string.empty
     options.Recursive (1,1) logical = true
     options.ReportUnlisted (1,1) logical = true
-    options.Progress (1,1) logical = false
-    options.Archives (1,1) logical = true
+    % new names and their deprecated aliases default to empty, so that
+    % "given" can be told from "not given" (both given: an error)
+    options.Verbose logical {mustBeScalarOrEmpty} = logical.empty
+    options.OpenArchives logical {mustBeScalarOrEmpty} = logical.empty
+    options.Progress logical {mustBeScalarOrEmpty} = logical.empty
+    options.Archives logical {mustBeScalarOrEmpty} = logical.empty
 end
 
-if ~isfolder(poolFolder)
-    error('gracefoReading:verifyDataPool:poolNotFound', ...
-        'Pool folder "%s" does not exist or is not a folder.', poolFolder);
+verbose = localResolveAlias(options, "Verbose", "Progress", false);
+openArchives = localResolveAlias(options, "OpenArchives", "Archives", true);
+
+if strlength(folder) == 0
+    folder = gracefoReading.dataPool();
 end
-poolFolder = string(localFullPath(poolFolder));
+if ~isfolder(folder)
+    error('gracefoReading:verifyDataPool:poolNotFound', ...
+        'Pool folder "%s" does not exist or is not a folder.', folder);
+end
+poolFolder = string(localFullPath(folder));
 caches = localCaches(poolFolder);
 
 manifests = localResolveManifests(poolFolder, options, caches);
@@ -211,7 +256,7 @@ R = localNoRows();
 noJvm = false;
 for m = 1:numel(manifests)
     [R, noJvm] = localVerifyManifest(R, manifests(m), manifests(m), "", ...
-        @(t) t, noJvm, options.Progress);
+        @(t) t, noJvm, verbose);
 end
 
 % The archives as downloaded (docs/DATA_POOL.md section 2): each is
@@ -219,40 +264,9 @@ end
 % holds itself.
 covered = strings(0, 1);              % archives whose own list was read
 innerAll = strings(0, 1);
-if options.Archives && isempty(options.Manifests)
-    for a = localArchives(poolFolder, options.Recursive, caches)'
-        try
-            [folder, members] = gracefoReading.internal.extractArchive( ...
-                a, "", "verifyDataPool");
-        catch err
-            if ~endsWith(err.identifier, ':unreadableArchive')
-                rethrow(err);
-            end
-            warning('gracefoReading:verifyDataPool:unreadableArchive', ...
-                '%s It is reported UNREADABLE.', err.message);
-            R = localAddRow(R, a, "", "", "UNREADABLE", "", "", localBytes(a), a, a);
-            covered(end+1, 1) = lower(a); %#ok<AGROW>
-            continue
-        end
-        show = @(t) a + "/" + strrep(extractAfter(t, strlength(folder) + 1), filesep, "/");
-        inner = members(localIsManifestName(regexprep(members, '^.*[\\/]', '')));
-        if isempty(inner)
-            continue                  % the archive itself is UNLISTED below
-        end
-        covered(end+1, 1) = lower(a); %#ok<AGROW>
-        innerAll = [innerAll; inner(:)]; %#ok<AGROW>
-        for mf = inner(:)'
-            [R, noJvm] = localVerifyManifest(R, mf, show(mf), a, show, noJvm, ...
-                options.Progress);
-        end
-        if options.ReportUnlisted
-            rest = members(~ismember(lower(members), [lower(R.real); lower(inner)]));
-            for t = rest(:)'
-                R = localAddRow(R, show(t), "", "", "UNLISTED", "", "", ...
-                    localBytes(t), a, t);
-            end
-        end
-    end
+if openArchives && isempty(options.Manifests)
+    [R, covered, innerAll] = localVerifyArchives(R, noJvm, poolFolder, caches, ...
+        options, verbose);
 end
 
 if isempty(manifests) && isempty(innerAll)
@@ -268,12 +282,12 @@ if isempty(manifests) && isempty(innerAll)
 end
 
 if options.ReportUnlisted
-    pool = localPoolFiles(poolFolder, options.Recursive, caches);
-    pool = setdiff(pool, manifests, 'stable');          % a manifest is not data
-    isNew = ~ismember(lower(pool), [lower(R.real); covered]);
+    poolFileList = localPoolFiles(poolFolder, options.Recursive, caches);
+    poolFileList = setdiff(poolFileList, manifests, 'stable');   % a manifest is not data
+    isNew = ~ismember(localKey(poolFileList), [localKey(R.realPath); covered]);
     for k = find(isNew(:))'
-        R = localAddRow(R, pool(k), "", "", "UNLISTED", "", "", ...
-            localBytes(pool(k)), "", pool(k));
+        R = localAddRow(R, poolFileList(k), "", "", "UNLISTED", "", "", ...
+            localBytes(poolFileList(k)), "", poolFileList(k));
     end
 end
 
@@ -313,11 +327,11 @@ end
 function R = localNoRows()
 z = strings(0, 1);
 R = struct('file', z, 'manifest', z, 'algorithm', z, 'status', z, ...
-    'expected', z, 'actual', z, 'bytes', zeros(0, 1), 'archive', z, 'real', z);
+    'expected', z, 'actual', z, 'bytes', zeros(0, 1), 'archive', z, 'realPath', z);
 end
 
 function R = localAddRow(R, file, manifest, algorithm, status, expected, actual, ...
-        bytes, archive, real)
+        bytes, archive, realPath)
 R.file(end+1, 1) = file;
 R.manifest(end+1, 1) = manifest;
 R.algorithm(end+1, 1) = algorithm;
@@ -326,7 +340,7 @@ R.expected(end+1, 1) = expected;
 R.actual(end+1, 1) = actual;
 R.bytes(end+1, 1) = bytes;
 R.archive(end+1, 1) = archive;
-R.real(end+1, 1) = real;
+R.realPath(end+1, 1) = realPath;
 end
 
 function b = localBytes(f)
@@ -392,6 +406,75 @@ end
 end
 
 % ========================================================================
+function [R, covered, innerAll] = localVerifyArchives(R, noJvm, poolFolder, caches, ...
+        options, verbose)
+% Each archive of the folder, verified against the checksum lists it
+% holds. covered lists (as localKey) the archives whose own list was
+% read or that could not be opened, innerAll the lists found inside.
+covered = strings(0, 1);
+innerAll = strings(0, 1);
+for a = localArchives(poolFolder, options.Recursive, caches)'
+    try
+        [folder, members] = gracefoReading.internal.extractArchive( ...
+            a, "", "verifyDataPool");
+    catch err
+        if ~endsWith(err.identifier, ':unreadableArchive')
+            rethrow(err);
+        end
+        warning('gracefoReading:verifyDataPool:unreadableArchive', ...
+            '%s It is reported UNREADABLE.', err.message);
+        R = localAddRow(R, a, "", "", "UNREADABLE", "", "", localBytes(a), a, a);
+        covered(end+1, 1) = localKey(a); %#ok<AGROW>
+        continue
+    end
+    show = @(t) a + "/" + strrep(extractAfter(t, strlength(folder) + 1), filesep, "/");
+    inner = members(localIsManifestName(regexprep(members, '^.*[\\/]', '')));
+    if isempty(inner)
+        continue                  % the archive itself is UNLISTED later
+    end
+    covered(end+1, 1) = localKey(a); %#ok<AGROW>
+    innerAll = [innerAll; inner(:)]; %#ok<AGROW>
+    for mf = inner(:)'
+        [R, noJvm] = localVerifyManifest(R, mf, show(mf), a, show, noJvm, verbose);
+    end
+    if options.ReportUnlisted
+        rest = members(~ismember(localKey(members), ...
+            [localKey(R.realPath); localKey(inner)]));
+        for t = rest(:)'
+            R = localAddRow(R, show(t), "", "", "UNLISTED", "", "", ...
+                localBytes(t), a, t);
+        end
+    end
+end
+end
+
+function k = localKey(p)
+% Path comparison key: Windows file names are case-insensitive, those of
+% Linux and macOS volumes are compared as given.
+if ispc
+    k = lower(p);
+else
+    k = p;
+end
+end
+
+function value = localResolveAlias(options, name, oldName, default)
+% The value of option name, else of its deprecated alias oldName, else
+% default; both given is refused.
+if ~isempty(options.(name)) && ~isempty(options.(oldName))
+    error('gracefoReading:verifyDataPool:conflictingOptions', ...
+        ['''%s'' and its deprecated alias ''%s'' were both given; ', ...
+         'give only ''%s''.'], name, oldName, name);
+elseif ~isempty(options.(name))
+    value = options.(name);
+elseif ~isempty(options.(oldName))
+    value = options.(oldName);
+else
+    value = default;
+end
+end
+
+% ========================================================================
 function p = localPatterns()
 p = ["SHA256SUMS*.txt", "MD5SUMS*.txt", "MANIFEST.sha256", "*.sha256", "*.md5"];
 end
@@ -418,7 +501,7 @@ end
 function tf = localInCache(files, caches)
 tf = false(size(files));
 for c = caches(:)'
-    tf = tf | startsWith(lower(files), lower(c));
+    tf = tf | startsWith(localKey(files), localKey(c));
 end
 end
 

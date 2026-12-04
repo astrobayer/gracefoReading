@@ -67,17 +67,21 @@ function [report, summary] = isdcDownload(product, caller, options)
 %                  day       datetime, the day in the name
 %                  set       string, "noLRI" | "LRI" | "ACX" | "ACX2" | ...
 %                  remoteModified  datetime UTC, from the index
-%                  bytes     double, Content-Length of a downloaded file,
-%                            otherwise the index's nominal size
+%                  bytes     double, Content-Length for a downloaded row,
+%                            otherwise the index's rounded size (e.g.
+%                            "136M" = 142606336)
 %                  reason    string, "new" | "changed" | "current" |
 %                            "forced" (Mode "all" on a present file)
 %                  status    string, "downloaded" | "skipped" |
-%                            "planned" (DryRun) | "failed"
+%                            "planned" (DryRun) | "failed"; lowercase,
+%                            because it names the action taken (the
+%                            verdicts of verifyDataPool are UPPERCASE)
 %                  message   string, why a row failed, else ""
 %     summary - struct, 1x1
 %                Fields listed, new, changed, current, forced,
 %                downloaded, failed (counts), bytesDownloaded (double),
-%                pool (string), seconds (double, wall time).
+%                pool (string), seconds (double, wall time), ok
+%                (logical, true when no row failed; since 2.6.0).
 %
 %   ACCURACY AND LIMITATIONS
 %     - The update test uses the index's minute-resolution time and
@@ -106,7 +110,12 @@ function [report, summary] = isdcDownload(product, caller, options)
 %                                            starts
 %     gracefoReading:<caller>:badSets        Sets names a set twice or
 %                                            is empty text
-%     WARNING gracefoReading:<caller>:downloadFailed  at least one file
+%     gracefoReading:<caller>:noWritableFolder  neither the pool's cache
+%                                            nor tempdir can hold the
+%                                            staging folder (since 2.6.0)
+%
+%   WARNINGS
+%     gracefoReading:<caller>:downloadFailed  at least one file
 %                                            failed (listed in report)
 %
 %   EXAMPLE
@@ -121,11 +130,10 @@ function [report, summary] = isdcDownload(product, caller, options)
 %            gracefoReading.internal.isdcTransport,
 %            gracefoReading.poolFiles, gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-12-02
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
-%             (Claude Opus 5.5, 2026-12-02 10:00)
 
 arguments
     product (1,1) string {mustBeMember(product, ["GRACEFO-L1A", "GRACEFO-L1B"])}
@@ -136,6 +144,30 @@ end
 clock0 = tic;
 id = @(s) "gracefoReading:" + caller + ":" + s;
 
+[first, last, sets, transport] = localCheckOptions(options, id);
+
+pool = gracefoReading.dataPool('DataPool', options.DataPool);
+c = gracefoReading.internal.poolCatalogue();
+e = c([c.id] == product);
+base = extractBefore(e.from, "<yyyy>/");
+level = extractAfter(product, "GRACEFO-L");
+% the release as the catalogue's folder names it ("GRACEFO/L1B/RL04/<yyyy>/")
+releaseTag = string(regexp(e.folder, "RL\d+", 'match', 'once'));
+namePattern = "^gracefo_" + level + "_(\d{4}-\d{2}-\d{2})_" + releaseTag + ...
+    "\.ascii\.([A-Za-z0-9]+)\.tgz$";
+
+listed = localListServer(transport, base, namePattern, pool, e, first, last, sets, id);
+[report, reason, fetch] = localPlan(listed, options.Mode);
+if options.Verbose
+    localPrintPlan(caller, base, options, first, last, listed, fetch);
+end
+report = localFetchAll(report, listed, reason, fetch, transport, pool, options, id);
+summary = localSummary(report, reason, fetch, pool, clock0, caller, options, id);
+end
+
+% ========================================================================
+function [first, last, sets, transport] = localCheckOptions(options, id)
+% DateRange as [first, last], Sets checked, the transport to use.
 [first, last] = localRange(options.DateRange, id);
 sets = string(options.Sets);
 if any(strlength(sets) == 0) || numel(unique(sets)) ~= numel(sets)
@@ -145,15 +177,12 @@ transport = options.Transport;
 if isempty(transport)
     transport = gracefoReading.internal.isdcTransport(options.Timeout);
 end
+end
 
-pool = gracefoReading.dataPool('DataPool', options.DataPool);
-c = gracefoReading.internal.poolCatalogue();
-e = c([c.id] == product);
-base = extractBefore(e.from, "<yyyy>/");
-level = extractAfter(product, "GRACEFO-L");
-namePattern = "^gracefo_" + level + "_(\d{4}-\d{2}-\d{2})_RL04\.ascii\.([A-Za-z0-9]+)\.tgz$";
-
-% -- what the server holds ------------------------------------------------
+function listed = localListServer(transport, base, namePattern, pool, e, first, last, ...
+        sets, id)
+% The archives the server lists for the range and sets, sorted by day
+% and set, with their url and the pool folder they go to.
 top = localListing(transport, base, id);
 years = top.name(top.isFolder & ~cellfun(@isempty, regexp(cellstr(top.name), '^\d{4}$', 'once')));
 years = sort(str2double(years));
@@ -165,12 +194,12 @@ for k = 1:numel(years)
     lst = localListing(transport, url, id, true);
     lst = lst(~lst.isFolder, :);
     tok = regexp(cellstr(lst.name), char(namePattern), 'tokens', 'once');
-    ok = ~cellfun(@isempty, tok);
-    lst = lst(ok, :);
+    isArchive = ~cellfun(@isempty, tok);
+    lst = lst(isArchive, :);
     if isempty(lst)
         continue
     end
-    tok = string(vertcat(tok{ok}));
+    tok = string(vertcat(tok{isArchive}));
     lst.day = datetime(tok(:, 1), 'InputFormat', 'yyyy-MM-dd');
     lst.set = tok(:, 2);
     lst.url = url + lst.name;
@@ -191,13 +220,16 @@ if ~isempty(sets)
     keep = keep & ismember(listed.set, sets);
 end
 listed = sortrows(listed(keep, :), {'day', 'set'});
+end
 
-% -- what to fetch --------------------------------------------------------
+function [report, reason, fetch] = localPlan(listed, mode)
+% The reason per listed archive, which to fetch, and the report with
+% every row "skipped" so far.
 n = height(listed);
 file = listed.folder + filesep + listed.name;
 reason = strings(n, 1);
 for k = 1:n
-    reason(k) = localReason(file(k), listed(k, :), options.Mode);
+    reason(k) = localReason(file(k), listed(k, :), mode);
 end
 fetch = reason ~= "current";
 
@@ -205,25 +237,33 @@ report = table(file, listed.url, listed.day, listed.set, listed.modified, ...
     listed.sizeBytes, reason, repmat("skipped", n, 1), strings(n, 1), ...
     'VariableNames', ["file", "url", "day", "set", "remoteModified", ...
     "bytes", "reason", "status", "message"]);
-
-if options.Verbose
-    if isempty(options.DateRange)
-        span = "all days";
-    else
-        span = string(first, 'yyyy-MM-dd') + " to " + string(last, 'yyyy-MM-dd');
-    end
-    fprintf('%s: %d archive(s) listed on %s (%s, Mode "%s"); %d to download (~%s), %d current.\n', ...
-        caller, n, base, span, options.Mode, nnz(fetch), ...
-        localBytes(sum(listed.sizeBytes(fetch))), nnz(~fetch));
 end
 
-% -- fetch ----------------------------------------------------------------
+function localPrintPlan(caller, base, options, first, last, listed, fetch)
+% The plan line: archives listed, to download, volume.
+n = height(listed);
+if isempty(options.DateRange)
+    span = "all days";
+else
+    span = string(first, 'yyyy-MM-dd') + " to " + string(last, 'yyyy-MM-dd');
+end
+fprintf(['%s: %d archive(s) listed on %s (%s, Mode "%s"); ', ...
+    '%d to download (~%s), %d current.\n'], ...
+    caller, n, base, span, options.Mode, nnz(fetch), ...
+    localFormatBytes(sum(listed.sizeBytes(fetch))), nnz(~fetch));
+end
+
+function report = localFetchAll(report, listed, reason, fetch, transport, pool, ...
+        options, id)
+% Download the rows to fetch ("planned" under DryRun), one line each
+% when Verbose.
+file = report.file;
 if options.DryRun
     report.status(fetch) = "planned";
 else
     idx = find(fetch);
     if ~isempty(idx)
-        staging = localStaging(pool);
+        staging = localStaging(pool, id);
     end
     for j = 1:numel(idx)
         k = idx(j);
@@ -231,9 +271,9 @@ else
             fprintf('  [%d/%d] %s (%s, %s) ... ', j, numel(idx), listed.name(k), ...
                 reason(k), listed.sizeText(k));
         end
-        [ok, bytes, msg] = localFetch(transport, report.url(k), file(k), ...
+        [fetched, bytes, msg] = localFetch(transport, report.url(k), file(k), ...
             fullfile(staging, listed.name(k) + ".part"));
-        if ok
+        if fetched
             report.status(k) = "downloaded";
             report.bytes(k) = bytes;
         else
@@ -241,18 +281,22 @@ else
             report.message(k) = msg;
         end
         if options.Verbose
-            if ok, fprintf('ok\n'); else, fprintf('FAILED: %s\n', msg); end
+            if fetched, fprintf('ok\n'); else, fprintf('FAILED: %s\n', msg); end
         end
     end
 end
+end
 
+function summary = localSummary(report, reason, fetch, pool, clock0, caller, options, id)
+% The counts, the downloadFailed warning and the closing line.
+n = height(report);
 failed = report.status == "failed";
 summary = struct('listed', n, 'new', nnz(reason == "new"), ...
     'changed', nnz(reason == "changed"), 'current', nnz(reason == "current"), ...
     'forced', nnz(reason == "forced"), ...
     'downloaded', nnz(report.status == "downloaded"), 'failed', nnz(failed), ...
     'bytesDownloaded', sum(report.bytes(report.status == "downloaded")), ...
-    'pool', pool, 'seconds', toc(clock0));
+    'pool', pool, 'seconds', toc(clock0), 'ok', ~any(failed));
 if any(failed)
     warning(id("downloadFailed"), ...
         '%d of %d download(s) failed; the pool keeps its previous copy of each:\n  %s', ...
@@ -261,7 +305,7 @@ if any(failed)
 end
 if options.Verbose && ~options.DryRun
     fprintf('%s: %d downloaded (%s), %d failed, %d current, in %.0f s.\n', caller, ...
-        summary.downloaded, localBytes(summary.bytesDownloaded), summary.failed, ...
+        summary.downloaded, localFormatBytes(summary.bytesDownloaded), summary.failed, ...
         summary.current, summary.seconds);
 end
 end
@@ -346,11 +390,11 @@ else
 end
 end
 
-function folder = localStaging(pool)
+function folder = localStaging(pool, id)
 % <pool>/cache/gracefoReading/download, else below tempdir.
 folder = fullfile(pool, "cache", "gracefoReading", "download");
-[ok, ~] = mkdir(folder);
-if ok
+[made, ~] = mkdir(folder);
+if made
     probe = fullfile(folder, ".write-probe");
     fid = fopen(probe, 'w');
     if fid > 0
@@ -359,8 +403,14 @@ if ok
         return
     end
 end
+poolCache = folder;
 folder = fullfile(tempdir, "astrobayer-cache", "gracefoReading", "download");
-mkdir(folder);
+[made, why] = mkdir(folder);
+if ~made
+    error(id("noWritableFolder"), ...
+        ['No staging folder for the downloads can be written: %s is not ', ...
+         'writable and %s cannot be created (%s).'], poolCache, folder, why);
+end
 end
 
 function [ok, bytes, msg] = localFetch(transport, url, target, part)
@@ -413,7 +463,7 @@ if isfile(f)
 end
 end
 
-function s = localBytes(b)
+function s = localFormatBytes(b)
 % Human-readable byte count.
 u = ["B", "KB", "MB", "GB", "TB"];
 k = 1;

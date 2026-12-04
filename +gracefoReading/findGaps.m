@@ -24,16 +24,26 @@ function [gaps, stats] = findGaps(time, options)
 %                be sorted ascending.
 %                Required, positional.
 %
-%     'NominalRate' - double, 1x1
+%     'NominalInterval' - double, 1x1
 %                Nominal sampling interval in seconds (e.g. 1 for
 %                ACT1B, 5 for KBR1B, 2 for LRI1B, 3600 for MAS1B).
+%                (since 2.6.0; replaces 'NominalRate')
 %                Options: any positive value, or NaN to estimate the
-%                rate as the median of the epoch differences.
+%                interval as the median of the epoch differences.
 %                Default: NaN (estimate from the data).
+%
+%     'NominalRate' - double, 1x1
+%                (deprecated since 2.6.0, use 'NominalInterval') The
+%                same interval in seconds under its old name; the value
+%                is used exactly as 'NominalInterval' would use it.
+%                Giving both raises conflictingOptions, unless
+%                'NominalInterval' is NaN, which leaves the alias in
+%                charge.
+%                Default: [] (not given).
 %
 %     'Tolerance' - double, 1x1
 %                A step dt counts as a gap when
-%                dt > Tolerance * NominalRate.
+%                dt > Tolerance * NominalInterval.
 %                Options: any positive value; 1.5 tolerates jitter of
 %                half a sampling interval.
 %                Default: 1.5.
@@ -48,11 +58,14 @@ function [gaps, stats] = findGaps(time, options)
 %                  mjdAfter       double, integer MJD of next record
 %                  secAfter       double, seconds of day of next record
 %                  durationSec    double, gap length in seconds
-%                  missingRecords double, round(durationSec/rate) - 1
-%                Empty table (G = 0) if the series is contiguous.
+%                  missingRecords double, round(durationSec/interval) - 1
+%                If the series is contiguous, the table is empty (G = 0).
 %     stats - struct, 1x1
 %                  n              double, epochs analysed
-%                  nominalRate    double, sampling interval used [s]
+%                  nominalInterval double, sampling interval used [s]
+%                                 (since 2.6.0)
+%                  nominalRate    double, the same value (deprecated
+%                                 since 2.6.0, use nominalInterval)
 %                  rateEstimated  logical, true if estimated from data
 %                  numGaps        double, height(gaps)
 %                  totalMissing   double, sum of missingRecords
@@ -73,16 +86,16 @@ function [gaps, stats] = findGaps(time, options)
 %       exactly for int64 and datetime input.
 %     - Automatic rate estimation uses the median difference and
 %       therefore requires that most steps are nominal; for series
-%       dominated by gaps, pass 'NominalRate' explicitly. A median step
+%       dominated by gaps, pass 'NominalInterval' explicitly. A median step
 %       of zero - at least half the steps repeat an epoch, as in the
 %       long-format products such as LHK1B - is refused (noNominalRate)
-%       rather than turned into a rate of 0 and infinite missing
+%       rather than turned into an interval of 0 and infinite missing
 %       records.
 %     - Fewer than two epochs have no step: the result is an empty gap
-%       table, and stats.nominalRate is the given 'NominalRate' (NaN
-%       when it is to be estimated).
+%       table, and stats.nominalInterval is the given 'NominalInterval'
+%       (NaN when it is to be estimated).
 %     - missingRecords is a count derived from the assumed constant
-%       rate, rounded and floored at 1; it is an estimate, not a
+%       interval, rounded and floored at 1; it is an estimate, not a
 %       statement about which epochs the data centre actually intended
 %       to deliver.
 %     - Duplicate epochs (dt = 0) are not gaps and are not reported
@@ -95,35 +108,54 @@ function [gaps, stats] = findGaps(time, options)
 %     gracefoReading:findGaps:notSorted      time not ascending
 %     gracefoReading:findGaps:badTimeFormat  unrecognized time layout
 %     gracefoReading:findGaps:nonFiniteTime  an epoch is NaN, Inf or NaT
-%     gracefoReading:findGaps:badNominalRate 'NominalRate' is not positive
-%                                            and finite (and not NaN)
+%     gracefoReading:findGaps:badNominalRate 'NominalInterval' (or
+%                                            'NominalRate') is not
+%                                            positive and finite (and
+%                                            not NaN)
 %     gracefoReading:findGaps:noNominalRate  the median step is zero; pass
-%                                            'NominalRate'
+%                                            'NominalInterval'
+%     gracefoReading:findGaps:conflictingOptions
+%                                            'NominalInterval' and its
+%                                            alias 'NominalRate' both
+%                                            given
 %
-%   EXAMPLES
+%   EXAMPLE
 %     % 1. automatic rate detection on a KBR1B day (5 s nominal)
 %     [t, kbr] = gracefoReading.readL1b('KBR1B_2020-01-01_Y_04.txt');
 %     [gaps, stats] = gracefoReading.findGaps(t);
 %     fprintf('%d gap(s), %d record(s) missing\n', stats.numGaps, stats.totalMissing);
 %
-%     % 2. process each contiguous segment separately
-%     [~, stats] = gracefoReading.findGaps(t, 'NominalRate', 5);
+%     % 2. the contiguous segments, for processing each separately
+%     [~, stats] = gracefoReading.findGaps(t, 'NominalInterval', 5);
 %     for s = 1:size(stats.segments, 1)
 %         idx = stats.segments(s,1):stats.segments(s,2);
-%         processSegment(t(idx,:), kbr(idx,:));
+%         fprintf('segment %d: records %d to %d (%d epochs)\n', ...
+%             s, idx(1), idx(end), numel(idx));
 %     end
 %
 %   See also gracefoReading.readL1b, gracefoReading.readL1bMulti
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
     time
-    options.NominalRate (1,1) double = NaN
+    options.NominalInterval (1,1) double = NaN
+    options.NominalRate double {mustBeScalarOrEmpty} = []   % deprecated alias
     options.Tolerance (1,1) double {mustBePositive} = 1.5
+end
+
+% 'NominalRate' named an interval in seconds, not a rate; kept as an alias.
+% [] tells "not given" apart, since NaN is a meaningful value of both.
+if ~isempty(options.NominalRate)
+    if ~isnan(options.NominalInterval)
+        error('gracefoReading:findGaps:conflictingOptions', ...
+            ['''NominalInterval'' and its deprecated alias ''NominalRate'' were ', ...
+             'both given; pass ''NominalInterval'' only.']);
+    end
+    options.NominalInterval = options.NominalRate;
 end
 
 [mjd, sec, dt] = localSplit(time);
@@ -140,10 +172,11 @@ if any(dt < 0)
         find(dt < 0, 1) + 1);
 end
 
-rate = options.NominalRate;
+rate = options.NominalInterval;
 if ~isnan(rate) && ~(isfinite(rate) && rate > 0)
     error('gracefoReading:findGaps:badNominalRate', ...
-        '''NominalRate'' must be a positive, finite interval in seconds, or NaN; got %g.', rate);
+        ['''NominalInterval'' (or its alias ''NominalRate'') must be a positive, ', ...
+         'finite interval in seconds, or NaN; got %g.'], rate);
 end
 rateEstimated = false;
 if isnan(rate) && ~isempty(dt)
@@ -153,7 +186,7 @@ if isnan(rate) && ~isempty(dt)
         error('gracefoReading:findGaps:noNominalRate', ...
             ['The median epoch step is %g s: at least half of the %d steps ', ...
              'repeat an epoch, as in a long-format product (LHK1B) that ', ...
-             'lists several records per epoch. Pass ''NominalRate'' or ', ...
+             'lists several records per epoch. Pass ''NominalInterval'' or ', ...
              'analyse the unique epochs.'], rate, numel(dt));
     end
 end
@@ -180,7 +213,8 @@ end
 
 stats = struct();
 stats.n             = n;
-stats.nominalRate   = rate;
+stats.nominalInterval = rate;
+stats.nominalRate   = rate;          % deprecated name of nominalInterval
 stats.rateEstimated = rateEstimated;
 stats.numGaps       = height(gaps);
 stats.totalMissing  = sum(gaps.missingRecords);

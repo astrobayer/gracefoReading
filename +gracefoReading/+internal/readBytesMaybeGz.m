@@ -5,10 +5,14 @@ function bytes = readBytesMaybeGz(fileName)
 %     bytes = gracefoReading.internal.readBytesMaybeGz(fileName)
 %
 %   DESCRIPTION
-%     Byte-exact counterpart of readTextMaybeGz, for the classic GRACE
-%     products whose records are BINARY after an ASCII header.
+%     Byte-exact counterpart of readTextMaybeGz. gracefoReading.readL1b
+%     reads EVERY input through it - GRACE-FO ASCII, classic ASCII and
+%     classic binary alike - and converts to text with char() itself,
+%     because the classic binary products carry BINARY records after
+%     an ASCII header and the variant is only known once the header
+%     has been read.
 %
-%     Those files cannot go through the text reader. fileread returns
+%     Those files cannot go through a text reader. fileread returns
 %     char, and a char read applies the file encoding: an arbitrary
 %     byte sequence is not valid UTF-8, so bytes would be replaced or
 %     merged and the record structure destroyed - silently, because
@@ -32,25 +36,24 @@ function bytes = readBytesMaybeGz(fileName)
 %     - The whole file is held in memory. A classic daily product is a
 %       few megabytes, so this is not a constraint here; a caller
 %       reading a mission of days should read one file at a time.
-%     - Gzip is decompressed in memory via Java when available, with
-%       the same temporary-file fallback readTextMaybeGz uses. The
-%       Java path returns int8 and is cast back to uint8; the
-%       pass-by-value trap documented in readTextMaybeGz applies here
-%       too, which is why IOUtils.toByteArray is used rather than a
-%       read loop.
+%     - Gzip is decompressed by gracefoReading.internal.gunzipToBytes,
+%       in memory via Java when available, else through a temporary
+%       file; its help records why IOUtils.toByteArray is used rather
+%       than a read loop.
 %     - No encoding is applied, deliberately. Callers that want text
 %       convert with char() themselves.
 %
 %   EXAMPLE
-%     % internal use only; called by gracefoReading.readL1b for a
-%     % classic binary product:
+%     % internal use only; called by gracefoReading.readL1b for every
+%     % input file:
 %     b = gracefoReading.internal.readBytesMaybeGz('ACC1B_2008-01-01_A_02.dat');
 %
 %   See also gracefoReading.readL1b,
 %            gracefoReading.internal.readTextMaybeGz,
+%            gracefoReading.internal.gunzipToBytes,
 %            gracefoReading.internal.parseClassicBinary
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-09-22
 %   Updated:  2026-09-22
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -65,29 +68,10 @@ if ~endsWith(fileName, ".gz", 'IgnoreCase', true)
         error('gracefoReading:readL1b:fileUnreadable', ...
             'Could not open %s for reading.', fileName);
     end
-    closeFile = onCleanup(@() fclose(fid)); %#ok<NASGU>
+    closeFile = onCleanup(@() fclose(fid));
     bytes = reshape(fread(fid, inf, '*uint8'), 1, []);
     return
 end
 
-try
-    fis = java.io.FileInputStream(char(fileName));
-    clnF = onCleanup(@() fis.close()); %#ok<NASGU>
-    gzs = java.util.zip.GZIPInputStream(fis);
-    jb = org.apache.commons.io.IOUtils.toByteArray(gzs);   % int8 vector
-    gzs.close();
-    if ~isempty(jb)
-        bytes = reshape(typecast(int8(jb), 'uint8'), 1, []);
-        return
-    end
-catch
-    % fall through to gunzip
-end
-
-outDir = tempname; mkdir(outDir);
-cleanupTmp = onCleanup(@() rmdir(outDir, 's')); %#ok<NASGU>
-unzipped = gunzip(fileName, outDir);
-fid = fopen(unzipped{1}, 'r');
-closeTmp = onCleanup(@() fclose(fid)); %#ok<NASGU>
-bytes = reshape(fread(fid, inf, '*uint8'), 1, []);
+bytes = gracefoReading.internal.gunzipToBytes(fileName);
 end

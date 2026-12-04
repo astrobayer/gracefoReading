@@ -25,6 +25,9 @@ classdef testItsgBatch < matlab.unittest.TestCase
 %       ordering, decoy names ignored, empty result without error,
 %       exact product matching (neutralDensity does not match
 %       neutralDensity_ACC)
+%     - findItsgFiles 'DateRange' as "yyyy-mm-dd" text in either order,
+%       one element as one day, equal to the datetime form, and
+%       badDateRange (2.6.0)
 %     - readItsgProductMulti: concatenation and record counts, aux
 %       merging and per-file fields, a [K x 1] column of file names
 %       accepted, TimeFormat forwarding, noFiles error,
@@ -43,7 +46,7 @@ classdef testItsgBatch < matlab.unittest.TestCase
 %     results = runtests('testItsgBatch');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-09-14
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -152,6 +155,32 @@ classdef testItsgBatch < matlab.unittest.TestCase
                 [datetime(2020,1,2) datetime(2020,1,4)]);
             testCase.verifyNumElements(f2, 2);
             testCase.verifyEqual(r2.missingDates, datetime(2020,1,3));
+        end
+
+        function testDateRangeTextAndOneDay(testCase)
+            % A-005 (2.6.0): 'DateRange' takes the forms downloadL1b takes -
+            % "yyyy-mm-dd" text, one element for one day - with results
+            % identical to the datetime form.
+            testCase.writeDay('GRACEFO-1', 'attitude', '2020-01-01', 58849, 2);
+            testCase.writeDay('GRACEFO-1', 'attitude', '2020-01-02', 58850, 2);
+            testCase.writeDay('GRACEFO-1', 'attitude', '2020-01-03', 58851, 2);
+            [fDt, rDt] = gracefoReading.findItsgFiles(testCase.workDir, "attitude", ...
+                'DateRange', [datetime(2020,1,2) datetime(2020,1,3)]);
+            [fTx, rTx] = gracefoReading.findItsgFiles(testCase.workDir, "attitude", ...
+                'DateRange', ["2020-01-03" "2020-01-02"]);
+            testCase.verifyNumElements(fDt, 2);
+            testCase.verifyEqual(fTx, fDt);
+            testCase.verifyEqual(rTx, rDt);
+            for one = {"2020-01-02", '2020-01-02', datetime(2020,1,2,15,0,0)}
+                [f1, r1] = gracefoReading.findItsgFiles(testCase.workDir, "attitude", ...
+                    'DateRange', one{1});
+                testCase.verifyNumElements(f1, 1);
+                testCase.verifyEqual(r1.dates, datetime(2020,1,2));
+                testCase.verifyEmpty(r1.missingDates);
+            end
+            testCase.verifyError(@() gracefoReading.findItsgFiles(testCase.workDir, ...
+                "attitude", 'DateRange', "02.01.2020"), ...
+                'gracefoReading:findItsgFiles:badDateRange');
         end
 
         function testSatelliteFilterAndGzAndRecursion(testCase)

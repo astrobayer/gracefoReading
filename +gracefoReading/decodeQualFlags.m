@@ -13,7 +13,7 @@ function [bits, report] = decodeQualFlags(aux, flagName)
 %     the product file's own header, so the decoding always matches the
 %     file actually read; for classic GRACE, whose headers carry none,
 %     supplied by readL1b from the product's table in the GRACE Level-1B
-%     handbook (JPL D-22027 v1.3, chapter 6) since release 1.3.0.
+%     handbook (JPL D-22027 v1.3, chapter 6) since toolbox 1.3.0.
 %     Bits without a documented meaning are still reported, marked as
 %     not documented.
 %
@@ -21,7 +21,10 @@ function [bits, report] = decodeQualFlags(aux, flagName)
 %     aux - struct, 1x1
 %                Third output of gracefoReading.readL1b or
 %                readL1bMulti. Must contain the raw flag field as char
-%                [N x B] and the variableAttributes struct.
+%                [N x B]. The bit meanings are read from
+%                aux.variableAttributes.<flagName>.flag_meanings if
+%                present; without it every bit reads
+%                "(not documented)".
 %                Required, positional.
 %
 %     flagName - string | char, 1x1
@@ -51,13 +54,15 @@ function [bits, report] = decodeQualFlags(aux, flagName)
 %       products document none, in which case every meaning reads
 %       "(not documented)" - this is a property of the data, not a
 %       failure of the function.
-%     - The order in which flag_meanings entries map to bit numbers
-%       follows the file's declaration order, assumed to start at
-%       bit 0. Where a header lists fewer meanings than the flag has
-%       characters, the surplus bits stay undocumented.
+%     - Each flag_meanings entry must read 'bit N = text' or
+%       'bits N-M = text'; the bit number is taken from that text, not
+%       from the entry's position. Entries in any other form are
+%       ignored and their bits read "(not documented)", as do bits no
+%       entry names and bit numbers beyond the width of the flag.
 %     - Applies to bit-string columns only. Classic GRACE qualflg is a
-%       byte in the binary files; readL1b renders it as the same
-%       8-character bit string, so it decodes here unchanged.
+%       byte in the binary files, which readL1b renders as the same
+%       8-character bit string; the classic ASCII files write it as
+%       that bit string already. Both therefore decode here unchanged.
 %
 %   ERRORS
 %     gracefoReading:decodeQualFlags:flagNotFound
@@ -65,7 +70,7 @@ function [bits, report] = decodeQualFlags(aux, flagName)
 %     gracefoReading:decodeQualFlags:notBitString
 %       the requested column is not a character bit string
 %
-%   EXAMPLES
+%   EXAMPLE
 %     % 1. quality flags of an SCA1B day
 %     [t, q, aux] = gracefoReading.readL1b('SCA1B_2020-01-01_C_04.txt');
 %     [bits, report] = gracefoReading.decodeQualFlags(aux);
@@ -78,7 +83,7 @@ function [bits, report] = decodeQualFlags(aux, flagName)
 %
 %   See also gracefoReading.readL1b, gracefoReading.readL1bMulti
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-09-27
 %   Author:   Matthias Weigelt with support of Anthropic Claude

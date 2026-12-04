@@ -11,7 +11,9 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, options)
 %     consecutive days of one product from
 %     gracefoReading.findItsgFiles - and concatenates the results into
 %     one continuous record. It is the ITSG counterpart of
-%     gracefoReading.readL1bMulti and follows the same rules.
+%     gracefoReading.readL1bMulti and follows the same rules, but, like
+%     readItsgProduct, has no 'TimeRange' option: every file is
+%     returned whole.
 %
 %     Three things are refused rather than concatenated, because each
 %     would produce a result that looks continuous and is not:
@@ -38,8 +40,9 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, options)
 %     identical here and only the caller knows which it is.
 %
 %   INPUT
-%     fileNames - string, [1 x K] | cellstr
-%                Paths in concatenation order, normally chronological.
+%     fileNames - string | cellstr, [K x 1] or [1 x K]
+%                Paths in concatenation order, normally chronological;
+%                the [K x 1] column findItsgFiles returns is accepted.
 %                Each may be plain or gzip-compressed. An empty list
 %                raises noFiles rather than returning an ambiguous
 %                empty. Required, positional.
@@ -53,8 +56,11 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, options)
 %                Default: "" (use the product documentation).
 %
 %     'TimeFormat' - string, 1x1
-%                Representation of the TIME output.
-%                Options: "mjd", "datetime", "gpsns".
+%                Representation of the TIME output, forwarded to
+%                readItsgProduct.
+%                Options: "mjd" (integer MJD + seconds of day),
+%                "datetime" (GPS time scale), "gpsns" (int64 GPS
+%                nanoseconds past 2000-01-01 12:00:00).
 %                Default: "mjd".
 %
 %   OUTPUT
@@ -68,10 +74,19 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, options)
 %                product, frame, frameDescription, frameSource,
 %                timeSystem, timeSystemSource, obsNames, obsUnits,
 %                groopsType, groopsTypeCode and epochDescription are
-%                taken from the first file and verified against the
-%                rest. Per-file: fileNames [K x 1], satellites [K x 1],
-%                epochDates [K x 1], recordsPerFile [K x 1],
-%                paddingColumns (cell, [K x 1]), numRecords [K x 1].
+%                taken from the first file. Product, satellite and
+%                obsNames are checked against every other file; the
+%                rest follow from the product. Per-file, one row per
+%                file:
+%                  fileNames      string [K x 1], the input list
+%                  satellites     string [K x 1]
+%                  epochDates     datetime [K x 1], from the file names
+%                  recordsPerFile double [K x 1], rows actually read;
+%                                 cumsum gives the split points of
+%                                 time and obs
+%                  numRecords     double [K x 1], record count declared
+%                                 in each file's header
+%                  paddingColumns cell [K x 1], as in readItsgProduct
 %                allColumns is NOT concatenated; see LIMITATIONS.
 %
 %   ACCURACY AND LIMITATIONS
@@ -99,11 +114,15 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, options)
 %     gracefoReading:readItsgProductMulti:inconsistentColumns
 %       two files of the same product expose different observation
 %       columns, which means a malformed or mislabelled archive
-%     gracefoReading:readItsgProductMulti:timeNotMonotonic
-%       (warning) concatenated epochs are not strictly increasing
 %
-%   EXAMPLES
-%     % 1. a month of kinematic orbits in two lines
+%   WARNINGS
+%     gracefoReading:readItsgProductMulti:timeNotMonotonic
+%       concatenated epochs are not strictly increasing
+%
+%   EXAMPLE
+%     % 1. a month of kinematic orbits in two lines (root: the archive;
+%     %    here the current folder)
+%     root = pwd;
 %     files = gracefoReading.findItsgFiles(root, "kinematicOrbit", ...
 %         'DateRange', [datetime(2020,1,1) datetime(2020,1,31)], ...
 %         'Satellite', "GRACEFO-1");
@@ -116,7 +135,7 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, options)
 %   See also gracefoReading.findItsgFiles, gracefoReading.readItsgProduct,
 %            gracefoReading.readL1bMulti, gracefoReading.findGaps
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-09-14
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

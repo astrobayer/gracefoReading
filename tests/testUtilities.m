@@ -27,6 +27,12 @@ classdef testUtilities < matlab.unittest.TestCase
 %       fractions, flagNotFound and notBitString errors
 %     - checkQuaternionNorm: clean and violating quaternions, custom
 %       tolerance, statistics fields, columnsNotFound error
+%     - checkQuaternionNorm with no records: maxDeviation and
+%       rmsDeviation are scalar NaN, not empty (2.6.0)
+%     - checkQuaternionNorm: stats.numRecords (2.6.0) exists and equals
+%       the deprecated stats.n
+%     - checkQuaternionNorm: a record with a NaN component is a
+%       violation but is left out of maxDeviation and rmsDeviation
 %     - writeGroopsInstrument: the vectorised printing is byte-identical
 %       to printing record by record, NaN and Inf included, and an
 %       export without records is the header alone (review P-001)
@@ -56,7 +62,7 @@ classdef testUtilities < matlab.unittest.TestCase
 %     results = runtests('testUtilities');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -342,6 +348,44 @@ classdef testUtilities < matlab.unittest.TestCase
             okLoose = gracefoReading.checkQuaternionNorm(obs, aux, ...
                 'Tolerance', 1e-2);
             testCase.verifyTrue(all(okLoose));
+        end
+
+        function testQuaternionNormNoRecordsGivesScalarNaN(testCase)
+            % max([], [], 'omitnan') is empty; the statistics must stay
+            % scalar so a caller can print or compare them for N = 0.
+            obs = zeros(0, 4);
+            aux = struct('obsNames', {{'quatangle', 'quaticoeff', ...
+                'quatjcoeff', 'quatkcoeff'}});
+            [ok, stats] = gracefoReading.checkQuaternionNorm(obs, aux);
+            testCase.verifySize(ok, [0, 1]);
+            testCase.verifyEqual(stats.numRecords, 0);
+            testCase.verifyEqual(stats.numViolations, 0);
+            testCase.verifySize(stats.maxDeviation, [1, 1]);
+            testCase.verifySize(stats.rmsDeviation, [1, 1]);
+            testCase.verifyTrue(isnan(stats.maxDeviation));
+            testCase.verifyTrue(isnan(stats.rmsDeviation));
+        end
+
+        function testQuaternionNormNumRecordsAndDeprecatedN(testCase)
+            f = testCase.writeScaLike([1 0 0 0; 0.5 0.5 0.5 0.5]);
+            [~, obs, aux] = gracefoReading.readL1b(f);
+            [~, stats] = gracefoReading.checkQuaternionNorm(obs, aux);
+            testCase.verifyTrue(isfield(stats, 'numRecords'));
+            testCase.verifyTrue(isfield(stats, 'n'));
+            testCase.verifyEqual(stats.numRecords, 2);
+            testCase.verifyEqual(stats.n, stats.numRecords);
+        end
+
+        function testQuaternionNormNaNRecordIsViolationNotStatistic(testCase)
+            obs = [1 0 0 0; 1.001 0 0 0; NaN 0 0 0];
+            aux = struct('obsNames', {{'quatangle', 'quaticoeff', ...
+                'quatjcoeff', 'quatkcoeff'}});
+            [ok, stats] = gracefoReading.checkQuaternionNorm(obs, aux);
+            testCase.verifyEqual(ok, [true; false; false]);
+            testCase.verifyEqual(stats.numViolations, 2);
+            testCase.verifyEqual(stats.maxDeviation, 1e-3, 'RelTol', 1e-9);
+            testCase.verifyEqual(stats.rmsDeviation, sqrt(1e-3^2 / 2), ...
+                'RelTol', 1e-9);
         end
 
         function testQuaternionNormWrongProductRaises(testCase)

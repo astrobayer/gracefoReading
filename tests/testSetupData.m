@@ -34,6 +34,10 @@ classdef testSetupData < matlab.unittest.TestCase
 %     - no pool: how to set DATAPOOL, every product below <pool>, no
 %       error, the toolbox on the path
 %     - 'DataPool' creates the folder and stores it in the preference
+%     - the "Try:" hint (2.6.0) prints the poolFiles -> readL1b lines,
+%       not a bare file name (testTryHintReadsFromThePool)
+%     - 'MovePool' without a pool is ignored silently, no error
+%       (testMovePoolWithoutPoolIsIgnored)
 %     - 'MovePool' moves the old RawData/tests/realdata ITSG file into
 %       its product folder only when asked, never over an existing one,
 %       and never moves a loose Level-1B file (read from archives only)
@@ -49,7 +53,7 @@ classdef testSetupData < matlab.unittest.TestCase
 %     results = runtests('testSetupData');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-11-28
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -211,6 +215,27 @@ classdef testSetupData < matlab.unittest.TestCase
     end
 
     methods (Test, TestTags = {'robustness'})
+        function testTryHintReadsFromThePool(testCase)
+            out = testCase.setup();
+            testCase.verifyTrue(contains(out, "Try:" + newline + ...
+                "  f = gracefoReading.poolFiles(""GRACEFO-L1B"", ""2020-01-01"", " + ...
+                "'Pattern', ""ACT1B_*_C_04.txt"");" + newline + ...
+                "  [t, acc, aux] = gracefoReading.readL1b(f);"), out);
+            testCase.verifyFalse(contains(out, "readL1b('ACT1B"), ...
+                'no bare file name: it is not on the path');
+        end
+
+        function testMovePoolWithoutPoolIsIgnored(testCase)
+            import matlab.unittest.fixtures.EnvironmentVariableFixture
+            testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', ""));
+            testCase.guardPref();
+            if ispref('astrobayer', 'dataPool')
+                rmpref('astrobayer', 'dataPool');
+            end
+            out = testCase.verifyWarningFree(@() testCase.setup('MovePool', true));
+            testCase.verifyFalse(contains(out, "MovePool:"), out);
+        end
+
         function testMovePoolOnlyWhenAsked(testCase)
             old = fullfile(testCase.pool, "RawData", "tests", "realdata");
             mkdir(old);

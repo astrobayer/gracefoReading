@@ -36,6 +36,8 @@ classdef testItsgProducts < matlab.unittest.TestCase
 %     - exact epochs: the kinematic products sit 213 ns off the integer
 %       second, the 10 s products sit exactly on it
 %     - warnings: productNotRecognised, paddingNotZero
+%     - 'Frame' recorded for an unrecognised product too, with
+%       frameSource 'option' (2.6.0)
 %     - gzip input reads identically to plain
 %
 %   ACCURACY AND LIMITATIONS
@@ -52,7 +54,7 @@ classdef testItsgProducts < matlab.unittest.TestCase
 %     results = runtests('testItsgProducts');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-09-14
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -248,6 +250,27 @@ classdef testItsgProducts < matlab.unittest.TestCase
             % has a known time system and only an unknown frame.
             testCase.verifyEqual(aux.timeSystem, 'GPS');
             testCase.verifyEqual(aux.timeSystemSource, 'productDocumentation');
+        end
+
+        function testFrameOptionAppliesToUnrecognisedProduct(testCase)
+            % D-001 (2.6.0): the productNotRecognised warning advises passing
+            % 'Frame', which this branch used to ignore. The caller's frame
+            % is a statement, not a guess, so it is recorded as 'option'.
+            src = testCase.fixture('nonConservativeForces');
+            f = fullfile(testCase.workDir, 'GRACEFO-1_neutralDensity_2020-01-01.txt');
+            copyfile(src, f);
+            testCase.verifyWarning(@() gracefoReading.readItsgProduct(f, ...
+                'Frame', "satellite"), ...
+                'gracefoReading:readItsgProduct:productNotRecognised');
+            w = warning('off', 'gracefoReading:readItsgProduct:productNotRecognised');
+            c = onCleanup(@() warning(w)); %#ok<NASGU>
+            [~, obsF, auxF] = gracefoReading.readItsgProduct(f, 'Frame', "satellite");
+            testCase.verifyEqual(auxF.frame, 'satellite');
+            testCase.verifyEqual(auxF.frameSource, 'option');
+            testCase.verifyEqual(auxF.frameDescription, '');
+            % nothing else changes: every column is still an observation
+            [~, obs] = gracefoReading.readItsgProduct(f);
+            testCase.verifyEqual(obsF, obs);
         end
 
         function testPaddingNotZeroWarns(testCase)

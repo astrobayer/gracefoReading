@@ -1,5 +1,5 @@
 function [time, obs, aux] = readL1bMulti(fileNames, options)
-%READL1BMULTI  Read and concatenate several GRACE-FO L1B ASCII files.
+%READL1BMULTI  Read and concatenate several GRACE-FO or classic GRACE Level-1B files.
 %
 %   SYNTAX
 %     [time, obs, aux] = gracefoReading.readL1bMulti(fileNames)
@@ -7,14 +7,16 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %
 %   DESCRIPTION
 %     Calls gracefoReading.readL1b on each file (e.g. consecutive daily
-%     ACT1B files) and concatenates the results into one continuous
-%     record. All files must expose the same observation columns
-%     (aux.obsNames) and be of one product and one satellite (the
-%     product and satellite segments of the L1B file name); a mismatch
-%     raises an error rather than silently joining incompatible data:
-%     the ACT1B of GRACE-FO C and D, joined, would read as one series. Per-file provenance is preserved in
-%     aux, and the concatenated time series is checked for strict
-%     monotonicity, which catches wrong file order and duplicate days.
+%     ACT1B files; GRACE-FO ASCII, classic GRACE ASCII or classic
+%     binary, plain or .gz) and concatenates the results into one
+%     continuous record. All files must expose the same observation
+%     columns (aux.obsNames) and be of one product and one satellite
+%     (the product and satellite segments of the L1B file name); a
+%     mismatch raises an error rather than silently joining
+%     incompatible data: the ACT1B of GRACE-FO C and D, joined, would
+%     read as one series. Per-file provenance is preserved in aux, and
+%     the concatenated time series is checked for strict monotonicity,
+%     which catches wrong file order and duplicate days.
 %     All name-value options are forwarded unchanged to readL1b.
 %
 %   INPUT
@@ -31,7 +33,10 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %                Default: "" (automatic detection).
 %
 %     'TimeRange' - double, 1x2 | datetime, 1x2
-%                Forwarded to readL1b; applied to every file.
+%                Forwarded to readL1b; applied to every file. Decimal
+%                MJD means one number per bound, not the
+%                [MJD, seconds-of-day] pair that TimeFormat "mjd"
+%                returns; from such a pair use t(:,1) + t(:,2)/86400.
 %                Default: [] (no restriction).
 %
 %     'TimeFormat' - string, 1x1
@@ -75,11 +80,14 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %                obsNames, variableNames, variableFieldNames,
 %                variableUnits,
 %                variableAttributes, timeVariable, timeSystem,
-%                epochDescription, epochMJD taken from the first file;
+%                epochDescription, epochMJD taken from the first file
+%                (epochMJD is 51544, the MJD of 2000-01-01 00:00:00;
+%                the tag epoch itself is 12:00 that day, MJD 51544.5);
 %                fileNames [K x 1], products [K x 1], headers [K x 1],
 %                recordsPerFile [K x 1] (cumsum gives the split
 %                points), numRecordsHeader/Actual/Flagged/ZeroTime
-%                [K x 1], plus
+%                [K x 1] with readL1b's meaning per file (Flagged
+%                counts quality-option selections only), plus
 %                per-record auxiliary fields that are present with
 %                consistent type in every file, concatenated in file
 %                order; inconsistent fields are dropped with warning
@@ -92,9 +100,9 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %       are still returned, so the caller can decide how to resolve
 %       the overlap.
 %     - Duplicate epochs are not removed automatically.
-%     - If 'TimeRange' or a quality option removes every record of
-%       every file, the result is empty rather than an error: time and
-%       obs are the same clean empties readL1b returns for one file,
+%     - If 'TimeRange', a quality option or 'DropZeroTime' removes
+%       every record of every file, the result is empty rather than an
+%       error: time and obs are the same clean empties readL1b returns for one file,
 %       aux still carries fileNames, products, recordsPerFile (all
 %       zero) and the per-file record counts, and the outcome is
 %       reported by the noRecordsInRange warning. The monotonicity
@@ -118,25 +126,27 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %     gracefoReading:readL1bMulti:fieldDropped      aux field not concatenable
 %     gracefoReading:readL1bMulti:timeNotMonotonic  time not strictly
 %                                                   increasing across files
-%     gracefoReading:readL1bMulti:noRecordsInRange  filters removed every
-%                                                   record of every file
+%     gracefoReading:readL1bMulti:noRecordsInRange  filters ('TimeRange',
+%                                                   a quality option or
+%                                                   'DropZeroTime') removed
+%                                                   every record of every
+%                                                   file
 %
-%   EXAMPLES
-%     % 1. five consecutive days
-%     files = compose("ACT1B_2020-01-%02d_C_04.txt", 1:5);
-%     [t, acc, aux] = gracefoReading.readL1bMulti(files);
+%   EXAMPLE
+%     % 1. two classic GRACE-A star-camera files of one product
+%     files = ["SCA1B_2008-01-01_A_02.dat", "SCA1B_2008-01-20_A_03.dat"];
+%     [t, sca, aux] = gracefoReading.readL1bMulti(files);
 %     disp(aux.recordsPerFile');
 %
-%     % 2. a month located by findL1bFiles, cached and flag-filtered
-%     files = gracefoReading.findL1bFiles(archive, "ACT1B", ...
-%         'DateRange', [datetime(2020,1,1) datetime(2020,1,31)], ...
-%         'Satellite', "C");
-%     [t, acc] = gracefoReading.readL1bMulti(files, ...
+%     % 2. the same files, cached and flag-filtered; for an archive,
+%     %    gracefoReading.findL1bFiles(folder, "ACT1B", ...) returns the
+%     %    file list
+%     [t, sca] = gracefoReading.readL1bMulti(files, ...
 %         'ApplyQualityFlags', true, 'CacheDir', 'l1bcache');
 %
 %     % 3. a range the files do not cover: empty, not an error
 %     tr = [datetime(2019,12,31,0,0,0), datetime(2019,12,31,1,0,0)];
-%     [t, acc, aux] = gracefoReading.readL1bMulti(files, 'TimeRange', tr);
+%     [t, sca, aux] = gracefoReading.readL1bMulti(files, 'TimeRange', tr);
 %     if isempty(t)
 %         fprintf('%d file(s) read, no record in range\n', numel(aux.fileNames));
 %     end
@@ -144,7 +154,7 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %   See also gracefoReading.readL1b, gracefoReading.findL1bFiles,
 %            gracefoReading.findGaps
 %
-%   Toolbox:  gracefoReading v2.5.2
+%   Toolbox:  gracefoReading v2.6.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -157,7 +167,8 @@ arguments
     fileNames string {mustBeNonempty}
     options.TimeVariable (1,1) string = ""
     options.TimeRange = []
-    options.TimeFormat (1,1) string {mustBeMember(options.TimeFormat, ["mjd","datetime","gpsns"])} = "mjd"
+    options.TimeFormat (1,1) string ...
+        {mustBeMember(options.TimeFormat, ["mjd","datetime","gpsns"])} = "mjd"
     options.ApplyQualityFlags (1,1) logical = false
     options.QualityBitMask (1,:) double {mustBeInteger, mustBeNonnegative} = []
     options.CacheDir (1,1) string = ""
@@ -173,17 +184,18 @@ optArgs = {'TimeVariable', options.TimeVariable, 'TimeRange', options.TimeRange,
            'QualityBitMask', options.QualityBitMask, 'CacheDir', options.CacheDir, ...
            'ColumnNames', options.ColumnNames, 'DropZeroTime', options.DropZeroTime};
 
-for i = 1:nFiles
-    [timeAll{i}, obsAll{i}, auxAll{i}] = gracefoReading.readL1b(fileNames(i), optArgs{:});
+for iFile = 1:nFiles
+    [timeAll{iFile}, obsAll{iFile}, auxAll{iFile}] = ...
+        gracefoReading.readL1b(fileNames(iFile), optArgs{:});
 end
 
 refObsNames = auxAll{1}.obsNames;
-for i = 2:nFiles
-    if ~isequal(auxAll{i}.obsNames, refObsNames)
+for iFile = 2:nFiles
+    if ~isequal(auxAll{iFile}.obsNames, refObsNames)
         error('gracefoReading:readL1bMulti:inconsistentVariables', ...
             ['File "%s" has observation columns {%s} differing from file "%s" {%s}. ', ...
              'All files must expose the same variables.'], ...
-            fileNames(i), strjoin(auxAll{i}.obsNames, ', '), ...
+            fileNames(iFile), strjoin(auxAll{iFile}.obsNames, ', '), ...
             fileNames(1), strjoin(refObsNames, ', '));
     end
 end
@@ -254,8 +266,8 @@ for f = 1:numel(candidates)
     fn = candidates{f};
     consistent = true;
     refClass = class(auxAll{1}.(fn));
-    for i = 2:nFiles
-        if ~isfield(auxAll{i}, fn) || ~strcmp(class(auxAll{i}.(fn)), refClass)
+    for iFile = 2:nFiles
+        if ~isfield(auxAll{iFile}, fn) || ~strcmp(class(auxAll{iFile}.(fn)), refClass)
             consistent = false; break
         end
     end
@@ -269,7 +281,8 @@ for f = 1:numel(candidates)
     end
     if ~consistent
         warning('gracefoReading:readL1bMulti:fieldDropped', ...
-            'Auxiliary field "%s" is missing or inconsistently typed in at least one file and was not concatenated.', fn);
+            ['Auxiliary field "%s" is missing or inconsistently typed in at ', ...
+             'least one file and was not concatenated.'], fn);
     end
 end
 end
@@ -290,15 +303,15 @@ ref = tok{known(1)};
 for k = known(2:end)
     what = '';
     if ~strcmp(tok{k}{1}, ref{1})
-        id = 'inconsistentProduct'; what = 'product'; j = 1;
+        id = 'inconsistentProduct'; what = 'product'; iTok = 1;
     elseif ~strcmp(tok{k}{2}, ref{2})
-        id = 'inconsistentSatellite'; what = 'satellite'; j = 2;
+        id = 'inconsistentSatellite'; what = 'satellite'; iTok = 2;
     end
     if ~isempty(what)
         error(['gracefoReading:readL1bMulti:', id], ...
             ['File "%s" is of %s %s, file "%s" of %s. Files of different ', ...
              'products or satellites are not joined into one series.'], ...
-            fileNames(k), what, tok{k}{j}, fileNames(known(1)), ref{j});
+            fileNames(k), what, tok{k}{iTok}, fileNames(known(1)), ref{iTok});
     end
 end
 end

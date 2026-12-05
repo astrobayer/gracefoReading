@@ -14,7 +14,9 @@ function c = poolCatalogue()
 %     archive products are read through gracefoReading.poolFiles, which
 %     composes the archive names from folder and files below, and
 %     gracefoReading.downloadL1a/downloadL1b download into folder from
-%     "from" (2.3.0; no setup downloads). setupGraceFOReading prints this
+%     "from" (2.3.0; no setup downloads), and gracefoReading.downloadItsg
+%     (3.1.0) takes the server root from "ITSG-kinematic" and the pool
+%     folder from "ITSG-other". setupGraceFOReading prints this
 %     catalogue with [ok] or [missing] per product, docs/DATA_POOL.md
 %     section 6 shows the same table, and testDataPoolConvention
 %     compares the two.
@@ -66,6 +68,9 @@ function c = poolCatalogue()
 %       which days are there.
 %       gracefoReading.verifyDataPool checks the files against their
 %       published checksums.
+%     - "ITSG-covariance" (3.1.0, owner 2026-12-05): the server's
+%       folder is named covariance, its files kinematicOrbitCovariance;
+%       both are kept as served (gracefoReading.downloadItsg).
 %     - The licences were read on 2026-11-29: GRACE-FO and GRACE
 %       Level-1 files name the NASA data policy in their header (no
 %       restriction, CC0 by NASA's data-use guidance); the ITSG server's README grants use for any
@@ -91,9 +96,9 @@ function c = poolCatalogue()
 %   See also setupGraceFOReading, gracefoReading.dataPool,
 %            gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v3.0.0
+%   Toolbox:  gracefoReading v3.1.0
 %   Created:  2026-11-28
-%   Updated:  2026-12-03
+%   Updated:  2026-12-05
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 isdc = "https://isdc-data.gfz.de/";
@@ -134,6 +139,14 @@ c(end+1) = localEntry("ITSG-kinematic", ...
     "none stated; the server's README grants use and asks for an acknowledgment", ...
     "GRACEFO-1_kinematicOrbit_2020-01-01.txt", ...
     "ITSG/operational/GRACEFO-1/kinematicOrbit/2020", false);
+c(end+1) = localEntry("ITSG-covariance", ...
+    "ITSG (TU Graz) operational kinematic-orbit covariances, one .gz file per day", ...
+    "ITSG/operational/<sat>/covariance/<yyyy>/", ...
+    "https://ftp.tugraz.at/pub/ITSG/satelliteOrbitProducts/operational/" + ...
+    "<sat>/covariance/<yyyy>/", ...
+    "<sat>_kinematicOrbitCovariance_<yyyy-mm-dd>.txt.gz", ...
+    "none stated; the server's README grants use and asks for an acknowledgment", ...
+    strings(1, 0), "", false);
 c(end+1) = localEntry("AEI-LRI1B", ...
     "AEI alternative LRI1B v54, one tgz per month, as downloaded", ...
     "GRACEFO/LRI1B/AEI_v54/<yyyy>/", ...

@@ -158,7 +158,7 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %
 %   See also gracefoReading.writeGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v3.0.0
+%   Toolbox:  gracefoReading v3.1.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

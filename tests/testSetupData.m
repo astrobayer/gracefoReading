@@ -53,7 +53,7 @@ classdef testSetupData < matlab.unittest.TestCase
 %     results = runtests('testSetupData');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v3.0.0
+%   Toolbox:  gracefoReading v3.1.0
 %   Created:  2026-11-28
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -184,6 +184,20 @@ classdef testSetupData < matlab.unittest.TestCase
             testCase.verifyTrue(contains(out, sprintf("  %-9s %s   %s", "[ok]", other.name, ...
                 string(fullfile(testCase.pool, "ITSG", "operational", "GRACEFO-1", ...
                 "attitude")) + filesep)), out);
+
+            % 3.1.0: the covariance folder is its own product; its file
+            % makes it [ok] and still not the kinematic orbits
+            cov = c([c.id] == "ITSG-covariance");
+            covDir = fullfile(testCase.pool, "ITSG", "operational", "GRACEFO-1", ...
+                "covariance", "2020");
+            mkdir(covDir);
+            fid = fopen(fullfile(covDir, ...
+                "GRACEFO-1_kinematicOrbitCovariance_2020-01-01.txt.gz"), 'w');
+            fclose(fid);
+            out = testCase.setup();
+            testCase.verifyTrue(contains(out, "[ok]") && contains(out, cov.name) && ...
+                ~contains(out, "  [missing] " + cov.name), out);
+            testCase.verifyTrue(contains(out, "  [missing] " + kin.name), out);
         end
 
         function testNoPoolSaysHowToSetIt(testCase)

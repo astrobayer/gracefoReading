@@ -10,9 +10,11 @@ function t = isdcTransport(timeout)
 %     (docsrc/sourceIntegrity.py check 4 and
 %     testSourceIntegrity/testNoNetworkCallInShippedCode allow network
 %     calls here and nowhere else). It returns a struct of three
-%     function handles; gracefoReading.downloadL1a and downloadL1b take
-%     the struct as their 'Transport' option, so the tests replace it
-%     by one that serves files from tests/data/isdc and never connect.
+%     function handles; gracefoReading.downloadL1a, downloadL1b and
+%     (since 3.1.0) downloadItsg take the struct as their 'Transport'
+%     option, so the tests replace it by one that serves a simulated
+%     server and never connect. Nothing in it is specific to ISDC: the
+%     same handles fetch from ftp.tugraz.at.
 %
 %       t.listing(url)        -> char, the page at url (a folder's
 %                                directory index), via webread
@@ -66,11 +68,11 @@ function t = isdcTransport(timeout)
 %         "INSTRUMENT/RL04/2026/gracefo_1B_2026-01-01_RL04.ascii.LRI.tgz")
 %
 %   See also gracefoReading.downloadL1a, gracefoReading.downloadL1b,
-%            webread, websave, matlab.net.http.RequestMessage
+%            gracefoReading.downloadItsg, webread, websave, matlab.net.http.RequestMessage
 %
-%   Toolbox:  gracefoReading v3.0.0
+%   Toolbox:  gracefoReading v3.1.0
 %   Created:  2026-12-02
-%   Updated:  2026-12-02
+%   Updated:  2026-12-05
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

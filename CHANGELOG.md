@@ -1,5 +1,54 @@
 # Changelog — gracefoReading
 
+## 3.1.0 — 2026-12-05
+
+MINOR: one new public function; nothing existing changes its interface.
+
+### Added
+
+- `gracefoReading.downloadItsg(Satellites=..., Products=..., Mode=..., DateRange=..., ...)`:
+  the TU Graz (ITSG) daily orbit products over HTTPS from
+  `https://ftp.tugraz.at/pub/ITSG/satelliteOrbitProducts/operational/<sat>/<product>/<yyyy>/`
+  into `<pool>/ITSG/operational/<sat>/<product>/<yyyy>/`, as downloaded (`.txt.gz`, not
+  unpacked or renamed). The counterpart of `downloadL1b`: the same modes (`"update"`, new or
+  changed only; `"all"`), `DateRange`, `DryRun`, `Timeout`, `Verbose`, `Transport`, the same
+  staging and checks (Content-Length, gzip signature) and the same `summary`. Defaults:
+  `Satellites = ["GRACEFO-1", "GRACEFO-2"]`, `Products = "kinematicOrbit"`; also
+  `"covariance"` (files `<sat>_kinematicOrbitCovariance_<date>.txt.gz`),
+  `"reducedDynamicOrbit"`, `"attitude"`, `"nonConservativeForces"`. The report has
+  `satellite` and `product` columns in place of `set` (10 variables). New error
+  identifiers `downloadItsg:notOnServer` (an asked-for satellite or product folder is not
+  listed; raised before anything is fetched), `downloadItsg:badSatellites`,
+  `downloadItsg:badProducts`; the others as for `downloadL1b`.
+
+### Changed
+
+- `internal/isdcDownload` (the download engine) works on "sources", each a server folder
+  of year folders with its pool folder and its file-name rule; Level-1 is one source, ITSG
+  one per satellite and product. `downloadL1a`/`downloadL1b` behave as before. The verbose
+  plan line says "file(s)" instead of "archive(s)".
+- `internal/parseIsdcListing` also reads the `<table>` layout of Apache's directory index
+  that ftp.tugraz.at sends (ISDC sends `<pre>`). TU Graz prints Europe/Vienna time, which has
+  the rules of Europe/Berlin; checked against the HTTP headers of seven files (2026-12-05).
+- `tests/python_reference/isdc_listing.py` reads the `<table>` layout too, converting with
+  Europe/Vienna, independently of the MATLAB parser.
+- `docs/DATA_POOL.md` section 4, the shared convention, names `gracefoReading.downloadItsg`
+  (owner, 2026-12-05, O-76): the same text and digest `d7b421ad...79c8` go into all ten
+  repositories, one PR each, as for O-20. Section 6.1 gains the row
+  `ITSG/operational/<sat>/covariance/<yyyy>/`, and the catalogue the product
+  `ITSG-covariance` (the setup reports it `[ok]`/`[missing]`).
+
+### Tests
+
+- New `testDownloadItsg` (10); `testSetupData/testPresentProductIsOk` asserts the covariance row. `testDownloadItsg`: the parser on two real TU Graz index pages
+  (`tests/data/itsg`, read 2026-12-05) against the Python reference and against exact HTTP
+  headers in summer and winter time; a simulated server in the `<table>` layout for
+  update/again/changed/new, products and the covariance folder, DateRange and DryRun,
+  notOnServer, bad inputs, a failed transfer, and a downloaded orbit read by
+  `findItsgFiles`/`readItsgProduct` equal to the original. `testDownloadL1` is unchanged.
+- MATLAB was not available where this change was written; see the pull request for what
+  was run.
+
 ## 3.0.0 — 2026-12-04
 
 MAJOR: one error identifier is renamed. Everything else is compatible.

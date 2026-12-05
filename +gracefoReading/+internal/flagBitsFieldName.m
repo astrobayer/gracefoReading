@@ -49,7 +49,7 @@ function bitsName = flagBitsFieldName(flagFieldName)
 %            gracefoReading.internal.parseDataSection,
 %            gracefoReading.internal.parseClassicBinary
 %
-%   Toolbox:  gracefoReading v3.0.0
+%   Toolbox:  gracefoReading v3.1.0
 %   Created:  2026-12-03
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

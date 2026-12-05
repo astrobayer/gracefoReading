@@ -30,8 +30,9 @@ function setupGraceFOReading(options)
 %
 %     The setup downloads nothing. Since 2.3.0 gracefoReading.downloadL1b
 %     and gracefoReading.downloadL1a download the GRACE-FO Level-1
-%     archives on request; every other product is downloaded by the
-%     user and placed in the pool. Missing data never make the
+%     archives on request, and since 3.1.0 gracefoReading.downloadItsg
+%     the TU Graz kinematic orbits; every other product is downloaded
+%     by the user and placed in the pool. Missing data never make the
 %     setup fail. Given 'DataPool', the setup creates the folder when it
 %     does not exist and stores it in the shared preference
 %     astrobayer/dataPool, which every astrobayer toolbox reads after
@@ -125,11 +126,12 @@ function setupGraceFOReading(options)
 %
 %   See also gracefoReading.dataPool, gracefoReading.verifyDataPool,
 %            gracefoReading.poolFiles, gracefoReading.downloadL1b,
-%            gracefoReading.downloadL1a, runCI, savepath
+%            gracefoReading.downloadL1a, gracefoReading.downloadItsg,
+%            runCI, savepath
 %
-%   Toolbox:  gracefoReading v3.0.0
+%   Toolbox:  gracefoReading v3.1.0
 %   Created:  2026-08-01
-%   Updated:  2026-12-01
+%   Updated:  2026-12-05
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

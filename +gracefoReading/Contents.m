@@ -1,5 +1,5 @@
 % GRACEFOREADING  GRACE-FO Level-1B ASCII data reading toolbox (+gracefoReading).
-% Version 3.0.0  2026-12-04
+% Version 3.1.0  2026-12-05
 %
 % Reading
 %   gracefoReading.readL1b               - Read one Level-1B product file (ASCII, binary, .gz).
@@ -28,6 +28,8 @@
 %                                          ISDC (HTTPS) into the pool; all or update.
 %   gracefoReading.downloadL1a           - Download GRACE-FO Level-1A archives from
 %                                          ISDC (HTTPS) into the pool; all or update.
+%   gracefoReading.downloadItsg          - Download TU Graz (ITSG) daily orbit
+%                                          products (HTTPS) into the pool; all or update.
 %   (No setup downloads; setupGraceFOReading prints where to get each
 %   product and where in the pool it goes, as it is.)
 %
@@ -48,7 +50,7 @@
 % THR1B, MAS1B, MAG1B, AHK1B) are validated against real 2008 files in
 % BOTH the binary and the ASCII variant; see tests/testClassicProducts.m.
 %
-%   Toolbox:  gracefoReading v3.0.0
+%   Toolbox:  gracefoReading v3.1.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

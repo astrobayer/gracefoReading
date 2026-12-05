@@ -1,6 +1,6 @@
 # gracefoReading — GRACE-FO Level-1B ASCII reading toolbox for MATLAB
 
-Version 2.6.0 — 2026-12-03 — MIT license — requires MATLAB R2020b+
+Version 3.1.0 — 2026-12-05 — MIT license — requires MATLAB R2020b+
 Developed by Matthias Weigelt with support of Anthropic Claude.
 
 Reads any GRACE-FO Level-1B RL04 ASCII product (ACT1B/ACC1B, SCA1B,
@@ -73,6 +73,9 @@ pool are read with `gracefoReading.poolFiles` (below).
   and TN-01a spacecraft-events lists as an event table with provenance
   (line number, source, and the operators' text kept verbatim)
 - `gracefoReading.version` — programmatic version checks
+- `gracefoReading.downloadL1b` / `downloadL1a` / `downloadItsg` — download the GRACE-FO
+  Level-1 archives (ISDC) and the ITSG orbit products (TU Graz) into the pool, all or
+  only what is new or changed
 
 ## Installation and the data pool
 
@@ -144,6 +147,27 @@ and fetches only archives that are new or changed; `Mode="all"` fetches every
 archive of the range again. `Sets` selects sets (`noLRI`, `LRI`, `ACX`, `ACX2`).
 Every file is checked (length, gzip signature) before it replaces anything in the
 pool.
+
+### Downloading the ITSG orbit products (3.1.0)
+
+`gracefoReading.downloadItsg` does the same for the TU Graz daily products, from
+`https://ftp.tugraz.at/pub/ITSG/satelliteOrbitProducts/operational/<sat>/<product>/<yyyy>/`
+into `<pool>/ITSG/operational/<sat>/<product>/<yyyy>/`, where `findItsgFiles` and
+`readItsgProductMulti` read them.
+
+```matlab
+% kinematic orbits of GRACE-FO 1 and 2 for January 2020: first look, then fetch
+r = gracefoReading.downloadItsg('DateRange', ["2020-01-01" "2020-01-31"], 'DryRun', true);
+gracefoReading.downloadItsg('DateRange', ["2020-01-01" "2020-01-31"]);
+
+% one satellite, orbit with covariance and the reduced-dynamic orbit
+gracefoReading.downloadItsg('Satellites', "GRACEFO-1", 'DateRange', "2020-01-01", ...
+    'Products', ["kinematicOrbit", "covariance", "reducedDynamicOrbit"]);
+```
+
+Products: `kinematicOrbit` (default), `covariance`, `reducedDynamicOrbit`, `attitude`,
+`nonConservativeForces`. TU Graz publishes no checksums: each file is checked for its
+length and gzip signature.
 
 ## Verify the installation
 

@@ -1,13 +1,15 @@
 function [report, summary] = isdcDownload(product, caller, options)
-%ISDCDOWNLOAD  Mirror the ISDC archives of a GRACE-FO Level-1 product into the pool.
+%ISDCDOWNLOAD  Mirror the daily files of a product's server folders into the pool.
 %
 %   SYNTAX
 %     [report, summary] = gracefoReading.internal.isdcDownload(product, caller, options)
 %
 %   DESCRIPTION
-%     SINGLE POINT OF ACCESS for downloading from the ISDC server
-%     (https://isdc-data.gfz.de/) over HTTPS; gracefoReading.downloadL1a
-%     and gracefoReading.downloadL1b are its two public faces. Where to
+%     SINGLE POINT OF ACCESS for downloading over HTTPS: from the ISDC
+%     server (https://isdc-data.gfz.de/) for gracefoReading.downloadL1a
+%     and gracefoReading.downloadL1b, and since 3.1.0 from the TU Graz
+%     server (https://ftp.tugraz.at/) for gracefoReading.downloadItsg,
+%     its three public faces. The name is kept from 2.3.0. Where to
 %     read and where to write come from the catalogue
 %     (gracefoReading.internal.poolCatalogue): the entry's "from" without
 %     its "<yyyy>/" is the server folder of the release, and its
@@ -22,6 +24,20 @@ function [report, summary] = isdcDownload(product, caller, options)
 %     <set>.tgz). The sets are taken as listed (measured 2026-12-02:
 %     Level-1B noLRI, LRI, ACX up to 2024-05-31 and ACX2 from
 %     2024-01-01; Level-1A noLRI, LRI and ACX2 from 2026-06-12).
+%
+%     For "ITSG" (since 3.1.0) every pair of satellite and product is a
+%     folder of the same kind: <root><sat>/<product>/ lists the year
+%     folders, each year folder its daily files
+%     <sat>_<product>_<yyyy-mm-dd>.txt.gz (read with
+%     gracefoReading.internal.parseItsgFileName; the covariance folder
+%     holds <sat>_kinematicOrbitCovariance_<yyyy-mm-dd>.txt.gz). The
+%     root comes from the catalogue entry "ITSG-kinematic", the pool
+%     folder ITSG/operational/<sat>/<product>/<yyyy>/ from "ITSG-other".
+%     Each asked-for satellite and product must be listed by the server
+%     (notOnServer otherwise, before anything is fetched). The set of a
+%     row is "<sat>/<product>"; downloadItsg splits it into two columns.
+%     A .txt.gz file passes the same checks as an archive (length and
+%     gzip signature).
 %
 %     Mode "all" downloads every listed archive of the range and
 %     replaces the copy in the pool. Mode "update" downloads only what
@@ -42,11 +58,13 @@ function [report, summary] = isdcDownload(product, caller, options)
 %     is deleted, the copy already in the pool (if any) stays, and the
 %     row is reported as failed; the remaining files continue.
 %     Internal function - the public interfaces are
-%     gracefoReading.downloadL1a and gracefoReading.downloadL1b.
+%     gracefoReading.downloadL1a, gracefoReading.downloadL1b and
+%     gracefoReading.downloadItsg.
 %
 %   INPUT
 %     product - string, 1x1
-%                Catalogue id, "GRACEFO-L1A" | "GRACEFO-L1B".
+%                "GRACEFO-L1A" | "GRACEFO-L1B" (catalogue ids) | "ITSG"
+%                (the TU Graz daily products, since 3.1.0).
 %                Required, positional.
 %     caller - string, 1x1
 %                Public function name, used in error and warning
@@ -54,8 +72,10 @@ function [report, summary] = isdcDownload(product, caller, options)
 %                Required, positional.
 %     options - struct, 1x1
 %                The public function's name-value options, fields Mode,
-%                DateRange, Sets, DataPool, DryRun, Transport, Timeout,
-%                Verbose (see gracefoReading.downloadL1b).
+%                DateRange, DataPool, DryRun, Transport, Timeout,
+%                Verbose, and Sets (Level-1, see
+%                gracefoReading.downloadL1b) or Satellites and Products
+%                (ITSG, see gracefoReading.downloadItsg).
 %                Required, positional.
 %
 %   OUTPUT
@@ -110,6 +130,13 @@ function [report, summary] = isdcDownload(product, caller, options)
 %                                            starts
 %     gracefoReading:<caller>:badSets        Sets names a set twice or
 %                                            is empty text
+%     gracefoReading:<caller>:badSatellites  Satellites is empty, names
+%                                            one twice or is empty text
+%                                            (ITSG, since 3.1.0)
+%     gracefoReading:<caller>:badProducts    the same for Products
+%     gracefoReading:<caller>:notOnServer    an asked-for satellite or
+%                                            product folder is not
+%                                            listed (ITSG, since 3.1.0)
 %     gracefoReading:<caller>:noWritableFolder  neither the pool's cache
 %                                            nor tempdir can hold the
 %                                            staging folder (since 2.6.0)
@@ -126,17 +153,18 @@ function [report, summary] = isdcDownload(product, caller, options)
 %     r = gracefoReading.internal.isdcDownload("GRACEFO-L1B", "downloadL1b", o);
 %
 %   See also gracefoReading.downloadL1a, gracefoReading.downloadL1b,
+%            gracefoReading.downloadItsg,
 %            gracefoReading.internal.parseIsdcListing,
 %            gracefoReading.internal.isdcTransport,
 %            gracefoReading.poolFiles, gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v3.0.0
+%   Toolbox:  gracefoReading v3.1.0
 %   Created:  2026-12-02
-%   Updated:  2026-12-03
+%   Updated:  2026-12-05
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
-    product (1,1) string {mustBeMember(product, ["GRACEFO-L1A", "GRACEFO-L1B"])}
+    product (1,1) string {mustBeMember(product, ["GRACEFO-L1A", "GRACEFO-L1B", "ITSG"])}
     caller (1,1) string
     options (1,1) struct
 end
@@ -147,19 +175,11 @@ id = @(s) "gracefoReading:" + caller + ":" + s;
 [first, last, sets, transport] = localCheckOptions(options, id);
 
 pool = gracefoReading.dataPool('DataPool', options.DataPool);
-c = gracefoReading.internal.poolCatalogue();
-e = c([c.id] == product);
-base = extractBefore(e.from, "<yyyy>/");
-level = extractAfter(product, "GRACEFO-L");
-% the release as the catalogue's folder names it ("GRACEFO/L1B/RL04/<yyyy>/")
-releaseTag = string(regexp(e.folder, "RL\d+", 'match', 'once'));
-namePattern = "^gracefo_" + level + "_(\d{4}-\d{2}-\d{2})_" + releaseTag + ...
-    "\.ascii\.([A-Za-z0-9]+)\.tgz$";
-
-listed = localListServer(transport, base, namePattern, pool, e, first, last, sets, id);
+[sources, where] = localSources(product, options, transport, id);
+listed = localListSources(transport, sources, pool, first, last, sets, id);
 [report, reason, fetch] = localPlan(listed, options.Mode);
 if options.Verbose
-    localPrintPlan(caller, base, options, first, last, listed, fetch);
+    localPrintPlan(caller, where, options, first, last, listed, fetch);
 end
 report = localFetchAll(report, listed, reason, fetch, transport, pool, options, id);
 summary = localSummary(report, reason, fetch, pool, clock0, caller, options, id);
@@ -169,9 +189,18 @@ end
 function [first, last, sets, transport] = localCheckOptions(options, id)
 % DateRange as [first, last], Sets checked, the transport to use.
 [first, last] = localRange(options.DateRange, id);
-sets = string(options.Sets);
-if any(strlength(sets) == 0) || numel(unique(sets)) ~= numel(sets)
-    error(id("badSets"), 'Sets must name each set once, e.g. ["noLRI", "LRI"].');
+sets = strings(1, 0);
+if isfield(options, 'Sets')
+    sets = string(options.Sets);
+    if ~isempty(sets)   % empty: every set listed
+        localUniqueText(sets, id("badSets"), 'Sets', '["noLRI", "LRI"]');
+    end
+end
+if isfield(options, 'Satellites')
+    localUniqueText(string(options.Satellites), id("badSatellites"), ...
+        'Satellites', '["GRACEFO-1", "GRACEFO-2"]');
+    localUniqueText(string(options.Products), id("badProducts"), ...
+        'Products', '["kinematicOrbit", "covariance"]');
 end
 transport = options.Transport;
 if isempty(transport)
@@ -179,33 +208,109 @@ if isempty(transport)
 end
 end
 
-function listed = localListServer(transport, base, namePattern, pool, e, first, last, ...
-        sets, id)
-% The archives the server lists for the range and sets, sorted by day
-% and set, with their url and the pool folder they go to.
-top = localListing(transport, base, id);
-years = top.name(top.isFolder & ~cellfun(@isempty, regexp(cellstr(top.name), '^\d{4}$', 'once')));
-years = sort(str2double(years));
-years = years(years >= year(first) & years <= year(last));
+function localUniqueText(v, errId, what, example)
+% Each element named once, none empty, at least one.
+if isempty(v) || any(strlength(v) == 0) || numel(unique(v)) ~= numel(v)
+    error(errId, '%s must name each element once, e.g. %s.', what, example);
+end
+end
 
-rows = cell(numel(years), 1);
-for k = 1:numel(years)
-    url = base + string(years(k)) + "/";
-    lst = localListing(transport, url, id, true);
-    lst = lst(~lst.isFolder, :);
-    tok = regexp(cellstr(lst.name), char(namePattern), 'tokens', 'once');
-    isArchive = ~cellfun(@isempty, tok);
-    lst = lst(isArchive, :);
-    if isempty(lst)
+function [sources, where] = localSources(product, options, transport, id)
+% The server folders whose children are year folders, each with the
+% pool folder its files go to and the rule that reads day and set from
+% a file name. Everything comes from the catalogue
+% (gracefoReading.internal.poolCatalogue), so a file lands exactly where
+% the readers look for it.
+c = gracefoReading.internal.poolCatalogue();
+sources = struct('base', {}, 'folder', {}, 'match', {});
+if product == "ITSG"
+    e = c([c.id] == "ITSG-kinematic");
+    root = extractBefore(e.from, "<sat>/");
+    folder = c([c.id] == "ITSG-other").folder;   % ITSG/operational/<sat>/<product>/<yyyy>/
+    sats = string(options.Satellites);
+    prods = string(options.Products);
+    onServer = localFolders(transport, root, id);
+    localRequire(sats, onServer, root, "satellite", id);
+    for s = reshape(sats, 1, [])
+        satProducts = localFolders(transport, root + s + "/", id);
+        localRequire(prods, satProducts, root + s + "/", "product", id);
+        for q = reshape(prods, 1, [])
+            sources(end+1) = struct('base', root + s + "/" + q + "/", ...
+                'folder', replace(replace(folder, "<sat>", s), "<product>", q), ...
+                'match', @(names) localMatchItsg(names, s, s + "/" + q)); %#ok<AGROW>
+        end
+    end
+    where = root + " (" + strjoin(sats, ", ") + "; " + strjoin(prods, ", ") + ")";
+else
+    e = c([c.id] == product);
+    base = extractBefore(e.from, "<yyyy>/");
+    level = extractAfter(product, "GRACEFO-L");
+    % the release as the catalogue's folder names it ("GRACEFO/L1B/RL04/<yyyy>/")
+    releaseTag = string(regexp(e.folder, "RL\d+", 'match', 'once'));
+    namePattern = "^gracefo_" + level + "_(\d{4}-\d{2}-\d{2})_" + releaseTag + ...
+        "\.ascii\.([A-Za-z0-9]+)\.tgz$";
+    sources(1) = struct('base', base, 'folder', e.folder, ...
+        'match', @(names) localMatchL1(names, namePattern));
+    where = base;
+end
+end
+
+function names = localFolders(transport, url, id)
+% The sub-folder names an index page lists.
+lst = localListing(transport, url, id);
+names = lst.name(lst.isFolder);
+end
+
+function localRequire(asked, offered, url, what, id)
+% Every asked-for folder must be on the server: refuse before any
+% download rather than mirror less than was asked for.
+absent = asked(~ismember(asked, offered));
+if ~isempty(absent)
+    error(id("notOnServer"), 'No %s folder %s on %s. The server lists: %s.', what, ...
+        strjoin("""" + absent + """", ", "), url, strjoin(offered, ", "));
+end
+end
+
+function [ok, day, set] = localMatchL1(names, namePattern)
+% gracefo_1<A|B>_<yyyy-mm-dd>_RL04.ascii.<set>.tgz
+tok = regexp(cellstr(names), char(namePattern), 'tokens', 'once');
+ok = ~cellfun(@isempty, tok);
+day = NaT(numel(names), 1);
+set = strings(numel(names), 1);
+if any(ok)
+    tok = string(vertcat(tok{ok}));
+    day(ok) = datetime(tok(:, 1), 'InputFormat', 'yyyy-MM-dd');
+    set(ok) = tok(:, 2);
+end
+end
+
+function [ok, day, set] = localMatchItsg(names, satellite, label)
+% <satellite>_<product>_<yyyy-mm-dd>.txt.gz, read by the one naming rule
+% of the toolbox (gracefoReading.internal.parseItsgFileName). The product
+% segment is not compared with the folder: the covariance folder holds
+% <sat>_kinematicOrbitCovariance_<date>.txt.gz.
+n = numel(names);
+ok = false(n, 1);
+day = NaT(n, 1);
+for k = 1:n
+    if ~endsWith(names(k), ".txt.gz")
         continue
     end
-    tok = string(vertcat(tok{isArchive}));
-    lst.day = datetime(tok(:, 1), 'InputFormat', 'yyyy-MM-dd');
-    lst.set = tok(:, 2);
-    lst.url = url + lst.name;
-    lst.folder = repmat(pool + filesep + replace(strip(replace(e.folder, ...
-        "<yyyy>", string(years(k))), 'right', '/'), "/", filesep), height(lst), 1);
-    rows{k} = lst;
+    [~, s, d, good] = gracefoReading.internal.parseItsgFileName(names(k));
+    if good && string(s) == satellite
+        ok(k) = true;
+        day(k) = d;
+    end
+end
+set = repmat(label, n, 1);
+end
+
+function listed = localListSources(transport, sources, pool, first, last, sets, id)
+% The files the server lists for the range and sets, sorted by day and
+% set, with their url and the pool folder they go to.
+rows = cell(numel(sources), 1);
+for k = 1:numel(sources)
+    rows{k} = localListSource(transport, sources(k), pool, first, last, id);
 end
 listed = vertcat(rows{:});
 if isempty(listed)
@@ -220,6 +325,36 @@ if ~isempty(sets)
     keep = keep & ismember(listed.set, sets);
 end
 listed = sortrows(listed(keep, :), {'day', 'set'});
+end
+
+function listed = localListSource(transport, src, pool, first, last, id)
+% One source: its year folders in the range, then the files of each.
+top = localListing(transport, src.base, id);
+years = top.name(top.isFolder & ~cellfun(@isempty, regexp(cellstr(top.name), '^\d{4}$', 'once')));
+years = sort(str2double(years));
+years = years(years >= year(first) & years <= year(last));
+
+rows = cell(numel(years), 1);
+for k = 1:numel(years)
+    url = src.base + string(years(k)) + "/";
+    lst = localListing(transport, url, id, true);
+    lst = lst(~lst.isFolder, :);
+    if isempty(lst)
+        continue
+    end
+    [ok, day, set] = src.match(lst.name);
+    lst = lst(ok, :);
+    if isempty(lst)
+        continue
+    end
+    lst.day = day(ok);
+    lst.set = set(ok);
+    lst.url = url + lst.name;
+    lst.folder = repmat(pool + filesep + replace(strip(replace(src.folder, ...
+        "<yyyy>", string(years(k))), 'right', '/'), "/", filesep), height(lst), 1);
+    rows{k} = lst;
+end
+listed = vertcat(rows{:});
 end
 
 function [report, reason, fetch] = localPlan(listed, mode)
@@ -239,17 +374,17 @@ report = table(file, listed.url, listed.day, listed.set, listed.modified, ...
     "bytes", "reason", "status", "message"]);
 end
 
-function localPrintPlan(caller, base, options, first, last, listed, fetch)
-% The plan line: archives listed, to download, volume.
+function localPrintPlan(caller, where, options, first, last, listed, fetch)
+% The plan line: files listed, to download, volume.
 n = height(listed);
 if isempty(options.DateRange)
     span = "all days";
 else
     span = string(first, 'yyyy-MM-dd') + " to " + string(last, 'yyyy-MM-dd');
 end
-fprintf(['%s: %d archive(s) listed on %s (%s, Mode "%s"); ', ...
+fprintf(['%s: %d file(s) listed on %s (%s, Mode "%s"); ', ...
     '%d to download (~%s), %d current.\n'], ...
-    caller, n, base, span, options.Mode, nnz(fetch), ...
+    caller, n, where, span, options.Mode, nnz(fetch), ...
     localFormatBytes(sum(listed.sizeBytes(fetch))), nnz(~fetch));
 end
 

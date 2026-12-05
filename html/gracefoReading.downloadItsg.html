@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>gracefoReading.downloadItsg</title>
+<style>
+body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 0 2em 3em 2em;
+       color: #212121; max-width: 62em; }
+h1 { font-size: 1.6em; font-weight: normal; color: #b33; border-bottom: 1px solid #ccc;
+     padding-bottom: 0.2em; margin-top: 1em; }
+h2 { font-size: 1.2em; color: #333; margin-top: 1.6em; border-bottom: 1px solid #eee; }
+p.purpose { font-size: 1.05em; color: #444; }
+pre.syntax, pre.example { background: #f5f5f5; border: 1px solid #e0e0e0;
+     padding: 0.7em 1em; border-radius: 4px; overflow-x: auto;
+     font-family: Consolas, Monaco, monospace; font-size: 0.92em; }
+p.excap { margin-bottom: 0.2em; font-weight: bold; font-size: 0.92em; color: #444; }
+table.args { border-collapse: collapse; width: 100%; margin: 0.6em 0; }
+table.args th { background: #f0f0f0; text-align: left; padding: 0.4em 0.6em;
+     border: 1px solid #ddd; font-size: 0.88em; }
+table.args td { padding: 0.4em 0.6em; border: 1px solid #ddd; font-size: 0.88em;
+     vertical-align: top; }
+td.mono, code { font-family: Consolas, Monaco, monospace; }
+ul.fields { margin: 0.3em 0 0 0; padding-left: 1.1em; font-size: 0.95em; }
+ul.limits li { margin-bottom: 0.35em; }
+div.footer { margin-top: 3em; padding-top: 0.6em; border-top: 1px solid #ccc;
+     color: #888; font-size: 0.8em; }
+a { color: #06c; text-decoration: none; }
+a:hover { text-decoration: underline; }
+</style></head><body>
+<h1>gracefoReading.downloadItsg</h1>
+<p class="purpose">Download TU Graz (ITSG) daily orbit products into the data pool.</p>
+<h2>Syntax</h2>
+<pre class="syntax">report = gracefoReading.downloadItsg()
+report = gracefoReading.downloadItsg(Name, Value)
+[report, summary] = gracefoReading.downloadItsg(___)</pre>
+<h2>Description</h2>
+<p>Downloads (since 3.1.0) the daily operational orbit products of the Institute of Geodesy, TU Graz (ITSG) over HTTPS from</p>
+<p>https://ftp.tugraz.at/pub/ITSG/satelliteOrbitProducts/operational/ &lt;sat&gt;/&lt;product&gt;/&lt;yyyy&gt;/</p>
+<p>into the data pool, exactly as a download by hand would put them (docs/DATA_POOL.md section 2 and table 6.1):</p>
+<p>&lt;pool&gt;/ITSG/operational/&lt;sat&gt;/&lt;product&gt;/&lt;yyyy&gt;/&lt;sat&gt;_&lt;name&gt;_&lt;yyyy-mm-dd&gt;.txt.gz</p>
+<p>where gracefoReading.findItsgFiles and readItsgProductMulti then read them. Nothing is unpacked or renamed. It is the ITSG counterpart of gracefoReading.downloadL1b and shares its engine, so modes, checks and report behave the same. Which files exist is read from the server&#x27;s directory index.</p>
+<p>Products, as the server&#x27;s folders name them (README of the server, revised 2025-10-16), all daily, one .txt.gz per satellite and day: &quot;kinematicOrbit&quot;        kinematic orbit, epochs as measured (not equidistant) - the default &quot;covariance&quot;            its epoch-wise covariance; the files are named &lt;sat&gt;_kinematicOrbitCovariance_ &lt;date&gt;.txt.gz &quot;reducedDynamicOrbit&quot;   reduced-dynamic orbit, 10 s &quot;attitude&quot;              attitude, 10 s &quot;nonConservativeForces&quot; non-conservative accelerations, 10 s kinematicOrbit is gracefoReading&#x27;s product (docs/DATA_POOL.md section 6). reducedDynamicOrbit, attitude and nonConservativeForces are documented by NonGravForces (its section 6, NonGravForces.downloadData); they go to the same folder that toolbox reads, so the two downloaders agree on the files. The monthly neutralDensity product has another layout and is not offered.</p>
+<p>Two modes: &quot;update&quot;  (default) downloads only files that are NEW (not in the pool) or CHANGED (the pool&#x27;s copy has another size than the server lists, or is older than the server&#x27;s modification time). Run it again at any time to bring the pool up to date; current files are not touched. TU Graz reprocesses whole periods (the kinematic orbits of 2020 the server lists were all written on 2026-01-23), and &quot;update&quot; then fetches them again. &quot;all&quot;     downloads every file of the range again and replaces the pool&#x27;s copies. With no DateRange, the range is every day the server holds: for one GRACE-FO satellite&#x27;s kinematic orbits about 1.1 GB (some 3000 files of about 370 KB, 2018 to today). Use &#x27;DryRun&#x27; first to see the list and the volume.</p>
+<p>Each file is written to the pool&#x27;s cache first, checked against the server&#x27;s Content-Length and the gzip signature, and only then moved into the product folder, so an interrupted or failed download never leaves a broken file in the pool. A failure is reported and the remaining files continue.</p>
+<h2>Input Arguments</h2>
+<table class="args"><tr><th>Name</th><th>Type</th><th>Size</th><th>Description</th><th>Options</th><th>Default</th></tr><tr><td class="mono">&#x27;Satellites&#x27;</td><td>string | char</td><td>[1 x S]</td><td>Satellite folders of the server, as it names them. GRACE-FO 1 = C (L1B) = GRACEFO-1, GRACE-FO 2 = D = GRACEFO-2.</td><td>&quot;GRACEFO-1&quot;, &quot;GRACEFO-2&quot;, &quot;GRACE-1&quot;, &quot;GRACE-2&quot;, &quot;CHAMP&quot;, &quot;Swarm-1&quot;, ... (any satellite folder the server lists; an absent one raises notOnServer)</td><td class="mono">[&quot;GRACEFO-1&quot;, &quot;GRACEFO-2&quot;]</td></tr><tr><td class="mono">&#x27;Products&#x27;</td><td>string | char</td><td>[1 x P]</td><td>Product folders, as above.</td><td>&quot;kinematicOrbit&quot;, &quot;covariance&quot;, &quot;reducedDynamicOrbit&quot;, &quot;attitude&quot;, &quot;nonConservativeForces&quot;</td><td class="mono">&quot;kinematicOrbit&quot;</td></tr><tr><td class="mono">&#x27;Mode&#x27;</td><td>string | char</td><td>1x1</td><td>&quot;update&quot; or &quot;all&quot;, as above.</td><td></td><td class="mono">&quot;update&quot;</td></tr><tr><td class="mono">&#x27;DateRange&#x27;</td><td>datetime | string | char | [1 x 2]</td><td>[1 x 1]</td><td>One day or the first and last day (inclusive), as datetime (time of day ignored) or &quot;yyyy-mm-dd&quot; text.</td><td></td><td class="mono">[] (every day on the server)</td></tr><tr><td class="mono">&#x27;DataPool&#x27;</td><td>string | char</td><td>1x1</td><td>Pool root.</td><td></td><td class="mono">&quot;&quot; (DATAPOOL, then the preference astrobayer/dataPool, as gracefoReading.dataPool resolves)</td></tr><tr><td class="mono">&#x27;DryRun&#x27;</td><td>logical</td><td>1x1</td><td>true lists in report (status &quot;planned&quot;) what would be downloaded, without downloading anything; nothing is printed per file.</td><td></td><td class="mono">false</td></tr><tr><td class="mono">&#x27;Timeout&#x27;</td><td>double</td><td>1x1</td><td>Seconds to wait for the server per request.</td><td></td><td class="mono">600</td></tr><tr><td class="mono">&#x27;Verbose&#x27;</td><td>logical</td><td>1x1</td><td>Print one plan line (files listed, to download, volume), then one line per file downloaded and a closing summary line (no summary with DryRun).</td><td></td><td class="mono">true</td></tr><tr><td class="mono">&#x27;Transport&#x27;</td><td>struct</td><td>1x1</td><td>The HTTP operations, fields listing, head, get (function handles, see gracefoReading.internal.isdcTransport). Replaced by the tests so that they never connect.</td><td></td><td class="mono">[] (gracefoReading.internal.isdcTransport)</td></tr></table>
+<h2>Output Arguments</h2>
+<table class="args"><tr><th>Name</th><th>Type</th><th>Size</th><th>Description</th><th>Options</th><th>Default</th></tr><tr><td class="mono">report</td><td>table</td><td>[F x 10]</td><td>One row per listed file of the range, sorted by day, satellite and product: file (string, path in the pool), url (string), day (datetime), satellite (string), product (string, the server folder), remoteModified (datetime, UTC), bytes (double, the Content-Length for a downloaded row, otherwise the index&#x27;s rounded size, e.g. &quot;368K&quot; = 376832), reason (&quot;new&quot; | &quot;changed&quot; | &quot;current&quot; | &quot;forced&quot;), status (&quot;downloaded&quot; | &quot;skipped&quot; | &quot;planned&quot; | &quot;failed&quot;), message (string, why a row failed).</td><td></td><td class="mono"></td></tr><tr><td class="mono">summary</td><td>struct</td><td>1x1</td><td>Counts listed, new, changed, current, forced, downloaded, failed; bytesDownloaded (double); pool (string); seconds (double); ok (logical, true when no row failed).</td><td></td><td class="mono"></td></tr></table>
+<h2>Accuracy and Limitations</h2><ul class="limits">
+<li>The update test uses the index&#x27;s minute-resolution time and rounded size (the page prints Europe/Vienna local time, read as UTC; checked against the HTTP headers of seven files in summer and winter time). A file replaced by one of the same rounded size within the same minute is not seen as changed; Mode &quot;all&quot; then forces it.</li>
+<li>TU Graz publishes no checksums: a file is checked for its length and gzip signature only, and gracefoReading.verifyDataPool reports these files UNLISTED.</li>
+<li>Files are fetched one after the other; an interrupted transfer starts again.</li>
+<li>Files in the pool that the server no longer lists are left alone and not reported.</li>
+<li>Each satellite and product costs one index page per year; DateRange limits the years read.</li>
+</ul>
+<h2>Errors</h2><table class="args"><tr><th>Error identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:downloadItsg:listingFailed</td><td>an index page could not be read</td></tr><tr><td class="mono">gracefoReading:downloadItsg:unparsableListing</td><td>an index page links entries it cannot read</td></tr><tr><td class="mono">gracefoReading:downloadItsg:noListing</td><td>an index page holds no entries</td></tr><tr><td class="mono">gracefoReading:downloadItsg:notOnServer</td><td>a satellite or product folder is not listed</td></tr><tr><td class="mono">gracefoReading:downloadItsg:badDateRange</td><td>DateRange is not one or two days, or ends before it starts</td></tr><tr><td class="mono">gracefoReading:downloadItsg:badSatellites</td><td>Satellites is empty or names one twice</td></tr><tr><td class="mono">gracefoReading:downloadItsg:badProducts</td><td>Products is empty or names one twice</td></tr><tr><td class="mono">gracefoReading:downloadItsg:noWritableFolder</td><td>no staging folder can be written</td></tr><tr><td class="mono">gracefoReading:dataPool:notFolder</td><td>the pool is not a folder</td></tr></table>
+<h2>Warnings</h2><table class="args"><tr><th>Warning identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:downloadItsg:downloadFailed</td><td>at least one file failed (listed in report)</td></tr></table>
+<h2>Examples</h2>
+<pre class="example">% These examples need a data pool (DATAPOOL or the preference
+% astrobayer/dataPool) and a connection to ftp.tugraz.at.</pre>
+<p class="excap">what is missing or changed for January 2020, without download</p>
+<pre class="example">r = gracefoReading.downloadItsg(&#x27;DateRange&#x27;, [&quot;2020-01-01&quot; &quot;2020-01-31&quot;], ...
+   &#x27;DryRun&#x27;, true);
+groupcounts(r, &#x27;reason&#x27;)</pre>
+<p class="excap">kinematic orbits of both GRACE-FO satellites for 2020, then read one month of GRACE-FO 1</p>
+<pre class="example">gracefoReading.downloadItsg(&#x27;DateRange&#x27;, [&quot;2020-01-01&quot; &quot;2020-12-31&quot;]);
+folder = fullfile(gracefoReading.dataPool(), &quot;ITSG&quot;, &quot;operational&quot;, ...
+   &quot;GRACEFO-1&quot;, &quot;kinematicOrbit&quot;);
+files = gracefoReading.findItsgFiles(folder, &quot;kinematicOrbit&quot;, ...
+   &#x27;DateRange&#x27;, [&quot;2020-01-01&quot; &quot;2020-01-31&quot;]);
+[t, xyz] = gracefoReading.readItsgProductMulti(files);</pre>
+<p class="excap">orbit with covariance and the reduced-dynamic orbit of one day</p>
+<pre class="example">gracefoReading.downloadItsg(&#x27;DateRange&#x27;, &quot;2020-01-01&quot;, ...
+   &#x27;Satellites&#x27;, &quot;GRACEFO-2&quot;, ...
+   &#x27;Products&#x27;, [&quot;kinematicOrbit&quot;, &quot;covariance&quot;, &quot;reducedDynamicOrbit&quot;]);</pre>
+<p class="excap">download a month again, replacing the copies</p>
+<pre class="example">gracefoReading.downloadItsg(&#x27;DateRange&#x27;, [&quot;2024-06-01&quot; &quot;2024-06-30&quot;], ...
+   &#x27;Mode&#x27;, &quot;all&quot;);</pre>
+<p class="excap">mirror every kinematic orbit of GRACE-FO, later only what is new</p>
+<pre class="example">gracefoReading.downloadItsg();</pre>
+<h2>See Also</h2><p><a href="gracefoReading.downloadL1b.html"><code>gracefoReading.downloadL1b</code></a>, <a href="gracefoReading.findItsgFiles.html"><code>gracefoReading.findItsgFiles</code></a>, <a href="gracefoReading.readItsgProductMulti.html"><code>gracefoReading.readItsgProductMulti</code></a>, <a href="gracefoReading.readItsgProduct.html"><code>gracefoReading.readItsgProduct</code></a>, <a href="gracefoReading.dataPool.html"><code>gracefoReading.dataPool</code></a></p>
+<div class="footer">gracefoReading v3.1.0 &middot; 2026-12-05 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+</body></html>

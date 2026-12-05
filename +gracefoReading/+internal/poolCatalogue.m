@@ -14,7 +14,9 @@ function c = poolCatalogue()
 %     archive products are read through gracefoReading.poolFiles, which
 %     composes the archive names from folder and files below, and
 %     gracefoReading.downloadL1a/downloadL1b download into folder from
-%     "from" (2.3.0; no setup downloads). setupGraceFOReading prints this
+%     "from" (2.3.0; no setup downloads), and gracefoReading.downloadItsg
+%     (3.1.0) takes the server root from "ITSG-kinematic" and the pool
+%     folder from "ITSG-other". setupGraceFOReading prints this
 %     catalogue with [ok] or [missing] per product, docs/DATA_POOL.md
 %     section 6 shows the same table, and testDataPoolConvention
 %     compares the two.
@@ -91,9 +93,9 @@ function c = poolCatalogue()
 %   See also setupGraceFOReading, gracefoReading.dataPool,
 %            gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v3.0.0
+%   Toolbox:  gracefoReading v3.1.0
 %   Created:  2026-11-28
-%   Updated:  2026-12-03
+%   Updated:  2026-12-05
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 isdc = "https://isdc-data.gfz.de/";

@@ -151,7 +151,10 @@ The authority for this table is `+gracefoReading/+internal/poolCatalogue.m`;
 `tests/testDataPoolConvention.m` checks that the two agree. Download the days or months
 you need from the source and put the files, as they are, in the folder; nothing is
 unpacked or renamed. For the GRACE-FO Level-1 rows, `gracefoReading.downloadL1b` and
-`gracefoReading.downloadL1a` do this.
+`gracefoReading.downloadL1a` do this, and for the ITSG row `gracefoReading.downloadItsg`
+(since 3.1.0; it also fetches the ITSG products of NonGravForces' section 6 into the same
+`ITSG/operational/<sat>/<product>/<yyyy>/` folders when asked, and the kinematic orbits'
+covariance into `ITSG/operational/<sat>/covariance/<yyyy>/`, the server's folder name).
 
 | Folder below the pool | Content | From | Files | Licence |
 |---|---|---|---|---|

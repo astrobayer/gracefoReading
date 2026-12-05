@@ -46,7 +46,7 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
 %
 %   Toolbox:  gracefoReading v3.1.0
 %   Created:  2026-11-28
-%   Updated:  2026-12-04
+%   Updated:  2026-12-05
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties (Constant)
@@ -55,11 +55,12 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
         % stays as it was downloaded; AEI LRI1B v54 in its year folders)
         % and amended 2026-12-04 by the owner (HANDOVER O-20: the ACX2
         % set in section 3; four download functions in section 4, with
-        % gracefoReading.downloadL1b/downloadL1a), the same text in all
-        % ten repositories that carry it:
+        % gracefoReading.downloadL1b/downloadL1a), and amended
+        % 2026-12-05 by the owner (O-76: gracefoReading.downloadItsg in
+        % section 4), the same text in all ten repositories that carry it:
         % the lines from "## 1. One root" up to, not including, "## 6.",
         % trailing blank lines dropped, joined by LF, with one final LF.
-        APPROVED_SHA256 = "3beb07420ed091c1b691fb9fcd3614d5d3a0b74b5a10708cd7eb97038001437e"
+        APPROVED_SHA256 = "d7b421ad93f42416097aeebfde121672b13e79df72a3e068e1e21923ad8b79c8"
     end
 
     properties

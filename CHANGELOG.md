@@ -32,13 +32,15 @@ MINOR: one new public function; nothing existing changes its interface.
   the rules of Europe/Berlin; checked against the HTTP headers of seven files (2026-12-05).
 - `tests/python_reference/isdc_listing.py` reads the `<table>` layout too, converting with
   Europe/Vienna, independently of the MATLAB parser.
-- `docs/DATA_POOL.md` section 6.1 names `downloadItsg`. Section 4 (the shared convention,
-  "four toolboxes have a download function") is **not** changed: amending it is the owner's
-  decision for all ten repositories (as O-20 was).
+- `docs/DATA_POOL.md` section 4, the shared convention, names `gracefoReading.downloadItsg`
+  (owner, 2026-12-05, O-76): the same text and digest `d7b421ad...79c8` go into all ten
+  repositories, one PR each, as for O-20. Section 6.1 gains the row
+  `ITSG/operational/<sat>/covariance/<yyyy>/`, and the catalogue the product
+  `ITSG-covariance` (the setup reports it `[ok]`/`[missing]`).
 
 ### Tests
 
-- New `testDownloadItsg` (10): the parser on two real TU Graz index pages
+- New `testDownloadItsg` (10); `testSetupData/testPresentProductIsOk` asserts the covariance row. `testDownloadItsg`: the parser on two real TU Graz index pages
   (`tests/data/itsg`, read 2026-12-05) against the Python reference and against exact HTTP
   headers in summer and winter time; a simulated server in the `<table>` layout for
   update/again/changed/new, products and the covariance folder, DateRange and DryRun,

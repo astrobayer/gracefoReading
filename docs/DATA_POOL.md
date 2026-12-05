@@ -103,9 +103,10 @@ download function, which you call yourself, and each writes the files exactly as
 download by hand would (section 2): `referenceSystem.downloadData` (EOP, SPICE),
 `shLowLevel.downloadData` (shAnalysis: the ITSG and ICGEM series, TN, DDK, GAX, GravIS,
 the Love numbers and CSR's mascons into `GravityField/`), `NonGravForces.downloadData`
-(NonGravForces' products) and `gracefoReading.downloadL1b` / `gracefoReading.downloadL1a`
-(the GRACE-FO Level-1B and Level-1A archives from ISDC into `GRACEFO/L1B/RL04/` and
-`GRACEFO/L1A/RL04/`).
+(NonGravForces' products) and `gracefoReading.downloadL1b` / `gracefoReading.downloadL1a` /
+`gracefoReading.downloadItsg` (the GRACE-FO Level-1B and Level-1A archives from ISDC into
+`GRACEFO/L1B/RL04/` and `GRACEFO/L1A/RL04/`, and TU Graz's daily orbit products into
+`ITSG/operational/<sat>/<product>/<yyyy>/`).
 
 ## 5. What a setup does
 
@@ -152,9 +153,8 @@ The authority for this table is `+gracefoReading/+internal/poolCatalogue.m`;
 you need from the source and put the files, as they are, in the folder; nothing is
 unpacked or renamed. For the GRACE-FO Level-1 rows, `gracefoReading.downloadL1b` and
 `gracefoReading.downloadL1a` do this, and for the ITSG row `gracefoReading.downloadItsg`
-(since 3.1.0; it also fetches the ITSG products of NonGravForces' section 6 into the same
-`ITSG/operational/<sat>/<product>/<yyyy>/` folders when asked, and the kinematic orbits'
-covariance into `ITSG/operational/<sat>/covariance/<yyyy>/`, the server's folder name).
+(since 3.1.0, also for the covariance row; it fetches the ITSG products of NonGravForces'
+section 6 into the same `ITSG/operational/<sat>/<product>/<yyyy>/` folders when asked).
 
 | Folder below the pool | Content | From | Files | Licence |
 |---|---|---|---|---|
@@ -162,6 +162,7 @@ covariance into `ITSG/operational/<sat>/covariance/<yyyy>/`, the server's folder
 | `GRACEFO/L1A/RL04/<yyyy>/` | GRACE-FO Level-1A RL04, one archive per day and set, as downloaded | `https://isdc-data.gfz.de/grace-fo/Level-1A/JPL/INSTRUMENT/RL04/<yyyy>/` | `gracefo_1A_<yyyy-mm-dd>_RL04.ascii.noLRI.tgz`, `gracefo_1A_<yyyy-mm-dd>_RL04.ascii.LRI.tgz`, `gracefo_1A_<yyyy-mm-dd>_RL04.ascii.ACX2.tgz` | NASA data policy (no restriction; cite the DOI in each file's header) |
 | `GRACE/L1B/JPL/RL02/<yyyy>/` | GRACE Level-1B RL02 (classic), one archive per day, as downloaded | `https://isdc-data.gfz.de/grace/Level-1B/JPL/INSTRUMENT/RL02/<yyyy>/` | `grace_1B_<yyyy-mm-dd>_02.tar.gz` | NASA data policy (no restriction; cite the DOI in each file's header) |
 | `ITSG/operational/<sat>/kinematicOrbit/<yyyy>/` | ITSG (TU Graz) operational kinematic orbits, one .gz file per day | `https://ftp.tugraz.at/pub/ITSG/satelliteOrbitProducts/operational/<sat>/kinematicOrbit/<yyyy>/` | `<sat>_kinematicOrbit_<yyyy-mm-dd>.txt.gz` | none stated; the server's README grants use and asks for an acknowledgment |
+| `ITSG/operational/<sat>/covariance/<yyyy>/` | ITSG (TU Graz) operational kinematic-orbit covariances, one .gz file per day | `https://ftp.tugraz.at/pub/ITSG/satelliteOrbitProducts/operational/<sat>/covariance/<yyyy>/` | `<sat>_kinematicOrbitCovariance_<yyyy-mm-dd>.txt.gz` | none stated; the server's README grants use and asks for an acknowledgment |
 | `GRACEFO/LRI1B/AEI_v54/<yyyy>/` | AEI alternative LRI1B v54, one tgz per month, as downloaded | `https://wolke7.aei.mpg.de/s/fDbWiMDKzEH56JK, folder v54 RECOMMENDED VERSION/2024-09-01_05Hz RECOMMENDED VERSION/<yyyy>/` | `<yyyy>-month<mm>_RL54_Level1B.tgz` | MIT (the owner, 2026-12-03; the files' header says license N/A) |
 
 `<sat>` is `GRACEFO-1`, `GRACEFO-2` (also `GRACE-1`, `GRACE-2`). A day's GRACE-FO
@@ -182,7 +183,7 @@ The pool holds the one the share marks as recommended, 2024-09-01 at 0.5 Hz (the
 | Folder | Owner | Read by |
 |---|---|---|
 | the Level-1 and AEI folders of 6.1 | gracefoReading | `poolFiles` (the archives of a day), `findL1bFiles` (any folder a caller names, loose files or archives), `readL1b`, `readL1bMulti` |
-| `ITSG/operational/<sat>/kinematicOrbit/<yyyy>/` | gracefoReading | `readItsgProduct`, `readItsgProductMulti`, `findItsgFiles` |
+| `ITSG/operational/<sat>/kinematicOrbit/<yyyy>/`, `ITSG/operational/<sat>/covariance/<yyyy>/` | gracefoReading | `readItsgProduct`, `readItsgProductMulti`, `findItsgFiles`; `downloadItsg` fetches them |
 | `ITSG/operational/<sat>/<product>/<yyyy>/`, the other products | NonGravForces (its section 6) | `readItsgProduct`, `readItsgProductMulti`, `findItsgFiles` |
 
 The readers take file names; `poolFiles` resolves the pool (section 1) and the setup

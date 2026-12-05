@@ -34,8 +34,8 @@ function [report, summary] = downloadItsg(options)
 %       "reducedDynamicOrbit"   reduced-dynamic orbit, 10 s
 %       "attitude"              attitude, 10 s
 %       "nonConservativeForces" non-conservative accelerations, 10 s
-%     kinematicOrbit is gracefoReading's product (docs/DATA_POOL.md
-%     section 6). reducedDynamicOrbit, attitude and
+%     kinematicOrbit and covariance are gracefoReading's products
+%     (docs/DATA_POOL.md section 6). reducedDynamicOrbit, attitude and
 %     nonConservativeForces are documented by NonGravForces (its
 %     section 6, NonGravForces.downloadData); they go to the same
 %     folder that toolbox reads, so the two downloaders agree on the

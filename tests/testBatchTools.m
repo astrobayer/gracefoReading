@@ -71,7 +71,7 @@ classdef testBatchTools < matlab.unittest.TestCase
 %
 %   Toolbox:  gracefoReading v3.1.0
 %   Created:  2026-08-01
-%   Updated:  2026-12-03
+%   Updated:  2026-12-09
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -352,6 +352,7 @@ classdef testBatchTools < matlab.unittest.TestCase
             % two-line workflow printed in BOTH help blocks raised a
             % size-validation error for K > 1. This is the documented
             % workflow run end to end; it fails on the old declaration.
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             d = testCase.workDir;
             testCase.writeSimple('ACT1B_2020-01-01_C_04.txt', [0; 43200]);
             testCase.writeSimple('ACT1B_2020-01-02_C_04.txt', [86400; 129600]);
@@ -597,4 +598,13 @@ classdef testBatchTools < matlab.unittest.TestCase
         end
 
     end
+end
+
+function localQuietZeroTime(testCase)
+% Suppress gracefoReading:readL1b:zeroTime for the calling test only.
+% Its fixture carries gps_time 0 (the tag epoch 2000-01-01 12:00:00) on
+% purpose; the warning itself is verified in
+% testReadL1b/testZeroTimeWarnsCountsAndDrops (issue #29).
+testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+    'gracefoReading:readL1b:zeroTime'));
 end

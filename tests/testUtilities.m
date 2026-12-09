@@ -65,7 +65,7 @@ classdef testUtilities < matlab.unittest.TestCase
 %
 %   Toolbox:  gracefoReading v3.1.0
 %   Created:  2026-08-01
-%   Updated:  2026-12-04
+%   Updated:  2026-12-09
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -129,6 +129,7 @@ classdef testUtilities < matlab.unittest.TestCase
     methods (Test)
 
         function testMultiConcatenation(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f1 = testCase.writeSimple('day1.txt', [0; 43200], 0);
             f2 = testCase.writeSimple('day2.txt', [86400; 129600], 100);
             [t, obs, aux] = gracefoReading.readL1bMulti([string(f1), string(f2)]);
@@ -142,6 +143,7 @@ classdef testUtilities < matlab.unittest.TestCase
 
         function testMultiRefusesOtherSatelliteOrProduct(testCase)
             % ACT1B of C and D, joined, would read as one series (2.5.0).
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             c1 = testCase.writeSimple('ACT1B_2020-01-01_C_04.txt', [0; 43200], 0);
             d2 = testCase.writeSimple('ACT1B_2020-01-02_D_04.txt', [86400; 129600], 100);
             testCase.verifyError(@() gracefoReading.readL1bMulti([string(c1), string(d2)]), ...
@@ -155,6 +157,7 @@ classdef testUtilities < matlab.unittest.TestCase
         end
 
         function testMultiSingleFileEquivalence(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f1 = testCase.writeSimple('day1.txt', [0; 43200; 86400], 0);
             [t1, o1] = gracefoReading.readL1b(f1);
             [t2, o2, aux2] = gracefoReading.readL1bMulti(string(f1));
@@ -167,6 +170,7 @@ classdef testUtilities < matlab.unittest.TestCase
             % G-01 / O-11, issue #16. A row and a column of the same
             % file names must give the identical result; only the row
             % was accepted before.
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f1 = testCase.writeSimple('day1.txt', [0; 43200], 0);
             f2 = testCase.writeSimple('day2.txt', [86400; 129600], 100);
             row = [string(f1), string(f2)];
@@ -184,6 +188,7 @@ classdef testUtilities < matlab.unittest.TestCase
         end
 
         function testMultiForwardsOptions(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f1 = testCase.writeSimple('day1.txt', [0; 43200], 0);
             f2 = testCase.writeSimple('day2.txt', [86400; 129600], 100);
             t = gracefoReading.readL1bMulti([string(f1), string(f2)], ...
@@ -199,15 +204,19 @@ classdef testUtilities < matlab.unittest.TestCase
             % cross-file monotonicity check, which indexed time(1,1) on the
             % empty concatenation. The contract is now: clean empties, a
             % fully populated aux, and one documented warning.
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f1 = testCase.writeSimple('day1.txt', [0; 43200], 0);
             f2 = testCase.writeSimple('day2.txt', [86400; 129600], 100);
             files = [string(f1), string(f2)];
 
+            [t, obs, aux] = testCase.verifyWarning(@() gracefoReading.readL1bMulti( ...
+                files, 'TimeRange', [51000 51001]), ...
+                'gracefoReading:readL1bMulti:noRecordsInRange');
+            % the message text: evalc keeps it out of the test log,
+            % lastwarn still records it
             lastwarn('', '');
-            [t, obs, aux] = gracefoReading.readL1bMulti(files, ...
-                'TimeRange', [51000 51001]);
+            evalc('gracefoReading.readL1bMulti(files, ''TimeRange'', [51000 51001]);');
             [msg, wid] = lastwarn();
-
             testCase.verifyEqual(wid, 'gracefoReading:readL1bMulti:noRecordsInRange');
             % the message must be derived from the run, not restated
             testCase.verifyTrue(contains(msg, 'TimeRange'), ...
@@ -255,6 +264,7 @@ classdef testUtilities < matlab.unittest.TestCase
             % readL1b returned empties while readL1bMulti crashed on the
             % same input. One file through both paths must now agree
             % exactly - same class, same size, same content, no tolerance.
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f1 = testCase.writeSimple('day1.txt', [0; 43200], 0);
             tr = [datetime(1999,12,31,0,0,0), datetime(1999,12,31,1,0,0)];
             wid = 'gracefoReading:readL1bMulti:noRecordsInRange';
@@ -275,6 +285,7 @@ classdef testUtilities < matlab.unittest.TestCase
             % A caller that requires data converts the documented warning
             % into an error. This is the contract point the issue asked
             % for, so it must be a real identifier and not a bare crash.
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f1 = testCase.writeSimple('day1.txt', [0; 43200], 0);
             wid = 'gracefoReading:readL1bMulti:noRecordsInRange';
             ws = warning('error', wid);   % returns the previous state of wid
@@ -317,6 +328,7 @@ classdef testUtilities < matlab.unittest.TestCase
         end
 
         function testDecodeQualFlagsMeanings(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = testCase.writeSimple('day1.txt', [0; 1], 0);
             [~, ~, aux] = gracefoReading.readL1b(f);
             [bits, report] = gracefoReading.decodeQualFlags(aux);
@@ -334,6 +346,7 @@ classdef testUtilities < matlab.unittest.TestCase
         end
 
         function testQuaternionNormOkAndViolations(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             qGood = [1 0 0 0; 0.5 0.5 0.5 0.5];              % unit norm
             qBad  = [1.001 0 0 0];                            % off by 1e-3
             f = testCase.writeScaLike([qGood; qBad]);
@@ -368,6 +381,7 @@ classdef testUtilities < matlab.unittest.TestCase
         end
 
         function testQuaternionNormNumRecordsAndDeprecatedN(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = testCase.writeScaLike([1 0 0 0; 0.5 0.5 0.5 0.5]);
             [~, obs, aux] = gracefoReading.readL1b(f);
             [~, stats] = gracefoReading.checkQuaternionNorm(obs, aux);
@@ -390,6 +404,7 @@ classdef testUtilities < matlab.unittest.TestCase
         end
 
         function testQuaternionNormWrongProductRaises(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = testCase.writeSimple('day1.txt', [0; 1], 0);
             [~, obs, aux] = gracefoReading.readL1b(f);
             testCase.verifyError(@() gracefoReading.checkQuaternionNorm(obs, aux), ...
@@ -488,4 +503,13 @@ classdef testUtilities < matlab.unittest.TestCase
         end
 
     end
+end
+
+function localQuietZeroTime(testCase)
+% Suppress gracefoReading:readL1b:zeroTime for the calling test only.
+% Its fixture carries gps_time 0 (the tag epoch 2000-01-01 12:00:00) on
+% purpose; the warning itself is verified in
+% testReadL1b/testZeroTimeWarnsCountsAndDrops (issue #29).
+testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+    'gracefoReading:readL1b:zeroTime'));
 end

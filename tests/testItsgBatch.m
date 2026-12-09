@@ -48,7 +48,7 @@ classdef testItsgBatch < matlab.unittest.TestCase
 %
 %   Toolbox:  gracefoReading v3.1.0
 %   Created:  2026-09-14
-%   Updated:  2026-12-03
+%   Updated:  2026-12-09
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -281,6 +281,11 @@ classdef testItsgBatch < matlab.unittest.TestCase
             % "these are different products" beats "column 4 changed meaning".
             rd = testCase.writeDay('GRACEFO-1', 'reducedDynamicOrbit', '2020-01-01', 58849, 2);
             kn = testCase.writeDay('GRACEFO-1', 'kinematicOrbit', '2020-01-02', 58850, 2);
+            % writeDay fills columns 4-6 with values, which kinematicOrbit
+            % documents as zero padding: paddingNotZero is expected here
+            % and is tested in testItsgProducts
+            testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+                'gracefoReading:readItsgProduct:paddingNotZero'));
             testCase.verifyError(@() gracefoReading.readItsgProductMulti( ...
                 [string(rd), string(kn)]), ...
                 'gracefoReading:readItsgProductMulti:inconsistentProduct');

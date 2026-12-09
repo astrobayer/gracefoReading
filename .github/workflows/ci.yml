@@ -44,7 +44,7 @@ jobs:
   # in the job's temporary folder, so the runner's Python stays untouched.
   local:
     if: github.event_name == 'pull_request' || inputs.tier == 'fast'
-    uses: astrobayer/ci-actions/.github/workflows/matlab-local.yml@v2.0.0
+    uses: astrobayer/ci-actions/.github/workflows/matlab-local.yml@claude/v2.0.1-git-bash
     with:
       artifact-name: testresults-local
       artifacts: artifacts/
@@ -68,7 +68,7 @@ jobs:
   # through the runner's DATAPOOL, never through the command text.
   realdata:
     if: inputs.tier == 'realdata'
-    uses: astrobayer/ci-actions/.github/workflows/matlab-local.yml@v2.0.0
+    uses: astrobayer/ci-actions/.github/workflows/matlab-local.yml@claude/v2.0.1-git-bash
     with:
       artifact-name: testresults-realdata
       artifacts: artifacts/
@@ -79,7 +79,7 @@ jobs:
   # only (label speed), where its earlier numbers were measured.
   benchmark:
     if: inputs.tier == 'speed'
-    uses: astrobayer/ci-actions/.github/workflows/matlab-local.yml@v2.0.0
+    uses: astrobayer/ci-actions/.github/workflows/matlab-local.yml@claude/v2.0.1-git-bash
     with:
       label: speed
       artifact-name: benchmark

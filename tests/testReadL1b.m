@@ -869,9 +869,13 @@ classdef testReadL1b < matlab.unittest.TestCase
             testCase.verifyEqual(aux.numRecordsZeroTime, 2);
             testCase.verifyEqual(t([2 4], :), repmat([51544, 43200], 2, 1), 'AbsTol', 1e-9);
 
+            [t, obs2, aux] = testCase.verifyWarning(@() gracefoReading.readL1b(f, ...
+                'DropZeroTime', true, 'TimeFormat', 'gpsns'), ...
+                'gracefoReading:readL1b:zeroTime');
+            % the message text: evalc keeps it out of the test log,
+            % lastwarn still records it
             lastwarn('', '');
-            [t, obs2, aux] = gracefoReading.readL1b(f, 'DropZeroTime', true, ...
-                'TimeFormat', 'gpsns');
+            evalc('gracefoReading.readL1b(f, ''DropZeroTime'', true);');
             [msg, wid] = lastwarn();
             testCase.verifyEqual(wid, 'gracefoReading:readL1b:zeroTime');
             testCase.verifyTrue(contains(msg, '2 of 5') && contains(msg, 'record 2') ...

@@ -22,8 +22,7 @@ benchmark run only when started by hand: Actions → ci → "Run workflow", inpu
 
 | Job | When | What it does | Where |
 |---|---|---|---|
-| `documentation` (Help audit and docs in sync) | every run | `docsrc/sourceIntegrity.py` (including the D1 check: no `websave`, `webread`, `urlread`, ... in any `.m` file), `docsrc/auditHelp.py` (help-text standard) and regeneration of `html/` with a `git diff --exit-code` check | `ubuntu-latest`, Python 3.11 |
-| `local` (local / MATLAB local) | pull request, or `tier=fast` | `runCI('Exit', true)` → every suite in `tests/` except the tags `realdata` and `speed`; JUnit + Cobertura reports in `artifacts/` | self-hosted Windows runner (A8) |
+| `local` (local / MATLAB local) | pull request, or `tier=fast` | first the documentation gates (input `script`, Git Bash): `docsrc/sourceIntegrity.py` (including the D1 check: no `websave`, `webread`, `urlread`, ... in any `.m` file), `docsrc/auditHelp.py` (help-text standard) and regeneration of `html/` with a `git diff --exit-code` check, reportlab in a virtual environment in the job's temporary folder; then `runCI('Exit', true)` → every suite in `tests/` except the tags `realdata` and `speed`; JUnit + Cobertura reports in `artifacts/` | self-hosted Windows runner (A8); no GitHub-hosted job since 2026-12-09 (ci-actions v2.0.0) |
 | `realdata` | `tier=realdata` | `reportPool(); runCI('Tier', "realdata", ...)` → `testRealDataFull`, the full published days in the runner's pool | self-hosted Windows runner |
 | `benchmark` | `tier=speed` | `benchmarkParse`: `readL1b` on one real ACT1B day, printing the per-day and per-year figures that O-7 is decided from; asserts nothing | A8 (label `speed`) |
 

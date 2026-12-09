@@ -1,16 +1,15 @@
 # Continuous integration for the gracefoReading toolbox, on the
-# organisation's shared workflows (CI_GUIDE stage 2): the MATLAB suite runs
-# on the local runner through astrobayer/ci-actions matlab-local, behind its
-# gate; the documentation audit stays on a GitHub-hosted runner.
+# organisation's shared workflow (ci-admin CI_GUIDE): everything runs on the
+# local runner through astrobayer/ci-actions matlab-local v2.0.0, whose
+# admission is a condition GitHub evaluates without a runner. A pull request
+# costs no GitHub-hosted minute: the documentation gates run in the same
+# local job, before MATLAB (input `script`), since 2026-12-09.
 #
-# While the repository is private every MATLAB job is local (hosted MATLAB
-# is licensed for public repositories only). Going public (stage 4) adds the
-# hosted suite and lets the local job run only on pool-relevant changes.
-#
-# Required checks: "Help audit and docs in sync", "local / MATLAB local".
+# Required check: "local / MATLAB local".
 #
 # Developed by Matthias Weigelt with the help of Anthropic Claude Opus 5,
-# 2026-08-14; moved to the shared workflows 2026-11-22 (Claude Opus 5.5).
+# 2026-08-14; moved to the shared workflows 2026-11-22, the gates onto the
+# local runner 2026-12-09 (Claude Opus 5.5).
 
 name: ci
 
@@ -36,45 +35,29 @@ permissions:
   pull-requests: read
 
 jobs:
-  documentation:
-    name: Help audit and docs in sync
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: '3.11'
-
-      - name: Install documentation dependencies
-        run: pip install reportlab --quiet
-
-      # Runs first and needs nothing installed. A file that MATLAB
-      # cannot parse must not consume the single self-hosted runner.
-      - name: Gate - source files parse and carry exactly one help block
-        run: python3 docsrc/sourceIntegrity.py
-
-      - name: Audit every help block against the documentation standard
-        run: python3 docsrc/auditHelp.py
-
-      - name: Regenerate documentation and verify it is committed in sync
-        run: |
-          python3 docsrc/generate_docs.py
-          # HTML must be byte-identical; the PDF is binary and timestamped
-          git diff --exit-code -- html/
-
-  # The fast tier (docs/DATA_POOL.md section 5): every suite but those tagged
-  # realdata or speed. It reads only files committed to the repository, never
-  # the pool or the network, and must finish in 5 min or less on A8 (D6); the
-  # timeout is the hard stop.
+  # The fast tier (docs/DATA_POOL.md section 5) after the documentation
+  # gates: every suite but those tagged realdata or speed. It reads only
+  # files committed to the repository, never the pool or the network, and
+  # must finish in 5 min or less on A8 (D6); the timeout is the hard stop.
+  # The gates run first in the same job: a file MATLAB cannot parse fails
+  # them before the suite starts. reportlab goes into a virtual environment
+  # in the job's temporary folder, so the runner's Python stays untouched.
   local:
-    needs: [documentation]
     if: github.event_name == 'pull_request' || inputs.tier == 'fast'
-    uses: astrobayer/ci-actions/.github/workflows/matlab-local.yml@v1.6.0
+    uses: astrobayer/ci-actions/.github/workflows/matlab-local.yml@v2.0.0
     with:
       artifact-name: testresults-local
       artifacts: artifacts/
       timeout-minutes: 8
+      script: |
+        python3 -m venv "$RUNNER_TEMP/docs-venv"
+        PY="$RUNNER_TEMP/docs-venv/Scripts/python"
+        "$PY" -m pip install --quiet --disable-pip-version-check reportlab
+        "$PY" docsrc/sourceIntegrity.py
+        "$PY" docsrc/auditHelp.py
+        "$PY" docsrc/generate_docs.py
+        # HTML must be byte-identical; the PDF is binary and timestamped
+        git diff --exit-code -- html/
       command: |
         addpath('ci'); runCI('Exit', true);
 
@@ -84,9 +67,8 @@ jobs:
   # are otherwise indistinguishable (G-07). The pool path reaches MATLAB
   # through the runner's DATAPOOL, never through the command text.
   realdata:
-    needs: [documentation]
     if: inputs.tier == 'realdata'
-    uses: astrobayer/ci-actions/.github/workflows/matlab-local.yml@v1.6.0
+    uses: astrobayer/ci-actions/.github/workflows/matlab-local.yml@v2.0.0
     with:
       artifact-name: testresults-realdata
       artifacts: artifacts/
@@ -97,10 +79,9 @@ jobs:
   # only (label speed), where its earlier numbers were measured.
   benchmark:
     if: inputs.tier == 'speed'
-    needs: [documentation]
-    uses: astrobayer/ci-actions/.github/workflows/matlab-local.yml@v1.6.0
+    uses: astrobayer/ci-actions/.github/workflows/matlab-local.yml@v2.0.0
     with:
-      labels: '["speed"]'
+      label: speed
       artifact-name: benchmark
       # Save = false: the runner's pathdef.m is never rewritten by CI.
       command: setupGraceFOReading('Save', false); addpath('ci'); benchmarkParse;

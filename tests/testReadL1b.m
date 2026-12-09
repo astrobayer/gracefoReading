@@ -73,7 +73,7 @@ classdef testReadL1b < matlab.unittest.TestCase
 %
 %   Toolbox:  gracefoReading v3.1.0
 %   Created:  2026-08-01
-%   Updated:  2026-12-03
+%   Updated:  2026-12-09
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -292,6 +292,7 @@ classdef testReadL1b < matlab.unittest.TestCase
     methods (Test)
 
         function testBasicShapesAndClassification(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = testCase.writeActLike([0; 43200; 86400]);
             [t, obs, aux] = gracefoReading.readL1b(f);
 
@@ -305,6 +306,7 @@ classdef testReadL1b < matlab.unittest.TestCase
         end
 
         function testTimeEpochAndRollover(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = testCase.writeActLike([0; 43200; 86400]);
             t = gracefoReading.readL1b(f);
             testCase.verifyEqual(t(1,:), [51544, 43200], 'AbsTol', 1e-9);
@@ -369,6 +371,7 @@ classdef testReadL1b < matlab.unittest.TestCase
         function testProdFlagVariableLengthRecords(testCase)
             % Record 1: bits 0+2 set -> mass_a, mass_c present, mass_b NaN
             % Record 2: bit 1 set   -> only mass_b present
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = testCase.writeMasLike([0; 1], [0; 0], ...
                 {'101', '010'}, {[1.0, 3.0], 2.0});
             [~, obs, aux] = gracefoReading.readL1b(f);
@@ -386,6 +389,7 @@ classdef testReadL1b < matlab.unittest.TestCase
             % parser accepted identifier names only, so "TSU Z-" was
             % dropped and the record then had one token too many; the
             % three remaining names collapsed onto two fields.
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             names = {'TSU_Y+', 'TSU_Y-', 'TSU_Z+', 'TSU Z-'};
             f = testCase.writeAhkLike([0; 1], ...
                 {'00001111', '00001001'}, {[21 22 23 24], [25 28]});
@@ -494,6 +498,7 @@ classdef testReadL1b < matlab.unittest.TestCase
 
         function testQualflgStaysBitStringNotNumericZero(testCase)
             % "00000000" must NOT be swallowed as numeric 0.
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = testCase.writeActLike([0; 1], 'Qualflg', "00000010");
             [~, ~, aux] = gracefoReading.readL1b(f);
 
@@ -505,6 +510,7 @@ classdef testReadL1b < matlab.unittest.TestCase
         end
 
         function testApplyQualityFlags(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = fullfile(testCase.workDir, 'ACT1B_flags.txt');
             fid = fopen(f, 'wt');
             fprintf(fid, ['header:\n  dimensions:\n    num_records: 3\n', ...
@@ -523,6 +529,7 @@ classdef testReadL1b < matlab.unittest.TestCase
         end
 
         function testTimeRangeFiltering(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = testCase.writeActLike((0:3600:86400)');   % 25 records
             tr = [51544 + 43200/86400, 51544 + 50400/86400];  % first 2h
             [t, obs] = gracefoReading.readL1b(f, 'TimeRange', tr);
@@ -534,6 +541,7 @@ classdef testReadL1b < matlab.unittest.TestCase
         end
 
         function testTimeFormatDatetime(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = testCase.writeActLike([0; 86400]);
             t = gracefoReading.readL1b(f, 'TimeFormat', 'datetime');
 
@@ -545,6 +553,7 @@ classdef testReadL1b < matlab.unittest.TestCase
         end
 
         function testLegacyHeaderStyleStillSupported(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = testCase.writeLegacyStyle([0; 100]);
             [t, obs, aux] = gracefoReading.readL1b(f);
             testCase.verifyEqual(aux.obsNames, {'obs_value'});
@@ -553,6 +562,7 @@ classdef testReadL1b < matlab.unittest.TestCase
         end
 
         function testTimeVariableOverride(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = testCase.writeMasLike([0; 100], [0; 0], {'001','001'}, {1.0, 2.0});
             [t, ~, aux] = gracefoReading.readL1b(f, ...
                 'TimeVariable', 'time_intg+time_frac');
@@ -612,6 +622,7 @@ classdef testReadL1b < matlab.unittest.TestCase
         end
 
         function testGzipMatchesPlain(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = testCase.writeActLike([0; 43200; 86400]);
             gz = gzip(f, testCase.workDir); gz = gz{1};
             [t1, o1] = gracefoReading.readL1b(f);
@@ -674,6 +685,7 @@ classdef testReadL1b < matlab.unittest.TestCase
         function testGpsnsTimeFormatExactness(testCase)
             % int64 nanoseconds must be exact integer arithmetic:
             % 631112399 s + 990452 us -> 631112399990452000 ns.
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = testCase.writeMasLike([631112399; 631115999], ...
                 [990452; 990412], {'001','001'}, {1.0, 2.0});
             tns = gracefoReading.readL1b(f, 'TimeFormat', 'gpsns');
@@ -689,6 +701,7 @@ classdef testReadL1b < matlab.unittest.TestCase
         end
 
         function testQualityBitMaskSelective(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = fullfile(testCase.workDir, 'ACT1B_mask.txt');
             fid = fopen(f, 'wt');
             fprintf(fid, ['header:\n  dimensions:\n    num_records: 3\n', ...
@@ -715,6 +728,7 @@ classdef testReadL1b < matlab.unittest.TestCase
         end
 
         function testCacheRoundtrip(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = testCase.writeActLike([0; 43200; 86400]);
             cacheDir = fullfile(testCase.workDir, 'cache');
 
@@ -744,7 +758,9 @@ classdef testReadL1b < matlab.unittest.TestCase
 
             % content change -> different key -> fresh parse
             fid = fopen(f, 'at'); fprintf(fid, '90000 C 1e-6 2e-6 3e-6 23 00000000\n'); fclose(fid);
-            [~, o3, a3] = gracefoReading.readL1b(f, 'CacheDir', cacheDir);
+            % 4 records under the unchanged num_records: 3 -> recordCountMismatch
+            [~, o3, a3] = testCase.verifyWarning(@() gracefoReading.readL1b(f, ...
+                'CacheDir', cacheDir), 'gracefoReading:readL1b:recordCountMismatch');
             testCase.verifyFalse(a3.cacheHit);
             testCase.verifySize(o3, [4, 3]);
             testCase.verifyEqual(numel(dir(fullfile(cacheDir, '*.mat'))), 2);
@@ -888,6 +904,7 @@ classdef testReadL1b < matlab.unittest.TestCase
         end
 
         function testBadTimeRangeIsRefused(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = testCase.writeActLike((0:3600:7200)');
             for tr = {[51544 NaN], 51544.5, [NaT NaT], [1 2 3]}
                 testCase.verifyError(@() gracefoReading.readL1b(f, 'TimeRange', tr{1}), ...
@@ -901,6 +918,7 @@ classdef testReadL1b < matlab.unittest.TestCase
         function testTimeRangeWithTimeZoneIsRefused(testCase)
             % 2.6.0: a zoned datetime used to reach MATLAB's own
             % zoned/unzoned arithmetic error; the bounds are GPS time
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             f = testCase.writeActLike((0:3600:7200)');
             tr = datetime(2000, 1, 1, [12 13], 0, 0, 'TimeZone', 'UTC');
             try
@@ -963,6 +981,7 @@ classdef testReadL1b < matlab.unittest.TestCase
         end
 
         function testLargeFileSmokeTest(testCase)
+            localQuietZeroTime(testCase);   % fixture uses tag 0
             n = 20000;
             f = testCase.writeActLike((0:n-1)');
             ticId = tic;
@@ -984,4 +1003,13 @@ function varargout = localReadNoWarn(f)
 ws = warning('off', 'gracefoReading:readL1b:classicExperimental');
 cln = onCleanup(@() warning(ws));
 [varargout{1:nargout}] = gracefoReading.readL1b(f);
+end
+
+function localQuietZeroTime(testCase)
+% Suppress gracefoReading:readL1b:zeroTime for the calling test only.
+% Its fixture carries gps_time 0 (the tag epoch 2000-01-01 12:00:00) on
+% purpose; the warning itself is verified in
+% testReadL1b/testZeroTimeWarnsCountsAndDrops (issue #29).
+testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+    'gracefoReading:readL1b:zeroTime'));
 end

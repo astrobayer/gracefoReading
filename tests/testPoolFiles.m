@@ -51,7 +51,7 @@ classdef testPoolFiles < matlab.unittest.TestCase
 %     results = runtests('testPoolFiles');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v3.1.0
+%   Toolbox:  gracefoReading v3.1.1
 %   Created:  2026-12-01
 %   Updated:  2026-12-02
 %   Author:   Matthias Weigelt with support of Anthropic Claude

@@ -1,5 +1,21 @@
 # Changelog — gracefoReading
 
+## 3.1.1 — 2026-12-10
+
+PATCH: tests and a static gate only; no function changes.
+
+### Changed
+
+- ci-admin CI_GUIDE D-27 (a test's tier follows from what it protects): each of the nine
+  `testRealDataFull` points, the realdata tier on whole days from the pool, names the fast test
+  that runs its code path at the same tolerance on a committed excerpt
+  (`% Representative: <class>/<method>`): the same-named `testRealData` point for ACT1B, GNV1B,
+  SCA1B, KBR1B, LRI1B, AHK1B, LHK1B and ACH1B, and
+  `testItsgProducts/testExactEpochsOfKinematicAndGriddedProducts` for the kinematic jitter.
+- `docsrc/sourceIntegrity.py` check 5: a test tagged `realdata` or `speed` without a
+  representative, with one that does not exist or is itself deep, or tagged with both, is a
+  finding. A self-test on a constructed tree runs first. The fast tier is unchanged (275).
+
 ## 3.1.0 — 2026-12-05
 
 MINOR: one new public function; nothing existing changes its interface.

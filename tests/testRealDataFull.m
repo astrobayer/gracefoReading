@@ -12,7 +12,12 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 %     sub-microsecond clock departures of the kinematic orbit.
 %
 %     It never runs on a pull request: CI runs it only when started by
-%     hand (ci.yml, workflow_dispatch, tier = realdata). Every point
+%     hand (ci.yml, workflow_dispatch, tier = realdata). Each point names
+%     its representative, the fast test that runs the same code path at
+%     the same tolerance on a committed excerpt (ci-admin CI_GUIDE D-27,
+%     kind D3; checked by docsrc/sourceIntegrity.py, check 5). The
+%     kinematic jitter is a property of the day, not of the code: its
+%     representative reads an epoch 213 ns before midnight exactly. Every point
 %     skips by assumption when its file is absent from the pool, so a
 %     run without a pool passes and covers nothing; ci/reportPool names
 %     what was found before the suite runs.
@@ -51,7 +56,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 %     results = runtests('testRealDataFull');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v3.1.0
+%   Toolbox:  gracefoReading v3.1.1
 %   Created:  2026-11-29
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -206,6 +211,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
     methods (Test)
 
         function testACT1B(testCase)
+            % Representative: testRealData/testACT1B
             f = testCase.requireFile('ACT1B_2020-01-01_C_04.txt');
             [t, obs, aux] = gracefoReading.readL1b(f);
 
@@ -224,6 +230,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 
 
         function testGNV1B(testCase)
+            % Representative: testRealData/testGNV1B
             f = testCase.requireFile('GNV1B_2020-01-01_C_04.txt');
             [t, obs, aux] = gracefoReading.readL1b(f);
 
@@ -238,6 +245,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 
 
         function testSCA1B(testCase)
+            % Representative: testRealData/testSCA1B
             f = testCase.requireFile('SCA1B_2020-01-01_C_04.txt');
             [t, obs, aux] = gracefoReading.readL1b(f);
 
@@ -255,6 +263,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 
 
         function testKBR1B(testCase)
+            % Representative: testRealData/testKBR1B
             f = testCase.requireFile('KBR1B_2020-01-01_Y_04.txt');
             [t, obs, aux] = gracefoReading.readL1b(f);
 
@@ -267,6 +276,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 
 
         function testLRI1B(testCase)
+            % Representative: testRealData/testLRI1B
             f = testCase.requireFile('LRI1B_2020-01-01_Y_04.txt');
             [t, obs, aux] = gracefoReading.readL1b(f);
 
@@ -277,6 +287,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 
 
         function testAHK1B(testCase)
+            % Representative: testRealData/testAHK1B
             % G-04 / V-13, issue #19. The accelerometer housekeeping
             % product: which columns a record carries is set by
             % prod_flag, and its declared names are not all MATLAB
@@ -349,6 +360,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 
 
         function testLHK1B(testCase)
+            % Representative: testRealData/testLHK1B
             % G-04 / V-14, issue #19. LHK1B is the LRI housekeeping
             % product; V-14 closed on it carrying LRI temperatures and
             % NO solar-array temperature, which is why L-09 takes the
@@ -385,6 +397,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 
 
         function testACH1B(testCase)
+            % Representative: testRealData/testACH1B
             % The full published GRACE D day of the hybrid transplant
             % accelerometer; testRealData reads its first 120 records.
             f = testCase.requireFile('ACH1B_2020-01-01_D_04.txt');
@@ -402,6 +415,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
         end
 
         function testFullDayKinematicJitter(testCase)
+            % Representative: testItsgProducts/testExactEpochsOfKinematicAndGriddedProducts
             % Needs the whole published day: the +-291 ns receiver-clock
             % variation does not occur inside the first 60 records.
             % One authority for the pool AND for the layout below it:

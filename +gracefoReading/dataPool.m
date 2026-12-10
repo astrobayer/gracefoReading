@@ -69,7 +69,7 @@ function [pool, source] = dataPool(options)
 %   See also setupGraceFOReading,
 %            gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v3.1.0
+%   Toolbox:  gracefoReading v3.1.1
 %   Created:  2026-11-28
 %   Updated:  2026-11-30
 %   Author:   Matthias Weigelt with support of Anthropic Claude

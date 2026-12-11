@@ -59,9 +59,9 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
         % 2026-12-05 by the owner (O-76: gracefoReading.downloadItsg in
         % section 4), and revised 2026-12-11 by the owner's decision
         % (sections 1, 4 and 5: setup_<reponame>.m, runTest_<reponame>.m,
-        % absolute paths, nothing looked up; PENDING the owner's approval
-        % of this text with the pilot pull request of gracefoReading
-        % 4.0.0, then the same text in every repository that carries it):
+        % absolute paths, nothing looked up; approved by the owner on
+        % 2026-12-11 with the pilot pull request of gracefoReading 4.0.0,
+        % #68), the same text in every repository that carries it:
         % the lines from "## 1. One root" up to, not including, "## 6.",
         % trailing blank lines dropped, joined by LF, with one final LF.
         APPROVED_SHA256 = "fe35e54b8fb70de5de82ab3536be18535fcfc3fba19f152e91c2e89f0f995482"

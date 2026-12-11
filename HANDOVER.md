@@ -1,6 +1,6 @@
 # HANDOVER — gracefoReading
 
-**Revision 8.6 · 2026-12-11 · toolbox 3.1.1 → 4.0.0 on `claude/unified-setup-4.0.0` (one setup `setup_gracefoReading`, one test entry point `runTest_gracefoReading`, absolute paths only, nothing looks the pool up; `docs/DATA_POOL.md` sections 1, 4, 5 revised, pending the owner's approval)** · *Revision 8.5 · 2026-12-02 · toolbox 2.2.0 → 2.3.0 on `claude/download-l1a-l1b` (`downloadL1a`/`downloadL1b`, ISDC over HTTPS, all or update; ACX2 in the catalogue)* · *Revision 8.4 · 2026-12-01 · toolbox v2.1.1 → 2.2.0 on `data-pool-as-downloaded` (the pool as downloaded: `gracefoReading.poolFiles`, archives read in place, AEI LRI1B v54; `docs/DATA_POOL.md` sections 1 to 5 as revised 2026-12-01)*
+**Revision 8.6 · 2026-12-11 · toolbox 3.1.1 → 4.0.0 on `claude/unified-setup-4.0.0` (one setup `setup_gracefoReading`, one test entry point `runTest_gracefoReading`, absolute paths only, nothing looks the pool up; `docs/DATA_POOL.md` sections 1, 4, 5 revised and approved by the owner 2026-12-11)** · *Revision 8.5 · 2026-12-02 · toolbox 2.2.0 → 2.3.0 on `claude/download-l1a-l1b` (`downloadL1a`/`downloadL1b`, ISDC over HTTPS, all or update; ACX2 in the catalogue)* · *Revision 8.4 · 2026-12-01 · toolbox v2.1.1 → 2.2.0 on `data-pool-as-downloaded` (the pool as downloaded: `gracefoReading.poolFiles`, archives read in place, AEI LRI1B v54; `docs/DATA_POOL.md` sections 1 to 5 as revised 2026-12-01)*
 
 The single point of truth for this repository. Where this document and a
 general engineering habit disagree, this document is right. Read it

@@ -41,8 +41,8 @@ sections 1, 4 and 5 revised). Section 6.4 of `docs/DATA_POOL.md` is the before/a
   (before, the pool `DATAPOOL` named was used silently). `poolFiles` is unchanged: it has the
   pool. An extraction cache below the searched folder is recognised by its name
   (`cache/gracefoReading`), not by a lookup.
-- `docs/DATA_POOL.md` sections 1 to 5: the text of 2026-12-11, **pending the owner's approval
-  with this pull request**; `testDataPoolConvention` carries its digest.
+- `docs/DATA_POOL.md` sections 1 to 5: the text of 2026-12-11, approved by the owner the same day
+  (pull request #68); `testDataPoolConvention` carries its digest.
 
 ### Added
 

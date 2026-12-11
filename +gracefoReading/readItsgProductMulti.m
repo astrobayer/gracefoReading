@@ -105,6 +105,8 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, options)
 %       roughly 3 million records.
 %
 %   ERRORS
+%     gracefoReading:path:notAbsolute
+%       a file name is a relative path (since 4.0.0)
 %     gracefoReading:readItsgProductMulti:noFiles
 %       the file list is empty
 %     gracefoReading:readItsgProductMulti:inconsistentProduct
@@ -135,16 +137,16 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, options)
 %   See also gracefoReading.findItsgFiles, gracefoReading.readItsgProduct,
 %            gracefoReading.readL1bMulti, gracefoReading.findGaps
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-09-14
-%   Updated:  2026-12-03
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
     % Deliberately unsized: findItsgFiles returns a [K x 1] column, and a
     % (1,:) declaration would reject exactly the call this function exists
     % to serve. Normalised to a row below.
-    fileNames string
+    fileNames string {gracefoReading.internal.mustBeAbsolutePath}
     options.Product (1,1) string = ""
     options.Frame (1,1) string = ""
     options.TimeFormat (1,1) string ...

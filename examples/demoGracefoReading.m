@@ -37,14 +37,15 @@
 %   See also gracefoReading.readL1b, gracefoReading.findGaps,
 %            gracefoReading.findL1bFiles
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-08-01
-%   Updated:  2026-08-14
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 %% Setup
 here = fileparts(mfilename('fullpath'));
-run(fullfile(fileparts(here), 'setupGraceFOReading.m'));
+addpath(fileparts(here));
+setup_gracefoReading('Save', false);     % this session only; nothing is saved
 dataDir = fullfile(fileparts(here), 'tests', 'realdata');
 
 %% Read a product: MAS1B (prod_flag variable-length records)

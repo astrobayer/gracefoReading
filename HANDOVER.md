@@ -1,6 +1,6 @@
 # HANDOVER — gracefoReading
 
-**Revision 8.5 · 2026-12-02 · toolbox 2.2.0 → 2.3.0 on `claude/download-l1a-l1b` (`downloadL1a`/`downloadL1b`, ISDC over HTTPS, all or update; ACX2 in the catalogue)** · *Revision 8.4 · 2026-12-01 · toolbox v2.1.1 → 2.2.0 on `data-pool-as-downloaded` (the pool as downloaded: `gracefoReading.poolFiles`, archives read in place, AEI LRI1B v54; `docs/DATA_POOL.md` sections 1 to 5 as revised 2026-12-01)*
+**Revision 8.6 · 2026-12-11 · toolbox 3.1.1 → 4.0.0 on `claude/unified-setup-4.0.0` (one setup `setup_gracefoReading`, one test entry point `runTest_gracefoReading`, absolute paths only, nothing looks the pool up; `docs/DATA_POOL.md` sections 1, 4, 5 revised, pending the owner's approval)** · *Revision 8.5 · 2026-12-02 · toolbox 2.2.0 → 2.3.0 on `claude/download-l1a-l1b` (`downloadL1a`/`downloadL1b`, ISDC over HTTPS, all or update; ACX2 in the catalogue)* · *Revision 8.4 · 2026-12-01 · toolbox v2.1.1 → 2.2.0 on `data-pool-as-downloaded` (the pool as downloaded: `gracefoReading.poolFiles`, archives read in place, AEI LRI1B v54; `docs/DATA_POOL.md` sections 1 to 5 as revised 2026-12-01)*
 
 The single point of truth for this repository. Where this document and a
 general engineering habit disagree, this document is right. Read it
@@ -21,6 +21,7 @@ gains no preprocessing code from it. Facts live in one place, never in two.
 | | |
 |---|---|
 | Version | **3.0.0 on `main`, tagged v3.0.0** (PR #60, merged 2026-12-04 01:40; `poolFiles:missingArchive`, one version authority, convention amended). PR #60 merged with the temporary `tests/testZzExampleProbe.m`, so v3.0.0 ships that test; it is removed on `main` after v3.0.0 (no version bump: a test file, no change to the toolbox) |
+| Version (branch) | **4.0.0 on `claude/unified-setup-4.0.0`** (2026-12-11), the pilot of the unified setup, test and data rules (see F and CHANGELOG 4.0.0; `docs/DATA_POOL.md` section 6.4 is the before/after table). Predicted fast **287**, deep **296**. Measured on the owner's host (R2026a Update 4, Windows, a copy of the branch in `Downloads\gracefoReading-pilot`) through `runTest_gracefoReading`: fast **287 / 0 / 0** (37.0 s); deep with `DATAPOOL` cleared and no `'DataPool'` **287 passed, 9 filtered, 0 failed**; deep with `'DataPool', "E:\DATAPOOL"` and `DATAPOOL` cleared **296 / 0 / 0** (154.7 s). Path restored after each run, `pathdef.m` not written. The first fast run missed (273 / 14, two defects of this change, fixed; CHANGELOG). Static gates: sourceIntegrity 80 / 0, auditHelp 79 clean, `html/` regenerated. The dependency check of the setup has no row here and is not exercised. CI tier: the PR's run |
 | Version (branch) | **3.1.1 on `claude/d27-representatives`** (2026-12-10): D-27 representatives and check 5 (see F). Tests: no test added or removed; fast tier predicted **275 / 0 / 0**, measured **275 / 0 / 0** on A8 (PR #67, head `adb145d`, job 2 min 45 s, 104.5 s of test time; sourceIntegrity 77 / 0, auditHelp 76 clean) and on the owner's host (R2026a, a clone of the branch in `%TEMP%`, `DATAPOOL` and `READING_DATA_POOL` cleared, `runCI('Coverage', false)`) |
 | Version (branch) | **3.1.0 on `claude/download-itsg`** (2026-12-05): `downloadItsg` and the catalogue product `ITSG-covariance` (TU Graz ITSG daily products over HTTPS, all or update). Fast tier **275 / 0 / 0** on the owner's machine (R2026a Update 4, Windows, fresh clone of the branch, `runCI('Coverage', false)`); one real download of GRACEFO-1 kinematicOrbit + covariance of 2020-01-01 from ftp.tugraz.at into a temporary pool: both `downloaded`, a second run both `current`, the orbit's first 60 records equal `tests/realdata/GRACEFO-1_kinematicOrbit_2020-01-01.txt` exactly. |
 | Tests (3.0.0, CI tier) | **fast 267 / 0 / 0** with the example probe (CI run 47243151172, head `7961448`, A8, R2026a): **265 / 0 / 0** without its two tests (264 + `testUtilities/testVersionComesFromContents`). **Every help EXAMPLE runs:** 42 of 49 blocks RAN, 7 SKIPPED because they need the network or a data pool (`Contents`, `downloadL1a`, `downloadL1b`, `poolFiles`, `verifyDataPool`, `isdcDownload`, `isdcTransport`); the README quick start RAN |
@@ -451,12 +452,15 @@ verdict.
 ## B. How to run
 
 ```matlab
-cd('...\gracefoReading'); setupGraceFOReading
-results = runtests('tests'); disp(table(results))
+cd('...\gracefoReading'); setup_gracefoReading          % the one setup (4.0.0)
+results = runTest_gracefoReading; disp(table(results))   % the one test entry point: fast
+results = runTest_gracefoReading("deep", 'DataPool', "E:\DATAPOOL");   % plus the full days
 ```
 
-`addpath('ci'); runCI('Exit', true)` is the one entry point CI uses; it
-writes `artifacts/` and exits non-zero on red so a batch call fails.
+`runTest_gracefoReading('fast', 'Coverage', true, 'Exit', true)` is what CI runs
+(`ci/runCI.m` through 3.1.1); it writes `artifacts/` and exits non-zero on red so a
+batch call fails. Every function takes absolute paths and looks no data folder up
+(`docs/DATA_POOL.md` section 1); only the tests read `DATAPOOL`.
 
 Licence-free, needs no MATLAB, runs in about a second — use these before
 every push:
@@ -471,8 +475,8 @@ git diff --exit-code -- html/        # the CI byte-identity check
 **CI** (`.github/workflows/ci.yml`), two jobs, both required:
 `documentation` on ubuntu (the three commands above) and `MATLAB suite`
 on the **self-hosted Windows runner**. The five large PO.DAAC products
-are not bundled; their location comes from the repository variable
-`READING_DATA_POOL`, never from this file. Unset variable: the affected
+are not bundled; their location comes from the runner's `DATAPOOL`
+(`READING_DATA_POOL` before 2.1.0), never from this file. Unset variable: the affected
 acceptance points filter themselves out and the count drops.
 
 ---
@@ -690,6 +694,7 @@ The half of it that remains is O-2's writer side, not this.
 
 | date | decision | why |
 |---|---|---|
+| 2026-12-11 | **4.0.0, MAJOR: the pilot of the unified setup, test and data rules for every astrobayer MATLAB toolbox.** (1) one `setup_<reponame>.m` in the root, always saving the path, `Save=false` for CI and tests, dependencies checked and never fetched; (2) one `runTest_<reponame>.m` with the tiers `"fast"` and `"deep"`; (3) no setup downloads, it prints source, files, format and folder per product, and the download functions run only when called, with the absolute folder to fill; (4) every function takes absolute paths, a relative one is refused, nothing looks the pool up, and `dataPool()` is an optional helper (argument, else `DATAPOOL`; the preference `astrobayer/dataPool` is gone). toolboxInstaller is not converted (deprecated). No deprecation wrappers: old entry points are deleted | The owner, 2026-12-11: "The setup of the various repos is currently very confusing. Some do add path permanently, some download data, some do testing, some have a data pool"; the answers to the questions asked that day fixed each point. gracefoReading is the pilot; the other repositories follow the approved pattern, one pull request each. The archive cache of `findL1bFiles`/`verifyDataPool` moved below `tempdir` unless `'DataPool'` is given, because using the pool `DATAPOOL` named was exactly the implicit lookup rule (4) removes |
 | 2026-08-01 | Rewrite as `+gracefoReading`; v1 (`graceReading`, `readGraceFoL1b`) superseded | v1 failed on every real RL04 file |
 | 2026-08-01 | Parsing rules implemented and verified in Python first (`tests/python_reference/validate_realdata.py`) against the seven real 2020-01-01 products, then hardcoded in `testRealData` | an expectation derived from the code it tests proves nothing |
 | 2026-08-14 | `'TimeFormat',"gpsns"` computes int64 GPS nanoseconds by integer arithmetic and never round-trips through double | 2020-era GPS-ns values are ~6.3e17, past double's exact integer range (2^53) |

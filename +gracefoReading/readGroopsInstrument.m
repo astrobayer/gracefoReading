@@ -42,7 +42,8 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %     fileName - string | char, 1x1
 %                Path to a GROOPS ASCII instrument file, plain or
 %                gzip-compressed (.gz), in either dialect.
-%                Validation: mustBeFile. Required, positional.
+%                Validation: an absolute path (since 4.0.0),
+%                mustBeFile. Required, positional.
 %
 %     'TimeFormat' - string, 1x1
 %                Representation of the TIME output, matching
@@ -132,6 +133,8 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %       line; a dialect with another comment marker is not read.
 %
 %   ERRORS
+%     gracefoReading:path:notAbsolute
+%       fileName is a relative path (since 4.0.0)
 %     gracefoReading:readGroopsInstrument:badFormat
 %       first line or header lines not in the expected convention
 %     gracefoReading:readGroopsInstrument:countMismatch
@@ -141,30 +144,30 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %
 %   EXAMPLE
 %     % 1. roundtrip check of the exporter
-%     [t, acc] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');
-%     gracefoReading.writeGroopsInstrument('act.txt', t, acc(:,1:3));
-%     [t2, acc2, info] = gracefoReading.readGroopsInstrument('act.txt');
+%     [t, acc] = gracefoReading.readL1b(fullfile(pwd, 'ACT1B_2020-01-01_C_04.txt'));
+%     gracefoReading.writeGroopsInstrument(fullfile(tempdir, 'act.txt'), t, acc(:,1:3));
+%     [t2, acc2, info] = gracefoReading.readGroopsInstrument(fullfile(tempdir, 'act.txt'));
 %     fprintf('max |dt| = %.3g s\n', ...
 %         max(abs((t2(:,1)-t(:,1))*86400 + t2(:,2)-t(:,2))));
 %
 %     % 2. real GROOPS output: an ITSG orbit, columns named by its legend
 %     [tg, dg, info] = gracefoReading.readGroopsInstrument( ...
-%         'GRACEFO-1_reducedDynamicOrbit_2020-01-01.txt');
+%         fullfile(pwd, 'GRACEFO-1_reducedDynamicOrbit_2020-01-01.txt'));
 %     fprintf('%s: %s\n', info.typeName, strjoin(info.columnNames, ', '));
 %
 %     % 3. exact int64 nanoseconds, for a lossless handoff
 %     tns = gracefoReading.readGroopsInstrument( ...
-%         'GRACEFO-1_kinematicOrbit_2020-01-01.txt', 'TimeFormat', 'gpsns');
+%         fullfile(pwd, 'GRACEFO-1_kinematicOrbit_2020-01-01.txt'), 'TimeFormat', 'gpsns');
 %
 %   See also gracefoReading.writeGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-08-01
-%   Updated:  2026-12-03
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
-    fileName (1,1) string {mustBeFile}
+    fileName (1,1) string {gracefoReading.internal.mustBeAbsolutePath, mustBeFile}
     options.TimeFormat (1,1) string ...
         {mustBeMember(options.TimeFormat, ["mjd", "datetime", "gpsns"])} = "mjd"
 end

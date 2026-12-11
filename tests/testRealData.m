@@ -62,7 +62,7 @@ classdef testRealData < matlab.unittest.TestCase
 %     results = runtests('testRealData');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -76,7 +76,7 @@ classdef testRealData < matlab.unittest.TestCase
             here = fileparts(mfilename('fullpath'));
             codeDir = fileparts(here);   % toolbox root (contains +gracefoReading)
             % only touch the path if the toolbox is not already on it, so a
-            % test run never strips a path set up via setupGraceFOReading
+            % test run never strips a path set up via setup_gracefoReading
             if ~any(strcmp(strsplit(path, pathsep), codeDir))
                 addpath(codeDir);
                 testCase.addTeardown(@() rmpath(codeDir));

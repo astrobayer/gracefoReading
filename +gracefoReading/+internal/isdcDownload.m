@@ -137,6 +137,8 @@ function [report, summary] = isdcDownload(product, caller, options)
 %     gracefoReading:<caller>:notOnServer    an asked-for satellite or
 %                                            product folder is not
 %                                            listed (ITSG, since 3.1.0)
+%     gracefoReading:<caller>:dataPoolRequired  options.DataPool is ""
+%                                              (4.0.0: not looked up)
 %     gracefoReading:<caller>:noWritableFolder  neither the pool's cache
 %                                            nor tempdir can hold the
 %                                            staging folder (since 2.6.0)
@@ -148,7 +150,7 @@ function [report, summary] = isdcDownload(product, caller, options)
 %   EXAMPLE
 %     % internal use only; called by gracefoReading.downloadL1b:
 %     o = struct('Mode', "update", 'DateRange', [], 'Sets', strings(1,0), ...
-%         'DataPool', "", 'DryRun', true, 'Transport', [], 'Timeout', 600, ...
+%         'DataPool', "E:\DATAPOOL", 'DryRun', true, 'Transport', [], 'Timeout', 600, ...
 %         'Verbose', true);
 %     r = gracefoReading.internal.isdcDownload("GRACEFO-L1B", "downloadL1b", o);
 %
@@ -158,9 +160,9 @@ function [report, summary] = isdcDownload(product, caller, options)
 %            gracefoReading.internal.isdcTransport,
 %            gracefoReading.poolFiles, gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-12-02
-%   Updated:  2026-12-05
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -174,6 +176,13 @@ id = @(s) "gracefoReading:" + caller + ":" + s;
 
 [first, last, sets, transport] = localCheckOptions(options, id);
 
+if strlength(options.DataPool) == 0
+    error(id("dataPoolRequired"), ...
+        ['''DataPool'' is required: the absolute path of the existing folder ', ...
+         'to fill (docs/DATA_POOL.md section 1). The pool is not looked up ', ...
+         'since 4.0.0; pass ''DataPool'', gracefoReading.dataPool() to use ', ...
+         'the folder the environment variable DATAPOOL names.']);
+end
 pool = gracefoReading.dataPool('DataPool', options.DataPool);
 [sources, where] = localSources(product, options, transport, id);
 listed = localListSources(transport, sources, pool, first, last, sets, id);

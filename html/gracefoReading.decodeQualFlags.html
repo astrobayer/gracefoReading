@@ -44,13 +44,13 @@ a:hover { text-decoration: underline; }
 <h2>Errors</h2><table class="args"><tr><th>Error identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:decodeQualFlags:flagNotFound</td><td>the requested flag column is not present in aux</td></tr><tr><td class="mono">gracefoReading:decodeQualFlags:notBitString</td><td>the requested column is not a character bit string</td></tr></table>
 <h2>Examples</h2>
 <p class="excap">quality flags of an SCA1B day</p>
-<pre class="example">[t, q, aux] = gracefoReading.readL1b(&#x27;SCA1B_2020-01-01_C_04.txt&#x27;);
+<pre class="example">[t, q, aux] = gracefoReading.readL1b(fullfile(pwd, &#x27;SCA1B_2020-01-01_C_04.txt&#x27;));
 [bits, report] = gracefoReading.decodeQualFlags(aux);
 disp(report)</pre>
 <p class="excap">which MAS1B columns are actually present (prod_flag)</p>
-<pre class="example">[~, ~, auxM] = gracefoReading.readL1b(&#x27;MAS1B_2020-01-01_C_04.txt&#x27;);
+<pre class="example">[~, ~, auxM] = gracefoReading.readL1b(fullfile(pwd, &#x27;MAS1B_2020-01-01_C_04.txt&#x27;));
 [~, rep] = gracefoReading.decodeQualFlags(auxM, &#x27;prod_flag&#x27;);
 disp(rep(rep.fracSet &gt; 0, :))</pre>
 <h2>See Also</h2><p><a href="gracefoReading.readL1b.html"><code>gracefoReading.readL1b</code></a>, <a href="gracefoReading.readL1bMulti.html"><code>gracefoReading.readL1bMulti</code></a></p>
-<div class="footer">gracefoReading v3.1.1 &middot; 2026-12-10 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+<div class="footer">gracefoReading v4.0.0 &middot; 2026-12-11 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
 </body></html>

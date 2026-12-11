@@ -46,7 +46,7 @@ a:hover { text-decoration: underline; }
 <h2>Errors</h2><table class="args"><tr><th>Error identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:findGaps:notSorted</td><td>time not ascending</td></tr><tr><td class="mono">gracefoReading:findGaps:badTimeFormat</td><td>unrecognized time layout</td></tr><tr><td class="mono">gracefoReading:findGaps:nonFiniteTime</td><td>an epoch is NaN, Inf or NaT</td></tr><tr><td class="mono">gracefoReading:findGaps:badNominalRate</td><td>&#x27;NominalInterval&#x27; (or &#x27;NominalRate&#x27;) is not positive and finite (and not NaN)</td></tr><tr><td class="mono">gracefoReading:findGaps:noNominalRate</td><td>the median step is zero; pass &#x27;NominalInterval&#x27;</td></tr><tr><td class="mono">gracefoReading:findGaps:conflictingOptions</td><td>&#x27;NominalInterval&#x27; and its alias &#x27;NominalRate&#x27; both given</td></tr></table>
 <h2>Examples</h2>
 <p class="excap">automatic rate detection on a KBR1B day (5 s nominal)</p>
-<pre class="example">[t, kbr] = gracefoReading.readL1b(&#x27;KBR1B_2020-01-01_Y_04.txt&#x27;);
+<pre class="example">[t, kbr] = gracefoReading.readL1b(fullfile(pwd, &#x27;KBR1B_2020-01-01_Y_04.txt&#x27;));
 [gaps, stats] = gracefoReading.findGaps(t);
 fprintf(&#x27;%d gap(s), %d record(s) missing\n&#x27;, stats.numGaps, stats.totalMissing);</pre>
 <p class="excap">the contiguous segments, for processing each separately</p>
@@ -57,5 +57,5 @@ for s = 1:size(stats.segments, 1)
        s, idx(1), idx(end), numel(idx));
 end</pre>
 <h2>See Also</h2><p><a href="gracefoReading.readL1b.html"><code>gracefoReading.readL1b</code></a>, <a href="gracefoReading.readL1bMulti.html"><code>gracefoReading.readL1bMulti</code></a></p>
-<div class="footer">gracefoReading v3.1.1 &middot; 2026-12-10 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+<div class="footer">gracefoReading v4.0.0 &middot; 2026-12-11 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
 </body></html>

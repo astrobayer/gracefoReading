@@ -121,7 +121,7 @@ function [gaps, stats] = findGaps(time, options)
 %
 %   EXAMPLE
 %     % 1. automatic rate detection on a KBR1B day (5 s nominal)
-%     [t, kbr] = gracefoReading.readL1b('KBR1B_2020-01-01_Y_04.txt');
+%     [t, kbr] = gracefoReading.readL1b(fullfile(pwd, 'KBR1B_2020-01-01_Y_04.txt'));
 %     [gaps, stats] = gracefoReading.findGaps(t);
 %     fprintf('%d gap(s), %d record(s) missing\n', stats.numGaps, stats.totalMissing);
 %
@@ -135,7 +135,7 @@ function [gaps, stats] = findGaps(time, options)
 %
 %   See also gracefoReading.readL1b, gracefoReading.readL1bMulti
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

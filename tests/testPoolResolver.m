@@ -1,33 +1,34 @@
 classdef testPoolResolver < matlab.unittest.TestCase
-%TESTPOOLRESOLVER  gracefoReading.dataPool resolves the pool in the astrobayer order.
+%TESTPOOLRESOLVER  gracefoReading.dataPool returns the pool root from argument or DATAPOOL.
 %
 %   DESCRIPTION
-%     docs/DATA_POOL.md section 1 fixes one order for every toolbox:
-%     the DataPool argument, the environment variable DATAPOOL, the
-%     preference astrobayer/dataPool; otherwise an error with an
-%     identifier. Each point sets exactly the candidates it needs and
-%     clears the others, so the result can only come from the one the
-%     order says.
+%     gracefoReading.dataPool is the optional helper of docs/DATA_POOL.md
+%     section 1 (revised 2026-12-11): it returns the absolute pool root
+%     from the DataPool argument or, without one, from the environment
+%     variable DATAPOOL; otherwise an error with an identifier. Each
+%     point sets exactly the candidates it needs and clears the others,
+%     so the result can only come from the one the order says.
 %
 %     The environment variables are set through EnvironmentVariableFixture
-%     and restored by it. The PREFERENCE is the user's own: every point
-%     records whether astrobayer/dataPool exists and its value before it
-%     runs and puts both back in a teardown, which runs also when the
-%     point fails. A point removes or sets the preference only for its
-%     own duration.
+%     and restored by it. The PREFERENCE astrobayer/dataPool, read
+%     through 3.1.1, is the user's own: the points that prove it is no
+%     longer read record whether it exists and its value before they
+%     run and put both back in a teardown, which runs also when the
+%     point fails.
 %
 %     Run with:
 %       results = runtests('testPoolResolver'); table(results)
 %
 %   COVERAGE
-%     - the argument decides over DATAPOOL, DATAPOOL over the
-%       preference
-%     - READING_DATA_POOL, this toolbox's old name, is not read (2.1.0):
-%       set alone it gives notSet, and it never changes the answer
+%     - the argument decides over DATAPOOL
+%     - the preference astrobayer/dataPool is not read (4.0.0), and
+%       READING_DATA_POOL, this toolbox's old name, is not read (2.1.0):
+%       set alone each gives notSet, and neither changes the answer
 %     - no candidate: notSet; a deciding candidate that is no folder:
 %       notFolder, and it is NOT passed over for a later candidate
-%     - a relative pool comes back absolute; the source output names
-%       the candidate
+%     - a relative pool is refused (path:notAbsolute, 4.0.0), as
+%       argument and as DATAPOOL; "." and ".." of an absolute one are
+%       folded away; the source output names the candidate
 %     - testRealDataFull.resolveFixture finds a Level-1B file inside its
 %       day's archive as downloaded only (2.2.0), not in an unpacked day
 %       folder, the old RawData/tests/realdata or at the root; the ITSG
@@ -44,9 +45,9 @@ classdef testPoolResolver < matlab.unittest.TestCase
 %     results = runtests('testPoolResolver');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-11-28
-%   Updated:  2026-12-01
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -107,7 +108,7 @@ classdef testPoolResolver < matlab.unittest.TestCase
             testCase.verifyEqual(s, "argument");
         end
 
-        function testDatapoolBeforePreference(testCase)
+        function testDatapoolWhenNoArgument(testCase)
             testCase.env(testCase.poolA, testCase.poolC);
             testCase.pref(testCase.poolB);
             [p, s] = testCase.verifyWarningFree(@() gracefoReading.dataPool());
@@ -115,13 +116,16 @@ classdef testPoolResolver < matlab.unittest.TestCase
             testCase.verifyEqual(s, "DATAPOOL");
         end
 
-        function testPreferenceWhenNoDatapool(testCase)
-            % READING_DATA_POOL is set too, and must not change the answer
+        function testPreferenceIsNotRead(testCase)
+            % 4.0.0: no setup stores a data location, so the preference
+            % astrobayer/dataPool alone is no pool at all (and neither
+            % is READING_DATA_POOL, set here too)
             testCase.env("", testCase.poolC);
             testCase.pref(testCase.poolB);
-            [p, s] = testCase.verifyWarningFree(@() gracefoReading.dataPool());
-            testCase.verifyEqual(p, testCase.poolB);
-            testCase.verifyEqual(s, "preference");
+            testCase.verifyError(@() gracefoReading.dataPool(), ...
+                'gracefoReading:dataPool:notSet');
+            [p, s] = gracefoReading.internal.resolvePool("");
+            testCase.verifyEqual([p, s], ["", ""]);
         end
 
         function testOldVariableIsNotRead(testCase)
@@ -203,14 +207,24 @@ classdef testPoolResolver < matlab.unittest.TestCase
     end
 
     methods (Test, TestTags = {'robustness'})
-        function testRelativePoolBecomesAbsolute(testCase)
+        function testRelativePoolIsRefused(testCase)
+            % 4.0.0: a relative folder is refused, as argument and as
+            % DATAPOOL, instead of being resolved against the current
+            % folder; "." and ".." of an absolute one are folded away
             import matlab.unittest.fixtures.CurrentFolderFixture
             testCase.applyFixture(CurrentFolderFixture(testCase.poolA));
             mkdir(fullfile(testCase.poolA, "sub"));
-            p = gracefoReading.dataPool('DataPool', "sub");
-            testCase.verifyEqual(p, string(fullfile(testCase.poolA, "sub")));
-            p2 = gracefoReading.dataPool('DataPool', "./sub/../sub");
-            testCase.verifyEqual(p2, p, '"." and ".." are folded away');
+            testCase.verifyError(@() gracefoReading.dataPool('DataPool', "sub"), ...
+                'gracefoReading:path:notAbsolute');
+            testCase.env("sub", "");
+            testCase.verifyError(@() gracefoReading.dataPool(), ...
+                'gracefoReading:path:notAbsolute');
+            want = string(fullfile(testCase.poolA, "sub"));
+            p = gracefoReading.dataPool('DataPool', fullfile(testCase.poolA, "sub"));
+            testCase.verifyEqual(p, want);
+            p2 = gracefoReading.dataPool('DataPool', ...
+                fullfile(testCase.poolA, ".", "sub", "..", "sub"));
+            testCase.verifyEqual(p2, want, '"." and ".." are folded away');
         end
     end
 end

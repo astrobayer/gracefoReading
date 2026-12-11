@@ -33,6 +33,9 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 %     - LHK1B: 1 169 274 records, the 2 886 space-bearing sensor names
 %     - ACH1B of GRACE D: the full day, angular columns zero throughout
 %     - ITSG kinematic orbit: the receiver-clock driven sampling jitter
+%     - a point whose file is absent is filtered with a message that
+%       names the source, the folder and how to give the data folder
+%       (missingMessage, 4.0.0)
 %
 %   ACCURACY AND LIMITATIONS
 %     - The files are looked up where the catalogue
@@ -56,9 +59,9 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 %     results = runtests('testRealDataFull');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-11-29
-%   Updated:  2026-12-01
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -79,11 +82,11 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 
     methods (Access = private)
         function f = requireFile(testCase, name)
-            % The pool only; skip (assumption) when the day is absent.
+            % The data folder only; filtered (assumption) when the day is
+            % absent, with where the file comes from and where it goes.
             f = testRealDataFull.resolveFixture(name);
-            testCase.assumeTrue(strlength(f) > 0, sprintf( ...
-                ['%s is not in the data pool ("%s"; see docs/DATA_POOL.md ', ...
-                 'section 6); realdata point skipped.'], name, testCase.dataPool));
+            testCase.assumeTrue(strlength(f) > 0, ...
+                testRealDataFull.missingMessage(name, testCase.dataPool));
         end
 
         function verifyGenericInvariants(testCase, t, obs, aux, product)
@@ -126,12 +129,52 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
     end
 
     methods (Static)
+        function msg = missingMessage(name, pool)
+            %MISSINGMESSAGE  What to do about a realdata file that is absent.
+            %
+            % INPUT
+            %   name - string | char, 1x1. Bare file name.
+            %   pool - string, 1x1. The data folder in use, "" when none.
+            %
+            % OUTPUT
+            %   msg - char, [1 x N]. Where the file comes from, the
+            %         folder below the data folder where it is expected
+            %         and how to name the data folder; from the
+            %         catalogue (docs/DATA_POOL.md section 6).
+            name = string(name);
+            from = "the source docs/DATA_POOL.md section 6 names";
+            to = "its product folder";
+            for c = gracefoReading.internal.poolCatalogue()'
+                if any(c.testFiles == name)
+                    from = c.from;
+                    to = "<data folder>/" + c.testFolder;
+                    if c.archived
+                        to = to + " (inside the day's archive, as downloaded: " + ...
+                            strjoin(c.files, ", ") + ")";
+                    end
+                    break
+                end
+            end
+            if strlength(pool) == 0
+                where = "no data folder is set";
+            else
+                where = "the data folder " + pool + " does not hold it";
+            end
+            msg = char(name + ": " + where + "; this point is filtered, not failed. " + ...
+                "Download from " + from + " into " + to + ", keep the file as " + ...
+                "downloaded, and run runTest_gracefoReading(""deep"", 'DataPool', " + ...
+                """<data folder>"") (or set the environment variable DATAPOOL).");
+        end
+
         function pool = resolvePool()
             %RESOLVEPOOL  Location of the data pool, or "".
             %
             % The ORDER is gracefoReading.internal.resolvePool's, the one
-            % authority for it (docs/DATA_POOL.md section 1): DATAPOOL,
-            % then the preference astrobayer/dataPool. The internal resolver is used rather
+            % authority for it (docs/DATA_POOL.md section 1): the
+            % environment variable DATAPOOL, which runTest_gracefoReading
+            % sets from its 'DataPool'. The tests are the one place that
+            % reads it; every function below gets the folder by absolute
+            % path. The internal resolver is used rather
             % than gracefoReading.dataPool because an unset pool must
             % skip the points, not fail them, and must not warn on every
             % test.

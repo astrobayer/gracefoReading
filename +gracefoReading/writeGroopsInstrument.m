@@ -20,8 +20,8 @@ function writeGroopsInstrument(fileName, time, data, options)
 %
 %   INPUT
 %     fileName - string | char, 1x1
-%                Output path; an existing file is overwritten.
-%                Required, positional.
+%                Absolute output path (since 4.0.0); an existing file
+%                is overwritten. Required, positional.
 %
 %     time - double, [N x 2] | datetime, [N x 1]
 %                Epochs as returned by gracefoReading.readL1b: integer
@@ -94,6 +94,8 @@ function writeGroopsInstrument(fileName, time, data, options)
 %       before export.
 %
 %   ERRORS
+%     gracefoReading:path:notAbsolute
+%       fileName is a relative path (since 4.0.0)
 %     gracefoReading:writeGroopsInstrument:sizeMismatch
 %       number of rows of time and data differ, or a numeric time is
 %       not [N x 2]
@@ -106,23 +108,23 @@ function writeGroopsInstrument(fileName, time, data, options)
 %
 %   EXAMPLE
 %     % 1. export the three linear accelerations of one day
-%     [t, acc, aux] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');
-%     gracefoReading.writeGroopsInstrument('act.txt', t, acc(:,1:3));
+%     [t, acc, aux] = gracefoReading.readL1b(fullfile(pwd, 'ACT1B_2020-01-01_C_04.txt'));
+%     gracefoReading.writeGroopsInstrument(fullfile(tempdir, 'act.txt'), t, acc(:,1:3));
 %
 %     % 2. typed record with compact formatting, then verify
-%     gracefoReading.writeGroopsInstrument('act.txt', t, acc(:,1:3), ...
+%     gracefoReading.writeGroopsInstrument(fullfile(tempdir, 'act.txt'), t, acc(:,1:3), ...
 %         'TypeCode', 3, 'NumberFormat', "%.9e");
-%     [t2, d2, info] = gracefoReading.readGroopsInstrument('act.txt');
+%     [t2, d2, info] = gracefoReading.readGroopsInstrument(fullfile(tempdir, 'act.txt'));
 %
 %   See also gracefoReading.readGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-08-01
-%   Updated:  2026-12-03
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
-    fileName (1,1) string
+    fileName (1,1) string {gracefoReading.internal.mustBeAbsolutePath}
     time
     data (:,:) double
     options.TypeCode (1,1) double {mustBeInteger} = 0

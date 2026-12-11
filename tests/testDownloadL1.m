@@ -57,7 +57,7 @@ classdef testDownloadL1 < matlab.unittest.TestCase
 %     results = runtests('testDownloadL1');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-12-02
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -434,6 +434,16 @@ classdef testDownloadL1 < matlab.unittest.TestCase
             testCase.verifyError(@() gracefoReading.downloadL1b('DataPool', ...
                 fullfile(testCase.pool, "absent"), 'Transport', testCase.transport(), ...
                 'Verbose', false), 'gracefoReading:dataPool:notFolder');
+            % 4.0.0: the folder to fill is required and absolute; DATAPOOL
+            % names it here and is not read
+            import matlab.unittest.fixtures.EnvironmentVariableFixture
+            testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', testCase.pool));
+            testCase.verifyError(@() gracefoReading.downloadL1b( ...
+                'Transport', testCase.transport(), 'Verbose', false), ...
+                'gracefoReading:downloadL1b:dataPoolRequired');
+            testCase.verifyError(@() gracefoReading.downloadL1b('DataPool', "absent", ...
+                'Transport', testCase.transport(), 'Verbose', false), ...
+                'gracefoReading:path:notAbsolute');
         end
 
         function testDownloadedArchiveIsReadByPoolFiles(testCase)

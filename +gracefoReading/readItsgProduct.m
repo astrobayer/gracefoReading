@@ -51,7 +51,8 @@ function [time, obs, aux] = readItsgProduct(fileName, options)
 %                Path to an ITSG product file, plain or gzip-compressed
 %                (.gz), named <satellite>_<product>_<date>.txt[.gz] as
 %                published, e.g. GRACEFO-1_kinematicOrbit_2020-01-01.txt.
-%                Validation: mustBeFile. Required, positional.
+%                Validation: an absolute path (since 4.0.0),
+%                mustBeFile. Required, positional.
 %
 %     'Product' - string, 1x1
 %                Override of the product identified from the file name,
@@ -144,6 +145,8 @@ function [time, obs, aux] = readItsgProduct(fileName, options)
 %       readGroopsInstrument).
 %
 %   ERRORS
+%     gracefoReading:path:notAbsolute
+%       fileName is a relative path (since 4.0.0)
 %     gracefoReading:readItsgProduct:columnCountMismatch
 %       the file has fewer columns than the documented product needs
 %
@@ -159,31 +162,31 @@ function [time, obs, aux] = readItsgProduct(fileName, options)
 %   EXAMPLE
 %     % 1. kinematic orbit: three position columns, not nine
 %     [t, pos, aux] = gracefoReading.readItsgProduct( ...
-%         'GRACEFO-1_kinematicOrbit_2020-01-01.txt');
+%         fullfile(pwd, 'GRACEFO-1_kinematicOrbit_2020-01-01.txt'));
 %     fprintf('%s in the %s frame (%s)\n', strjoin(aux.obsNames, ', '), ...
 %         aux.frame, aux.frameSource);
 %
 %     % 2. exact epochs of a receiver-clock-corrected kinematic orbit
 %     tns = gracefoReading.readItsgProduct( ...
-%         'GRACEFO-1_kinematicOrbit_2020-01-01.txt', 'TimeFormat', 'gpsns');
+%         fullfile(pwd, 'GRACEFO-1_kinematicOrbit_2020-01-01.txt'), 'TimeFormat', 'gpsns');
 %     fprintf('sampling is constant: %d\n', numel(unique(diff(tns))) == 1);
 %
 %     % 3. a day of orbit and its epoch-wise covariance
 %     [tk, pos] = gracefoReading.readItsgProduct( ...
-%         'GRACEFO-1_kinematicOrbit_2020-01-01.txt');
+%         fullfile(pwd, 'GRACEFO-1_kinematicOrbit_2020-01-01.txt'));
 %     [tc, cov] = gracefoReading.readItsgProduct( ...
-%         'GRACEFO-1_kinematicOrbitCovariance_2020-01-01.txt');
+%         fullfile(pwd, 'GRACEFO-1_kinematicOrbitCovariance_2020-01-01.txt'));
 %     % cov columns are xx yy zz xy xz yz in m^2, on the same epochs as pos
 %
 %   See also gracefoReading.readGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-09-14
-%   Updated:  2026-12-03
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
-    fileName (1,1) string {mustBeFile}
+    fileName (1,1) string {gracefoReading.internal.mustBeAbsolutePath, mustBeFile}
     options.Product (1,1) string = ""
     options.Frame (1,1) string = ""
     options.TimeFormat (1,1) string ...

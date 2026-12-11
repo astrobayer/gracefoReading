@@ -2,8 +2,8 @@ function [report, summary] = downloadItsg(options)
 %DOWNLOADITSG  Download TU Graz (ITSG) daily orbit products into the data pool.
 %
 %   SYNTAX
-%     report = gracefoReading.downloadItsg()
-%     report = gracefoReading.downloadItsg(Name, Value)
+%     report = gracefoReading.downloadItsg('DataPool', folder)
+%     report = gracefoReading.downloadItsg('DataPool', folder, Name, Value)
 %     [report, summary] = gracefoReading.downloadItsg(___)
 %
 %   DESCRIPTION
@@ -92,10 +92,12 @@ function [report, summary] = downloadItsg(options)
 %                Default: [] (every day on the server).
 %
 %     'DataPool' - string | char, 1x1
-%                Pool root.
-%                Default: "" (DATAPOOL, then the preference
-%                astrobayer/dataPool, as gracefoReading.dataPool
-%                resolves).
+%                Absolute path of the folder to fill, an existing
+%                folder: the files go into the product's folders below
+%                it, as downloaded. Required (since 4.0.0 it is not
+%                looked up: no environment variable and no preference
+%                is read).
+%                Default: "" (refused, dataPoolRequired).
 %
 %     'DryRun' - logical, 1x1
 %                true lists in report (status "planned") what would be
@@ -173,6 +175,10 @@ function [report, summary] = downloadItsg(options)
 %                                                names one twice
 %     gracefoReading:downloadItsg:noWritableFolder  no staging folder
 %                                                can be written
+%     gracefoReading:downloadItsg:dataPoolRequired  'DataPool' was
+%                                                not given
+%     gracefoReading:path:notAbsolute            'DataPool' is a
+%                                                relative path
 %     gracefoReading:dataPool:notFolder          the pool is not a
 %                                                folder
 %
@@ -182,41 +188,47 @@ function [report, summary] = downloadItsg(options)
 %                                                report)
 %
 %   EXAMPLE
-%     % These examples need a data pool (DATAPOOL or the preference
-%     % astrobayer/dataPool) and a connection to ftp.tugraz.at.
+%     % These examples need a connection to ftp.tugraz.at and the
+%     % absolute path of the folder to fill (your own folder in place
+%     % of E:\DATAPOOL).
+%     pool = "E:\DATAPOOL";
 %     % 1. what is missing or changed for January 2020, without download
-%     r = gracefoReading.downloadItsg('DateRange', ["2020-01-01" "2020-01-31"], ...
+%     r = gracefoReading.downloadItsg('DataPool', pool, ...
+%         'DateRange', ["2020-01-01" "2020-01-31"], ...
 %         'DryRun', true);
 %     groupcounts(r, 'reason')
 %
 %     % 2. kinematic orbits of both GRACE-FO satellites for 2020, then
 %     %    read one month of GRACE-FO 1
-%     gracefoReading.downloadItsg('DateRange', ["2020-01-01" "2020-12-31"]);
-%     folder = fullfile(gracefoReading.dataPool(), "ITSG", "operational", ...
+%     gracefoReading.downloadItsg('DataPool', pool, ...
+%         'DateRange', ["2020-01-01" "2020-12-31"]);
+%     folder = fullfile(pool, "ITSG", "operational", ...
 %         "GRACEFO-1", "kinematicOrbit");
 %     files = gracefoReading.findItsgFiles(folder, "kinematicOrbit", ...
 %         'DateRange', ["2020-01-01" "2020-01-31"]);
 %     [t, xyz] = gracefoReading.readItsgProductMulti(files);
 %
 %     % 3. orbit with covariance and the reduced-dynamic orbit of one day
-%     gracefoReading.downloadItsg('DateRange', "2020-01-01", ...
+%     gracefoReading.downloadItsg('DataPool', pool, ...
+%         'DateRange', "2020-01-01", ...
 %         'Satellites', "GRACEFO-2", ...
 %         'Products', ["kinematicOrbit", "covariance", "reducedDynamicOrbit"]);
 %
 %     % 4. download a month again, replacing the copies
-%     gracefoReading.downloadItsg('DateRange', ["2024-06-01" "2024-06-30"], ...
+%     gracefoReading.downloadItsg('DataPool', pool, ...
+%         'DateRange', ["2024-06-01" "2024-06-30"], ...
 %         'Mode', "all");
 %
 %     % 5. mirror every kinematic orbit of GRACE-FO, later only what is new
-%     gracefoReading.downloadItsg();
+%     gracefoReading.downloadItsg('DataPool', pool);
 %
 %   See also gracefoReading.downloadL1b, gracefoReading.findItsgFiles,
 %            gracefoReading.readItsgProductMulti,
 %            gracefoReading.readItsgProduct, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-12-05
-%   Updated:  2026-12-05
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 %             (Claude Opus 5.5, 2026-12-05)
 

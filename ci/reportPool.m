@@ -19,7 +19,7 @@ function report = reportPool()
 %     for the fixture layout, and the pool is testRealDataFull.resolvePool's,
 %     so this report and the suite cannot look in different places. The
 %     tests folder is added to the path for the lookup and removed
-%     again, because setupGraceFOReading deliberately keeps it off. The
+%     again, because setup_gracefoReading deliberately keeps it off. The
 %     names are the catalogue's (gracefoReading.internal.poolCatalogue,
 %     testFiles), the same list testRealDataFull.resolveFixture uses.
 %
@@ -48,17 +48,17 @@ function report = reportPool()
 %
 %   ERRORS
 %     gracefoReading:ci:dataPoolMissing   the pool candidate that decides
-%                                         (DATAPOOL or the preference) is
+%                                         (the environment variable DATAPOOL) is
 %                                         no folder
 %
 %   EXAMPLE
 %     addpath('ci'); reportPool();
 %
-%   See also benchmarkParse, runCI, gracefoReading.dataPool
+%   See also benchmarkParse, runTest_gracefoReading, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-11-28
-%   Updated:  2026-12-01
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 c = gracefoReading.internal.poolCatalogue();

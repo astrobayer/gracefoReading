@@ -2,12 +2,14 @@
 
 Toolbox: gracefoReading v2.1.1
 Developed by Matthias Weigelt with the help of Anthropic Claude Opus 5, 2026-08-14;
-the data-pool sections updated 2026-11-28, the tiers 2026-11-29 (Claude Opus 5.5).
+the data-pool sections updated 2026-11-28, the tiers 2026-11-29 (Claude Opus 5.5);
+one test entry point and the tiers fast/deep 2026-12-11 (Claude Fable 5.2).
 
 This document explains how to run the toolbox test suites automatically:
 locally, on GitHub-hosted runners, and on a self-hosted runner at the
-institute. Everything routes through one entry point, `ci/runCI.m`, so
-the command is identical in all three places.
+institute. Everything routes through one entry point,
+`runTest_gracefoReading.m` in the repository root (`ci/runCI.m` through
+3.1.1), so the command is identical in all three places.
 
 ---
 
@@ -22,22 +24,24 @@ benchmark run only when started by hand: Actions → ci → "Run workflow", inpu
 
 | Job | When | What it does | Where |
 |---|---|---|---|
-| `local` (local / MATLAB local) | pull request, or `tier=fast` | first the documentation gates (input `script`, Git Bash): `docsrc/sourceIntegrity.py` (including the D1 check: no `websave`, `webread`, `urlread`, ... in any `.m` file), `docsrc/auditHelp.py` (help-text standard) and regeneration of `html/` with a `git diff --exit-code` check, reportlab in a virtual environment in the job's temporary folder; then `runCI('Exit', true)` → every suite in `tests/` except the tags `realdata` and `speed`; JUnit + Cobertura reports in `artifacts/` | self-hosted Windows runner (A8); no GitHub-hosted job since 2026-12-09 (ci-actions v2.0.0) |
-| `realdata` | `tier=realdata` | `reportPool(); runCI('Tier', "realdata", ...)` → `testRealDataFull`, the full published days in the runner's pool | self-hosted Windows runner |
+| `local` (local / MATLAB local) | pull request, or `tier=fast` | first the documentation gates (input `script`, Git Bash): `docsrc/sourceIntegrity.py` (including the D1 check: no `websave`, `webread`, `urlread`, ... in any `.m` file), `docsrc/auditHelp.py` (help-text standard) and regeneration of `html/` with a `git diff --exit-code` check, reportlab in a virtual environment in the job's temporary folder; then `runTest_gracefoReading('fast', 'Coverage', true, 'Exit', true)` → every suite in `tests/` except the tags `realdata` and `speed`; JUnit + Cobertura reports in `artifacts/` | self-hosted Windows runner (A8); no GitHub-hosted job since 2026-12-09 (ci-actions v2.0.0) |
+| `deep` (`realdata` through 3.1.1) | `tier=deep` | `reportPool(); runTest_gracefoReading('deep', 'Exit', true)` → the fast tests plus `testRealDataFull`, the full published days in the runner's pool | self-hosted Windows runner |
 | `benchmark` | `tier=speed` | `benchmarkParse`: `readL1b` on one real ACT1B day, printing the per-day and per-year figures that O-7 is decided from; asserts nothing | A8 (label `speed`) |
 
 | Step | What it does | Can it fail the run? |
 |---|---|---|
-| `reportPool()` (realdata job, before `runCI`) | names every file the realdata tier looks for (the catalogue's `testFiles`) as FOUND or ABSENT, and for a found one which layout answered: the **product folder** of `docs/DATA_POOL.md` section 6.3, the only place looked in since 2.1.0. It uses `testRealDataFull.resolveFixture`, the tier's own lookup | yes: it refuses (`gracefoReading:ci:dataPoolMissing`) a pool that is set but names no folder |
+| `reportPool()` (deep job, before `runTest_gracefoReading`) | names every file the deep tier looks for (the catalogue's `testFiles`) as FOUND or ABSENT, and for a found one which layout answered: the **product folder** of `docs/DATA_POOL.md` section 6.3, the only place looked in since 2.1.0. It uses `testRealDataFull.resolveFixture`, the tier's own lookup | yes: it refuses (`gracefoReading:ci:dataPoolMissing`) a pool that is set but names no folder |
 
-**The pool on the runner** is read by the realdata tier and the benchmark only.
-They resolve it as every astrobayer toolbox does (`gracefoReading.dataPool`,
-`docs/DATA_POOL.md` section 1): `DATAPOOL`, then the MATLAB preference
-`astrobayer/dataPool` of the runner's user (`READING_DATA_POOL` is not read since
-2.1.0). Set `DATAPOOL` as a system variable for the runner service
-(`setx /M DATAPOOL E:\DATAPOOL`, then restart the service); a runner with no pool
-runs the realdata tier with all 9 points skipped. The pool is filled by hand, as
-`setupGraceFOReading` prints; **nothing in CI or in the toolbox downloads**.
+**The pool on the runner** is read by the deep tier and the benchmark only. The
+tests are the one place that reads the environment variable `DATAPOOL`
+(`docs/DATA_POOL.md` sections 1 and 5): they build absolute paths from it and pass
+those to the functions, which look nothing up. The preference `astrobayer/dataPool` is
+not read since 4.0.0, `READING_DATA_POOL` not since 2.1.0. Set `DATAPOOL` as a system
+variable for the runner service (`setx /M DATAPOOL E:\DATAPOOL`, then restart the
+service); a runner with no pool runs the deep tier with the 9 real-data points
+filtered. Locally, `runTest_gracefoReading("deep", 'DataPool', "E:\DATAPOOL")` names
+the folder instead. The pool is filled by hand or with the download functions, as
+`setup_gracefoReading` prints; **nothing in CI and no setup downloads**.
 
 *Correction, 2026-09-22:* the job table above said Linux + Windows with
 an extra R2020b run. That has not been true since the suites moved to
@@ -56,18 +60,20 @@ covered by a CI job today.
 
 ```matlab
 cd <toolboxRoot>
-addpath('ci');
-results = runCI();          % reports in <toolboxRoot>/artifacts/
+results = runTest_gracefoReading("fast", 'Coverage', true);   % reports in <toolboxRoot>/artifacts/
 disp(table(results));
 ```
 
-Options: `runCI('Coverage', false)` skips instrumentation (faster),
-`runCI('OutputDir', "C:\temp\ci")` redirects the reports.
+Without options, `runTest_gracefoReading` runs the fast tier and writes no report
+files; `'Coverage', true` adds instrumentation and the reports,
+`'OutputDir', "C:\temp\ci"` (an absolute path) redirects them, and
+`runTest_gracefoReading("deep", 'DataPool', "E:\DATAPOOL")` adds the tests on the full
+days in that folder.
 
 Batch mode, exactly as CI invokes it:
 
 ```bash
-matlab -batch "addpath('ci'); runCI('Exit', true)"
+matlab -batch "runTest_gracefoReading('fast', 'Coverage', true, 'Exit', true)"
 echo $?      # 0 = all passed, 1 = failures
 ```
 
@@ -154,7 +160,7 @@ The registration token comes from the repository:
       - uses: actions/checkout@v4
       # no setup-matlab step: MATLAB is already installed
       - name: Run test suites
-        run: matlab -batch "addpath('ci'); runCI('Exit', true)"
+        run: matlab -batch "runTest_gracefoReading('fast', 'Coverage', true, 'Exit', true)"
 ```
 
 If MATLAB is not on `PATH` for the service user, give the absolute
@@ -182,7 +188,7 @@ as `License checkout failed` in the job log, not as a test failure.
 
 ### 4.5 Housekeeping
 
-- The runner keeps the working directory between jobs. `runCI` restores
+- The runner keeps the working directory between jobs. `runTest_gracefoReading` restores
   the MATLAB path on cleanup, and every test suite removes its temporary
   fixtures, so no state leaks between runs.
 - `artifacts/` is overwritten each run; add it to `.gitignore`.
@@ -194,7 +200,7 @@ as `License checkout failed` in the job log, not as a test failure.
 
 ## 5. Other CI systems
 
-`runCI` is plain MATLAB, so any system can drive it:
+`runTest_gracefoReading` is plain MATLAB, so any system can drive it:
 
 **GitLab CI** (`.gitlab-ci.yml`):
 
@@ -202,7 +208,7 @@ as `License checkout failed` in the job log, not as a test failure.
 matlab-tests:
   tags: [matlab]
   script:
-    - matlab -batch "addpath('ci'); runCI('Exit', true)"
+    - matlab -batch "runTest_gracefoReading('fast', 'Coverage', true, 'Exit', true)"
   artifacts:
     when: always
     reports:
@@ -214,7 +220,7 @@ matlab-tests:
 
 ```groovy
 stage('MATLAB tests') {
-  steps { sh 'matlab -batch "addpath(\'ci\'); runCI(\'Exit\', true)"' }
+  steps { sh 'matlab -batch "runTest_gracefoReading(\'fast\', \'Exit\', true)"' }
   post  { always { junit 'artifacts/testresults.xml' } }
 }
 ```
@@ -228,15 +234,15 @@ the exit status and attach `artifacts/testresults.xml`.
 
 | Symptom | Cause and fix |
 |---|---|
-| Job green although tests failed | `'Exit'` not passed to `runCI`; MATLAB `-batch` always exits 0 otherwise. |
-| Real-data points skip on the runner | No pool resolved: `reportPool` says `no data pool is set`. Set `DATAPOOL` for the runner service (section 1) and restart it; `READING_DATA_POOL` is not read since 2.1.0. A file in the old `RawData\tests\realdata` or in an unpacked day folder is ABSENT: the Level-1B days are read from their archives as downloaded (`GRACEFO\L1B\RL04\2020\gracefo_1B_2020-01-01_RL04.ascii.<set>.tgz`, 2.2.0); the ITSG file moves with `setupGraceFOReading('MovePool', true)`. The fast tier never needs a pool. |
-| `gracefoReading:ci:dataPoolMissing` | `DATAPOOL` (or the preference) names a folder that does not exist on the runner; fix the variable, do not unset it. |
+| Job green although tests failed | `'Exit'` not passed to `runTest_gracefoReading`; MATLAB `-batch` always exits 0 otherwise. |
+| Real-data points skip on the runner | No pool resolved: `reportPool` says `no data pool is set`. Set `DATAPOOL` for the runner service (section 1) and restart it; `READING_DATA_POOL` is not read since 2.1.0. A file in the old `RawData\tests\realdata` or in an unpacked day folder is ABSENT: the Level-1B days are read from their archives as downloaded (`GRACEFO\L1B\RL04\2020\gracefo_1B_2020-01-01_RL04.ascii.<set>.tgz`, 2.2.0); the ITSG file is moved by hand into `ITSG\operational\GRACEFO-1\kinematicOrbit\2020` (`MovePool` is gone since 4.0.0). The fast tier never needs a pool. |
+| `gracefoReading:ci:dataPoolMissing` | `DATAPOOL` names a folder that does not exist on the runner; fix the variable, do not unset it. |
 | `License checkout failed` | `MLM_LICENSE_FILE` not visible to the runner service; set it in `.env` (Linux) or as a system variable (Windows) and restart the service. |
-| `Undefined function 'runCI'` | `addpath('ci')` missing, or the job did not start in the repository root. |
+| `Undefined function 'runTest_gracefoReading'` | The job did not start in the repository root (the function lies there; no `addpath` is needed from the root). |
 | Coverage step warns and is skipped | Release older than R2017b, or the package folder was moved; tests still run. |
 | `documentation` job fails on `git diff` | `html/` was edited by hand or `generate_docs.py` was not rerun after editing `docsrc/functionSpecs.json`. Regenerate and commit. |
 | Windows job fails on line endings | Repository checked out with `core.autocrlf=true` rewriting fixtures; set `.gitattributes` `* text=auto eol=lf` or disable autocrlf on the runner. |
-| Tests pass locally, fail on the runner | Almost always a path or working-directory difference; `runCI` prints the toolbox root it used at the start of the log. |
+| Tests pass locally, fail on the runner | Almost always a path or working-directory difference; `runTest_gracefoReading` prints the toolbox root it used at the start of the log. |
 
 ---
 
@@ -244,6 +250,6 @@ the exit status and attach `artifacts/testresults.xml`.
 
 - [ ] Repository created and pushed (the workflow file is inert until then).
 - [ ] Decided: GitHub-hosted (public repo) or self-hosted (licence server).
-- [ ] `matlab -batch "addpath('ci'); runCI('Exit', true)"` succeeds on the target machine, manually.
+- [ ] `matlab -batch "runTest_gracefoReading('fast', 'Coverage', true, 'Exit', true)"` succeeds on the target machine, manually.
 - [ ] `python3 docsrc/auditHelp.py` succeeds locally.
 - [ ] `artifacts/` added to `.gitignore`.

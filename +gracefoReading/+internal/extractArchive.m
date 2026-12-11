@@ -48,8 +48,10 @@ function [folder, members] = extractArchive(archive, pool, caller)
 %     archive - string, 1x1
 %                Path of the archive file. Required, positional.
 %     pool - string, 1x1
-%                Pool root; "" resolves it as gracefoReading.dataPool
-%                does, and no pool at all sends the cache below tempdir.
+%                Absolute path of the data folder (pool root) whose
+%                cache takes the extraction; "" sends the cache below
+%                tempdir. It is never looked up from the environment
+%                (4.0.0).
 %                Required, positional.
 %     caller - string, 1x1
 %                Name of the public function, used in the error
@@ -93,7 +95,7 @@ function [folder, members] = extractArchive(archive, pool, caller)
 %   See also gracefoReading.poolFiles, gracefoReading.findL1bFiles,
 %            gracefoReading.verifyDataPool, untar, unzip
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-12-01
 %   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -194,11 +196,10 @@ end
 % ========================================================================
 function [primary, fallback] = localCacheFolders(archive, pool)
 tmpRoot = string(fullfile(tempdir, "astrobayer-cache", "gracefoReading"));
+% the pool is the caller's, by absolute path; it is not looked up (4.0.0)
 root = "";
-try
+if strlength(pool) > 0 && isfolder(pool)
     root = gracefoReading.dataPool('DataPool', pool);
-catch
-    % no pool set or none that exists: the cache goes below tempdir
 end
 rel = "";
 if strlength(root) > 0

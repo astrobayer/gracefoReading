@@ -53,7 +53,7 @@ classdef testDownloadItsg < matlab.unittest.TestCase
 %     results = runtests('testDownloadItsg');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-12-05
 %   Updated:  2026-12-05
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -378,6 +378,16 @@ classdef testDownloadItsg < matlab.unittest.TestCase
             testCase.verifyError(@() gracefoReading.downloadItsg('DataPool', ...
                 fullfile(testCase.pool, "absent"), 'Transport', testCase.transport(), ...
                 'Verbose', false), 'gracefoReading:dataPool:notFolder');
+            % 4.0.0: the folder to fill is required and absolute; DATAPOOL
+            % names it here and is not read
+            import matlab.unittest.fixtures.EnvironmentVariableFixture
+            testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', testCase.pool));
+            testCase.verifyError(@() gracefoReading.downloadItsg( ...
+                'Transport', testCase.transport(), 'Verbose', false), ...
+                'gracefoReading:downloadItsg:dataPoolRequired');
+            testCase.verifyError(@() gracefoReading.downloadItsg('DataPool', "absent", ...
+                'Transport', testCase.transport(), 'Verbose', false), ...
+                'gracefoReading:path:notAbsolute');
             t = testCase.transport();
             t.listing = @(url) error('test:offline', 'no route to host');
             testCase.verifyError(@() gracefoReading.downloadItsg('DataPool', testCase.pool, ...

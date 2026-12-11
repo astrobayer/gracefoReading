@@ -14,7 +14,7 @@ function files = poolFiles(product, day, options)
 %     this function opens them.
 %
 %     For every day asked for it composes the expected archive names
-%     from the catalogue (the same table setupGraceFOReading prints and
+%     from the catalogue (the same table setup_gracefoReading prints and
 %     section 6 shows), extracts each archive that is present into
 %     <pool>/cache/gracefoReading/<path of the archive below the pool>/
 %     on first use (below tempdir where the pool is not writable) and
@@ -48,10 +48,12 @@ function files = poolFiles(product, day, options)
 %                Required, positional.
 %
 %     'DataPool' - string | char, 1x1
-%                Pool root.
-%                Default: "" (DATAPOOL, then the preference
-%                astrobayer/dataPool, as gracefoReading.dataPool
-%                resolves).
+%                Absolute path of the pool root, an existing folder.
+%                Required (since 4.0.0 it is not looked up: no
+%                environment variable and no preference is read).
+%                gracefoReading.dataPool() returns the folder named by
+%                DATAPOOL, for those who keep one.
+%                Default: "" (refused, dataPoolRequired).
 %
 %     'Pattern' - string | char, 1x1
 %                File-name pattern the members must match, with the
@@ -97,33 +99,39 @@ function files = poolFiles(product, day, options)
 %                                                 opened or holds no file
 %     gracefoReading:poolFiles:cacheNotWritable   no cache folder can be
 %                                                 written
-%     gracefoReading:dataPool:notSet              no pool is set
+%     gracefoReading:poolFiles:dataPoolRequired   'DataPool' was not
+%                                                 given
+%     gracefoReading:path:notAbsolute             'DataPool' is a
+%                                                 relative path
 %     gracefoReading:dataPool:notFolder           the pool is no folder
 %
 %   EXAMPLE
-%     % These examples need a data pool (DATAPOOL or the preference
-%     % astrobayer/dataPool) holding the archives of the days named.
+%     % These examples need a data pool holding the archives of the
+%     % days named; pool is its absolute path (your own folder in
+%     % place of E:\DATAPOOL, or pool = gracefoReading.dataPool()).
+%     pool = "E:\DATAPOOL";
 %     % 1. the ACT1B file of GRACE-FO 1 on 2020-01-01, then read it
 %     f = gracefoReading.poolFiles("GRACEFO-L1B", "2020-01-01", ...
-%         'Pattern', "ACT1B_*_C_04.txt");
+%         'DataPool', pool, 'Pattern', "ACT1B_*_C_04.txt");
 %     [t, acc, aux] = gracefoReading.readL1b(f);
 %
 %     % 2. a week of KBR1B, read as one series
 %     days = datetime(2020,1,1) + caldays(0:6);
-%     f = gracefoReading.poolFiles("GRACEFO-L1B", days, 'Pattern', "KBR1B_*");
+%     f = gracefoReading.poolFiles("GRACEFO-L1B", days, ...
+%         'DataPool', pool, 'Pattern', "KBR1B_*");
 %     [t, kbr] = gracefoReading.readL1bMulti(f);
 %
 %     % 3. the AEI v54 LRI1B of one day
 %     f = gracefoReading.poolFiles("AEI-LRI1B", datetime(2019,6,1), ...
-%         'Pattern', "LRI1B_*");
+%         'DataPool', pool, 'Pattern', "LRI1B_*");
 %
 %   See also gracefoReading.downloadL1b, gracefoReading.downloadL1a,
 %            gracefoReading.findL1bFiles, gracefoReading.readL1bMulti,
 %            gracefoReading.dataPool, gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-12-01
-%   Updated:  2026-12-02
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -135,6 +143,13 @@ arguments
 end
 
 days = localDays(day);
+if strlength(options.DataPool) == 0
+    error('gracefoReading:poolFiles:dataPoolRequired', ...
+        ['''DataPool'' is required: the absolute path of the folder that ', ...
+         'holds the archives (docs/DATA_POOL.md section 1). The pool is not ', ...
+         'looked up since 4.0.0; pass ''DataPool'', gracefoReading.dataPool() ', ...
+         'to use the folder the environment variable DATAPOOL names.']);
+end
 pool = gracefoReading.dataPool('DataPool', options.DataPool);
 c = gracefoReading.internal.poolCatalogue();
 e = c([c.id] == product);

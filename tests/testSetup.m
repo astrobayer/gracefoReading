@@ -1,8 +1,8 @@
 classdef testSetup < matlab.unittest.TestCase
-%TESTSETUP  setupGraceFOReading's 'Save' option, against a stub savepath.
+%TESTSETUP  setup_gracefoReading's 'Save' option, against a stub savepath.
 %
 %   DESCRIPTION
-%     setupGraceFOReading adds the toolbox root to the path and, unless
+%     setup_gracefoReading adds the toolbox root to the path and, unless
 %     'Save' is false, calls savepath. A test must never write the
 %     user's real pathdef.m, so every point here runs with a STUB
 %     savepath first on the path: a function file in a temporary folder
@@ -13,7 +13,7 @@ classdef testSetup < matlab.unittest.TestCase
 %     real savepath stops the class instead of saving the path.
 %
 %     Each point restores the path it found (path(), which never
-%     writes pathdef.m), so setupGraceFOReading's addpath does not leak
+%     writes pathdef.m), so setup_gracefoReading's addpath does not leak
 %     into the suites that follow.
 %
 %     Run with:
@@ -34,17 +34,18 @@ classdef testSetup < matlab.unittest.TestCase
 %     - The real savepath is never called, so whether it can write
 %       pathdef.m on this machine is not tested; that is MATLAB's
 %       behaviour, and the warning path is what this toolbox owns.
-%     - builddocsearchdb runs for real in every call (it writes the
-%       ignored html/helpsearch-v4_en index), which is what makes these
-%       points take seconds rather than milliseconds.
+%     - builddocsearchdb runs for real in the calls that save (it
+%       writes the ignored html/helpsearch-v4_en index), which is what
+%       makes those points take seconds rather than milliseconds; with
+%       Save = false it is not called (4.0.0: nothing is written).
 %
 %   EXAMPLE
 %     results = runtests('testSetup');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-11-28
-%   Updated:  2026-11-29
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties (Constant)
@@ -107,12 +108,12 @@ classdef testSetup < matlab.unittest.TestCase
             % Confirmation output is captured so the log stays readable.
             % The stub guard is re-checked: a point's own path changes
             % must not have un-shadowed it.
-            % These points are about 'Save' alone; the data report is
-            % testSetupData's, and since 2.0.0 the setup downloads nothing
-            % whatever pool the machine has.
+            % These points are about 'Save' alone; the data instructions
+            % are testSetupData's, and the setup downloads nothing and
+            % looks no data folder up.
             testCase.fatalAssertEqual(string(which('savepath')), testCase.stubFile);
             args = varargin; %#ok<NASGU>
-            evalc('setupGraceFOReading(args{:})');
+            evalc('setup_gracefoReading(args{:})');
         end
     end
 
@@ -146,15 +147,15 @@ classdef testSetup < matlab.unittest.TestCase
         end
 
         function testSaveMustBeScalar(testCase)
-            testCase.verifyError(@() setupGraceFOReading('Save', [true false]), ...
+            testCase.verifyError(@() setup_gracefoReading('Save', [true false]), ...
                 'MATLAB:validation:IncompatibleSize');
             testCase.verifyEqual(testCase.calls(), 0);
         end
 
         function testInvalidOptionsRefused(testCase)
-            testCase.verifyError(@() setupGraceFOReading('Save', "yes"), ...
+            testCase.verifyError(@() setup_gracefoReading('Save', "yes"), ...
                 'MATLAB:validation:UnableToConvert');
-            testCase.verifyError(@() setupGraceFOReading('Saev', true), ...
+            testCase.verifyError(@() setup_gracefoReading('Saev', true), ...
                 'MATLAB:TooManyInputs');
             testCase.verifyEqual(testCase.calls(), 0);
         end

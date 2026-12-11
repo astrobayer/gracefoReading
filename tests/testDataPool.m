@@ -56,7 +56,7 @@ classdef testDataPool < matlab.unittest.TestCase
 %     results = runtests('testDataPool');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -297,8 +297,6 @@ classdef testDataPool < matlab.unittest.TestCase
             % The pool keeps the archive; its checksum list is inside it,
             % under a name this suite does not assume (MD5SUM.txt here),
             % and names its members relative to its own folder.
-            import matlab.unittest.fixtures.EnvironmentVariableFixture
-            testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', testCase.workDir));
             src = fullfile(testCase.workDir, 'src');
             mkdir(fullfile(src, 'day'));
             testCase.writeBytes('src/day/abc.bin', 'abc');
@@ -317,7 +315,7 @@ classdef testDataPool < matlab.unittest.TestCase
 
             w = warning('off', 'gracefoReading:verifyDataPool:verificationFailed');
             c = onCleanup(@() warning(w)); %#ok<NASGU>
-            [rep, s] = gracefoReading.verifyDataPool(testCase.workDir);
+            [rep, s] = gracefoReading.verifyDataPool(testCase.workDir, 'DataPool', testCase.workDir);
 
             st = @(n) rep.status(rep.file == n);
             testCase.verifyEqual(st(a + "/day/abc.bin"), "OK");
@@ -342,26 +340,24 @@ classdef testDataPool < matlab.unittest.TestCase
             testCase.verifyEqual(s.numManifests, 1);
 
             % a second run reuses the extraction and gives the same report
-            rep2 = gracefoReading.verifyDataPool(testCase.workDir);
+            rep2 = gracefoReading.verifyDataPool(testCase.workDir, 'DataPool', testCase.workDir);
             testCase.verifyEqual(rep2, rep);
 
             % without the archives there is nothing to verify against
-            testCase.verifyError(@() gracefoReading.verifyDataPool(testCase.workDir, ...
+            testCase.verifyError(@() gracefoReading.verifyDataPool(testCase.workDir, 'DataPool', testCase.workDir, ...
                 'Archives', false), 'gracefoReading:verifyDataPool:noManifest');
         end
 
         function testUnreadableArchiveIsReported(testCase)
-            import matlab.unittest.fixtures.EnvironmentVariableFixture
-            testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', testCase.workDir));
             testCase.writeBytes('abc.bin', 'abc');
             testCase.writeLines('SHA256SUMS_2020-01.txt', testCase.SHA256_ABC + "  abc.bin");
             bad = testCase.writeBytes('GRACE/L1B/JPL/RL02/2008/grace_1B_2008-01-01_02.tar.gz', ...
                 char(0:255));
-            testCase.verifyWarning(@() gracefoReading.verifyDataPool(testCase.workDir), ...
+            testCase.verifyWarning(@() gracefoReading.verifyDataPool(testCase.workDir, 'DataPool', testCase.workDir), ...
                 'gracefoReading:verifyDataPool:unreadableArchive');
             w = warning('off', 'all');
             c = onCleanup(@() warning(w)); %#ok<NASGU>
-            [rep, s] = gracefoReading.verifyDataPool(testCase.workDir);
+            [rep, s] = gracefoReading.verifyDataPool(testCase.workDir, 'DataPool', testCase.workDir);
             testCase.verifyEqual(rep.status(rep.file == bad), "UNREADABLE");
             testCase.verifyEqual(rep.status(endsWith(rep.file, "abc.bin")), "OK");
             testCase.verifyFalse(s.ok, 'an archive that cannot be opened is not verified');
@@ -385,30 +381,50 @@ classdef testDataPool < matlab.unittest.TestCase
 
         % ---- interface of 2.6.0 ---------------------------------------
 
-        function testFolderDefaultsToThePool(testCase)
-            % No folder (or "") verifies the pool gracefoReading.dataPool
-            % resolves; DATAPOOL decides here.
+        function testFolderIsRequiredAndAbsolute(testCase)
+            % 4.0.0: no folder is looked up. DATAPOOL names the folder
+            % here, and is not read; a relative folder is refused, also
+            % for 'DataPool' and 'Manifests'.
             import matlab.unittest.fixtures.EnvironmentVariableFixture
+            import matlab.unittest.fixtures.CurrentFolderFixture
             testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', testCase.workDir));
             testCase.writeBytes('abc.bin', 'abc');
-            testCase.writeLines('SHA256SUMS_2020-01.txt', testCase.SHA256_ABC + "  abc.bin");
-
-            [rep0, s0] = gracefoReading.verifyDataPool(testCase.workDir);
-            [rep1, s1] = gracefoReading.verifyDataPool();
-            [rep2, s2] = gracefoReading.verifyDataPool("", 'ReportUnlisted', false);
-            testCase.verifyEqual(rep1, rep0);
-            testCase.verifyEqual(s1, s0);
-            testCase.verifyEqual(s2.pool, s0.pool);
-            testCase.verifyEqual(rep2.status, "OK");
+            m = testCase.writeLines('SHA256SUMS_2020-01.txt', testCase.SHA256_ABC + "  abc.bin");
+            testCase.verifyError(@() gracefoReading.verifyDataPool(), 'MATLAB:minrhs');
+            testCase.verifyError(@() gracefoReading.verifyDataPool(""), ...
+                'gracefoReading:path:notAbsolute');
+            testCase.applyFixture(CurrentFolderFixture(fileparts(testCase.workDir)));
+            [~, leaf] = fileparts(testCase.workDir);
+            testCase.verifyError(@() gracefoReading.verifyDataPool(leaf), ...
+                'gracefoReading:path:notAbsolute');
+            testCase.verifyError(@() gracefoReading.verifyDataPool(testCase.workDir, ...
+                'DataPool', leaf), 'gracefoReading:path:notAbsolute');
+            testCase.verifyError(@() gracefoReading.verifyDataPool(testCase.workDir, ...
+                'Manifests', "SHA256SUMS_2020-01.txt"), 'gracefoReading:path:notAbsolute');
+            testCase.verifyError(@() gracefoReading.verifyDataPool(testCase.workDir, ...
+                'DataPool', fullfile(testCase.workDir, 'nosuchfolder')), ...
+                'gracefoReading:dataPool:notFolder');
+            [rep, s] = gracefoReading.verifyDataPool(testCase.workDir, 'Manifests', m);
+            testCase.verifyEqual(rep.status, "OK");
+            testCase.verifyTrue(s.ok);
         end
 
-        function testFolderDefaultFailsWithoutPool(testCase)
-            % with no pool set, the default refuses as dataPool does
+        function testArchivesGoBelowTempdirWithoutDataPool(testCase)
+            % Without 'DataPool' nothing is written into the folder that
+            % is verified, although DATAPOOL names it (4.0.0).
             import matlab.unittest.fixtures.EnvironmentVariableFixture
-            testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', ...
-                fullfile(testCase.workDir, 'nosuchfolder')));
-            testCase.verifyError(@() gracefoReading.verifyDataPool(), ...
-                'gracefoReading:dataPool:notFolder');
+            testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', testCase.workDir));
+            src = fullfile(testCase.workDir, 'src');
+            testCase.writeBytes('src/day/abc.bin', 'abc');
+            testCase.writeLines('src/day/MD5SUM.txt', testCase.MD5_ABC + "  abc.bin");
+            a = fullfile(testCase.workDir, 'day.tgz');
+            tar(a, {'day/abc.bin', 'day/MD5SUM.txt'}, src);
+            rmdir(src, 's');
+            [rep, s] = gracefoReading.verifyDataPool(testCase.workDir);
+            testCase.verifyTrue(s.ok);
+            testCase.verifyEqual(rep.status, "OK");
+            testCase.verifyFalse(isfolder(fullfile(testCase.workDir, 'cache')), ...
+                'no cache is written into the verified folder without ''DataPool''');
         end
 
         function testVerboseAndDeprecatedProgress(testCase)
@@ -431,8 +447,6 @@ classdef testDataPool < matlab.unittest.TestCase
         function testOpenArchivesAndDeprecatedArchives(testCase)
             % only an archive holds a checksum list: without opening it
             % there is nothing to verify against
-            import matlab.unittest.fixtures.EnvironmentVariableFixture
-            testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', testCase.workDir));
             src = fullfile(testCase.workDir, 'src');
             testCase.writeBytes('src/day/abc.bin', 'abc');
             testCase.writeLines('src/day/MD5SUM.txt', testCase.MD5_ABC + "  abc.bin");

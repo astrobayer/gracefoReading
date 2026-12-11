@@ -16,7 +16,7 @@ function c = poolCatalogue()
 %     gracefoReading.downloadL1a/downloadL1b download into folder from
 %     "from" (2.3.0; no setup downloads), and gracefoReading.downloadItsg
 %     (3.1.0) takes the server root from "ITSG-kinematic" and the pool
-%     folder from "ITSG-other". setupGraceFOReading prints this
+%     folder from "ITSG-other". setup_gracefoReading prints this
 %     catalogue with [ok] or [missing] per product, docs/DATA_POOL.md
 %     section 6 shows the same table, and testDataPoolConvention
 %     compares the two.
@@ -25,7 +25,7 @@ function c = poolCatalogue()
 %     tier reads (tests/testRealDataFull.m, tag "realdata"), with the
 %     folder below the pool where they sit. The fast tests never read
 %     the pool; they read the excerpts committed in tests/realdata.
-%     Internal function - the public interface is setupGraceFOReading.
+%     Internal function - the public interface is setup_gracefoReading.
 %
 %   INPUT
 %     (none)
@@ -89,14 +89,14 @@ function c = poolCatalogue()
 %       the header names the sub-release in product_version.
 %
 %   EXAMPLE
-%     % internal use only; called by setupGraceFOReading:
+%     % internal use only; called by setup_gracefoReading:
 %     c = gracefoReading.internal.poolCatalogue();
 %     {c.folder}'
 %
-%   See also setupGraceFOReading, gracefoReading.dataPool,
+%   See also setup_gracefoReading, gracefoReading.dataPool,
 %            gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-11-28
 %   Updated:  2026-12-05
 %   Author:   Matthias Weigelt with support of Anthropic Claude

@@ -166,9 +166,9 @@ def product_page(tb, docs):
 <p>See the <a href="{tb['name']}_getting_started.html">getting started page</a>
 for installation, a first read and the batch workflow, and the PDF guide
 <code>doc/gracefoReading_Guide.pdf</code> for the complete manual.</p>
-<pre class="example">setupGraceFOReading              % path, savepath, docs, test data, reference days
-[t, obs, aux] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');
-addpath('ci'); results = runCI();        % verify the installation</pre>
+<pre class="example">setup_gracefoReading             % path (saved), docs, where the data come from
+[t, obs, aux] = gracefoReading.readL1b(fullfile(pwd, 'ACT1B_2020-01-01_C_04.txt'));
+results = runTest_gracefoReading;        % run the fast test tier</pre>
 {footer(tb)}
 </body></html>"""
 
@@ -180,24 +180,29 @@ def getting_started(tb, docs):
 <h1>Getting Started with {esc(tb['name'])}</h1>
 <p class="purpose">Installation, first read, and the batch workflow.</p>
 
-<h2>1. Installation</h2>
-<p>Unpack the toolbox anywhere and run its setup. It adds the toolbox to the
-path and saves it, registers the documentation, and checks the data pool
-(docs/DATA_POOL.md): for every product it reads it prints whether it is there,
-and for each missing one where to download it and where in the pool it goes.
-It downloads nothing. Nothing is copied elsewhere, so deleting the folder
-removes the toolbox.</p>
+<h2>1. Setup</h2>
+<p>Unpack the toolbox anywhere and run its one setup,
+<code>setup_gracefoReading</code>. It adds the toolbox to the path and saves
+the path, registers the documentation, and prints for every product the
+toolbox reads where to download it, which files, in which format, and where
+they are expected (docs/DATA_POOL.md). It downloads nothing, creates no folder
+and stores no data location. Nothing is copied elsewhere, so deleting the
+folder removes the toolbox.</p>
 <pre class="example">cd &lt;toolboxRoot&gt;
-setupGraceFOReading                          % path, docs, and the data report
-setupGraceFOReading('DataPool', "E:\\DATAPOOL")   % first time: name the pool once
-setupGraceFOReading('Save', false)           % this session only</pre>
-<p>Requires MATLAB {esc(tb['matlabRelease'])} or later
-(<code>arguments</code> blocks). Verify with:</p>
-<pre class="example">addpath('ci'); results = runCI();   % all suites, reports in artifacts/
+setup_gracefoReading                              % path (saved), docs, data instructions
+setup_gracefoReading('DataPool', "E:\\DATAPOOL")   % the same, with a report on that folder
+setup_gracefoReading('Save', false)               % this session only, nothing written</pre>
+<p>Every function takes the absolute path of the file or folder it works on;
+a relative path is refused, and no function looks a data folder up. Requires
+MATLAB {esc(tb['matlabRelease'])} or later (<code>arguments</code> blocks).
+Run the tests with the one test entry point:</p>
+<pre class="example">results = runTest_gracefoReading;                 % the fast tier
+results = runTest_gracefoReading("deep", 'DataPool', "E:\\DATAPOOL");   % plus the full days
 disp(table(results));</pre>
 
 <h2>2. Read one product file</h2>
-<pre class="example">[t, obs, aux] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');
+<pre class="example">f = fullfile(pwd, 'ACT1B_2020-01-01_C_04.txt');   % the absolute path of the file
+[t, obs, aux] = gracefoReading.readL1b(f);
 disp(aux.obsNames');                       % what the columns mean
 plot(t(:,2)/3600, obs(:, strcmp(aux.obsNames, 'lin_accl_x')));
 xlabel('hours of day'); ylabel('m/s^2');</pre>
@@ -211,16 +216,19 @@ disp(report);
 [gaps, stats] = gracefoReading.findGaps(t);             % contiguous segments</pre>
 
 <h2>4. Batch processing</h2>
-<pre class="example">files = gracefoReading.findL1bFiles(archive, "ACT1B", ...
+<pre class="example">archive = pwd;                             % an absolute folder holding the files
+files = gracefoReading.findL1bFiles(archive, "ACT1B", ...
     'DateRange', [datetime(2020,1,1) datetime(2020,1,31)], 'Satellite', "C");
-[t, acc, aux] = gracefoReading.readL1bMulti(files, 'CacheDir', 'l1bcache');</pre>
+[t, acc, aux] = gracefoReading.readL1bMulti(files, ...
+    'CacheDir', fullfile(tempdir, 'l1bcache'));</pre>
 <p>With <code>'CacheDir'</code> the second pass over the same files loads
 parsed results instead of re-parsing them; the cache key is a SHA-256
 digest of file content and toolbox version, so it invalidates itself.</p>
 
 <h2>5. Export to GROOPS</h2>
-<pre class="example">gracefoReading.writeGroopsInstrument('acc.txt', t, acc(:,1:3));
-[t2, d2, info] = gracefoReading.readGroopsInstrument('acc.txt');   % verify</pre>
+<pre class="example">out = fullfile(tempdir, 'acc.txt');
+gracefoReading.writeGroopsInstrument(out, t, acc(:,1:3));
+[t2, d2, info] = gracefoReading.readGroopsInstrument(out);   % verify</pre>
 
 <h2>Function reference</h2>
 <p>{", ".join(f'<a href="{tb["name"]}.{d["name"]}.html">{esc(d["name"])}</a>' for d in docs)}</p>

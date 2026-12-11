@@ -13,7 +13,7 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
 %         compared with it byte for byte when it was recorded);
 %       - section 6's product table against
 %         gracefoReading.internal.poolCatalogue, the authority for what
-%         setupGraceFOReading prints (folder, source, files, what to do
+%         setup_gracefoReading prints (folder, source, files, what to do
 %         with them, licence);
 %       - section 6's test-data table against the catalogue's realdata
 %         files (testFiles, testFolder).
@@ -44,9 +44,9 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
 %     results = runtests('testDataPoolConvention');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-11-28
-%   Updated:  2026-12-05
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties (Constant)
@@ -57,10 +57,14 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
         % set in section 3; four download functions in section 4, with
         % gracefoReading.downloadL1b/downloadL1a), and amended
         % 2026-12-05 by the owner (O-76: gracefoReading.downloadItsg in
-        % section 4), the same text in all ten repositories that carry it:
+        % section 4), and revised 2026-12-11 by the owner's decision
+        % (sections 1, 4 and 5: setup_<reponame>.m, runTest_<reponame>.m,
+        % absolute paths, nothing looked up; PENDING the owner's approval
+        % of this text with the pilot pull request of gracefoReading
+        % 4.0.0, then the same text in every repository that carries it):
         % the lines from "## 1. One root" up to, not including, "## 6.",
         % trailing blank lines dropped, joined by LF, with one final LF.
-        APPROVED_SHA256 = "d7b421ad93f42416097aeebfde121672b13e79df72a3e068e1e21923ad8b79c8"
+        APPROVED_SHA256 = "fe35e54b8fb70de5de82ab3536be18535fcfc3fba19f152e91c2e89f0f995482"
     end
 
     properties

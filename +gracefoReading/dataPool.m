@@ -1,5 +1,5 @@
 function [pool, source] = dataPool(options)
-%DATAPOOL  Root folder of the astrobayer data pool.
+%DATAPOOL  Optional helper: the absolute root of your data folder (pool).
 %
 %   SYNTAX
 %     pool = gracefoReading.dataPool()
@@ -7,52 +7,56 @@ function [pool, source] = dataPool(options)
 %     [pool, source] = gracefoReading.dataPool(...)
 %
 %   DESCRIPTION
-%     All data of all astrobayer toolboxes live below one folder, the
-%     pool (docs/DATA_POOL.md). Every toolbox finds it the same way,
-%     and this function is gracefoReading's implementation of that
-%     rule. The first of these that is set decides:
+%     No function of gracefoReading looks a data folder up by itself:
+%     the readers take the absolute path of a file, and
+%     gracefoReading.poolFiles, findL1bFiles, verifyDataPool and the
+%     download functions take the absolute path of a folder
+%     (docs/DATA_POOL.md section 1, revised 2026-12-11). This function
+%     is the optional convenience for users who keep all their data
+%     below one folder, the pool, in the layout setup_gracefoReading
+%     prints: it returns that folder's absolute path, to be passed on.
+%     The first of these that is set decides:
 %
-%       1. the 'DataPool' argument;
-%       2. the environment variable DATAPOOL;
-%       3. the MATLAB preference astrobayer/dataPool, which
-%          setupGraceFOReading (and every other astrobayer setup)
-%          writes when it is given 'DataPool'.
-%
-%     READING_DATA_POOL, the name this toolbox used until 1.5.0, was
-%     read with a warning through 2.0.0 and is not read since 2.1.0.
+%       1. the 'DataPool' argument (it is checked and returned);
+%       2. the environment variable DATAPOOL.
 %
 %     When none is set the function refuses with an error that says
-%     how to set one, rather than guessing a folder: a pool chosen by
-%     guess would let the user's data and the tests look in different
-%     places. A candidate that is set but names no folder is refused
-%     too, and is not passed over for a later one.
+%     how to set one, rather than guessing a folder. A candidate that
+%     is set but is relative or names no folder is refused too, and is
+%     not passed over for a later one.
 %
 %   INPUT
 %     'DataPool' - string | char, 1x1
-%                Pool root to use for this call; it is checked, not
-%                stored (setupGraceFOReading stores it).
-%                Default: "" (look up DATAPOOL, then the preference).
+%                Absolute path of the pool root; it is checked, not
+%                stored.
+%                Default: "" (look up DATAPOOL).
 %
 %   OUTPUT
 %     pool - string, 1x1
-%                Absolute path of the pool root, an existing folder.
+%                Absolute path of the pool root, an existing folder,
+%                with "." and ".." segments folded away.
 %     source - string, 1x1
-%                Where it came from: "argument", "DATAPOOL",
-%                or "preference".
+%                Where it came from: "argument" or "DATAPOOL".
 %
 %   ACCURACY AND LIMITATIONS
-%     - The folder must exist; this function never creates it
-%       (setupGraceFOReading does, when it is given 'DataPool').
+%     - The folder must exist; nothing in the toolbox creates it.
+%     - Changed in 4.0.0: the preference astrobayer/dataPool is no
+%       longer read (no setup stores a data location), a relative
+%       folder is refused instead of being resolved against the current
+%       folder, and no other function calls this one implicitly.
 %     - No old name is read: not READING_DATA_POOL (since 2.1.0), and
 %       not the hard-coded E:\DATAPOOL, ORBITINTEGRATION_DATAPOOL or a
 %       per-toolbox preference, which gracefoReading never read.
 %     - The environment is read when the function runs: a variable set
 %       with setx after MATLAB started is not seen until MATLAB is
 %       restarted.
+%     - Junctions and links are not resolved: the pool keeps the name
+%       it was given.
 %
 %   ERRORS
-%     gracefoReading:dataPool:notSet      no argument, no DATAPOOL and
-%                                         no preference
+%     gracefoReading:dataPool:notSet      no argument and no DATAPOOL
+%     gracefoReading:path:notAbsolute     the candidate that decided is
+%                                         a relative path
 %     gracefoReading:dataPool:notFolder   the candidate that decided
 %                                         names no existing folder
 %
@@ -62,17 +66,19 @@ function [pool, source] = dataPool(options)
 %     mkdir(folder);
 %     [pool, src] = gracefoReading.dataPool('DataPool', folder)
 %
-%     % 2. where the setup and the realdata tests look (needs DATAPOOL
-%     %    or the preference astrobayer/dataPool to be set)
-%     pool = gracefoReading.dataPool()
+%     % 2. the pool of this machine, passed on explicitly (needs the
+%     %    environment variable DATAPOOL)
+%     %   pool = gracefoReading.dataPool();
+%     %   f = gracefoReading.poolFiles("GRACEFO-L1B", "2020-01-01", 'DataPool', pool);
 %
-%   See also setupGraceFOReading,
+%   See also setup_gracefoReading, gracefoReading.poolFiles,
 %            gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-11-28
-%   Updated:  2026-11-30
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
+%             (Claude Fable 5.2, 2026-12-11)
 
 arguments
     options.DataPool (1,1) string = ""
@@ -82,12 +88,13 @@ end
 
 if source == ""
     error('gracefoReading:dataPool:notSet', ...
-        ['No data pool is set. Set it once, either with the environment ', ...
-         'variable DATAPOOL (Windows: setx DATAPOOL E:\\DATAPOOL, then ', ...
-         'restart MATLAB) or with setupGraceFOReading(''DataPool'', folder), ', ...
-         'which stores it in the preference astrobayer/dataPool.']);
+        ['No data pool is set. Pass the absolute path of your data folder ', ...
+         'as ''DataPool'', or set the environment variable DATAPOOL ', ...
+         '(Windows: setx DATAPOOL E:\\DATAPOOL, then restart MATLAB). ', ...
+         'setup_gracefoReading prints which data go where.']);
 end
 
+gracefoReading.internal.mustBeAbsolutePath(pool);
 if ~isfolder(pool)
     error('gracefoReading:dataPool:notFolder', ...
         'The data pool from %s is "%s", which is not an existing folder.', ...
@@ -98,14 +105,7 @@ pool = string(localAbsolute(pool));
 end
 
 function p = localAbsolute(p)
-% A relative pool would move with the working directory, so it is made
-% absolute against MATLAB's current folder (java.io.File alone would
-% resolve against the JVM's start folder, which is a different one), and
 % "." and ".." are folded away. Junctions and links are NOT resolved: the
-% pool keeps the name the user gave it.
-f = java.io.File(char(p));
-if ~f.isAbsolute()
-    f = java.io.File(pwd, char(p));
-end
-p = char(f.toPath().normalize().toString());
+% pool keeps the name the user gave it. p is absolute (checked above).
+p = char(java.io.File(char(p)).toPath().normalize().toString());
 end

@@ -1,0 +1,215 @@
+classdef testAbsolutePaths < matlab.unittest.TestCase
+%TESTABSOLUTEPATHS  Every function takes absolute paths and looks no folder up.
+%
+%   DESCRIPTION
+%     docs/DATA_POOL.md section 1 (revised 2026-12-11, toolbox 4.0.0):
+%     no function of gracefoReading resolves a file or a folder against
+%     the current folder, an environment variable or a preference. The
+%     rule has one implementation, the argument validator
+%     gracefoReading.internal.mustBeAbsolutePath, and this suite checks
+%     the validator itself and that every public function which takes
+%     a file or a folder applies it.
+%
+%     For the second part the current folder is made the folder of the
+%     committed excerpts (CurrentFolderFixture), so that every bare
+%     name used here DOES exist relative to it: a function that still
+%     resolved against the current folder would read the file and the
+%     point would fail. The same file by absolute path must be read.
+%
+%     Run with:
+%       results = runtests('testAbsolutePaths'); table(results)
+%
+%   COVERAGE
+%     - the validator: absolute paths of this platform pass (drive
+%       root and UNC on Windows, "/" elsewhere), also as char, cellstr
+%       and array; relative names, "", "." and "~" are refused with
+%       gracefoReading:path:notAbsolute; an empty array passes
+%     - readL1b, readL1bMulti, readItsgProduct, readItsgProductMulti,
+%       readEventList, readGroopsInstrument, writeGroopsInstrument,
+%       findL1bFiles, findItsgFiles refuse a relative name that exists
+%       in the current folder, and accept the same by absolute path
+%     - 'CacheDir' of readL1b and readL1bMulti must be absolute
+%     - no package function reads an environment variable or a
+%       preference, except the optional helper's resolver
+%       (+internal/resolvePool.m), checked on the source text
+%
+%   ACCURACY AND LIMITATIONS
+%     - poolFiles, verifyDataPool and the download functions have their
+%       own points (testPoolFiles/testDataPoolIsRequiredAndAbsolute,
+%       testDataPool/testFolderIsRequiredAndAbsolute,
+%       testDownloadL1 and testDownloadItsg).
+%     - The source check finds getenv, getpref and ispref as words in
+%       code lines; a call built at run time (feval of a text) would
+%       escape it.
+%
+%   EXAMPLE
+%     results = runtests('testAbsolutePaths');
+%     disp(table(results));
+%
+%   Toolbox:  gracefoReading v4.0.0
+%   Created:  2026-12-11
+%   Updated:  2026-12-11
+%   Author:   Matthias Weigelt with support of Anthropic Claude
+%             (Claude Fable 5.2, 2026-12-11)
+
+    properties (Constant)
+        ID = 'gracefoReading:path:notAbsolute'
+    end
+
+    properties
+        codeDir string
+        dataDir string
+        workDir string
+    end
+
+    methods (TestClassSetup)
+        function addToPath(testCase)
+            here = fileparts(mfilename('fullpath'));
+            testCase.codeDir = string(fileparts(here));
+            testCase.dataDir = string(fullfile(here, 'realdata'));
+            if ~any(strcmp(strsplit(path, pathsep), testCase.codeDir))
+                addpath(testCase.codeDir);
+                testCase.addTeardown(@() rmpath(testCase.codeDir));
+            end
+        end
+    end
+
+    methods (TestMethodSetup)
+        function standInTheData(testCase)
+            import matlab.unittest.fixtures.TemporaryFolderFixture
+            import matlab.unittest.fixtures.CurrentFolderFixture
+            testCase.workDir = string(testCase.applyFixture(TemporaryFolderFixture).Folder);
+            testCase.applyFixture(CurrentFolderFixture(testCase.dataDir));
+        end
+    end
+
+    methods (Test, TestTags = {'contract'})
+        function testValidatorAcceptsAbsolute(testCase)
+            v = @gracefoReading.internal.mustBeAbsolutePath;
+            testCase.verifyWarningFree(@() v(testCase.dataDir));
+            testCase.verifyWarningFree(@() v(char(testCase.dataDir)));
+            testCase.verifyWarningFree(@() v(fullfile(testCase.dataDir, ["a.txt"; "b.txt"])));
+            testCase.verifyWarningFree(@() v(cellstr(fullfile(testCase.dataDir, "a.txt"))));
+            testCase.verifyWarningFree(@() v(fullfile(testCase.dataDir, "..", "x")));
+            testCase.verifyWarningFree(@() v(strings(0, 1)));
+            if ispc
+                testCase.verifyWarningFree(@() v(["C:\data", "c:/data", "\\server\share\x", ...
+                    "//server/share/x"]));
+            else
+                testCase.verifyWarningFree(@() v("/data/x"));
+            end
+        end
+
+        function testValidatorRefusesRelative(testCase)
+            v = @gracefoReading.internal.mustBeAbsolutePath;
+            bad = ["ACT1B_2020-01-01_C_04.txt", "", ".", "..", "sub/a.txt", ...
+                   "./a.txt", "~/a.txt"];
+            if ispc
+                bad = [bad, "\data", "C:data", "sub\a.txt"];
+            else
+                bad = [bad, "C:\data"];
+            end
+            for b = bad
+                testCase.verifyError(@() v(b), testCase.ID, b);
+            end
+            % one relative element among absolute ones is enough
+            testCase.verifyError(@() v([testCase.dataDir, "a.txt"]), testCase.ID);
+            try
+                v("a.txt");
+            catch err
+                testCase.verifyTrue(contains(err.message, '"a.txt"'), ...
+                    'the message names the offending path');
+            end
+        end
+
+        function testReadersRefuseRelativeNames(testCase)
+            % every name exists in the current folder (method setup)
+            l1b = "ACT1B_2020-01-01_C_04.txt";
+            itsg = "GRACEFO-1_kinematicOrbit_2020-01-01.txt";
+            soe = "TN-01_SOE.txt";
+            for n = [l1b, itsg, soe]
+                testCase.assertTrue(isfile(n), n + " is not in the current folder");
+            end
+            testCase.verifyError(@() gracefoReading.readL1b(l1b), testCase.ID);
+            testCase.verifyError(@() gracefoReading.readL1bMulti(l1b), testCase.ID);
+            testCase.verifyError(@() gracefoReading.readL1bMulti( ...
+                [fullfile(testCase.dataDir, l1b), l1b]), testCase.ID);
+            testCase.verifyError(@() gracefoReading.readItsgProduct(itsg), testCase.ID);
+            testCase.verifyError(@() gracefoReading.readItsgProductMulti(itsg), testCase.ID);
+            testCase.verifyError(@() gracefoReading.readEventList(soe), testCase.ID);
+            testCase.verifyError(@() gracefoReading.readGroopsInstrument(itsg), testCase.ID);
+
+            % the same files by absolute path are read
+            t = gracefoReading.readL1b(fullfile(testCase.dataDir, l1b));
+            testCase.verifyGreaterThan(size(t, 1), 0);
+            t = gracefoReading.readL1bMulti(fullfile(testCase.dataDir, l1b));
+            testCase.verifyGreaterThan(size(t, 1), 0);
+            t = gracefoReading.readItsgProduct(fullfile(testCase.dataDir, itsg));
+            testCase.verifyGreaterThan(size(t, 1), 0);
+            t = gracefoReading.readItsgProductMulti(fullfile(testCase.dataDir, itsg));
+            testCase.verifyGreaterThan(size(t, 1), 0);
+            ev = gracefoReading.readEventList(fullfile(testCase.dataDir, soe));
+            testCase.verifyGreaterThan(height(ev), 0);
+        end
+
+        function testWriterAndFindersRefuseRelativeNames(testCase)
+            t = [58849 0; 58849 1];
+            testCase.verifyError(@() gracefoReading.writeGroopsInstrument( ...
+                "out.txt", t, [1; 2]), testCase.ID);
+            testCase.verifyFalse(isfile(fullfile(testCase.dataDir, "out.txt")), ...
+                'nothing is written into the current folder');
+            out = fullfile(testCase.workDir, "out.txt");
+            gracefoReading.writeGroopsInstrument(out, t, [1; 2]);
+            testCase.verifyTrue(isfile(out));
+
+            testCase.verifyError(@() gracefoReading.findL1bFiles(".", "ACT1B"), testCase.ID);
+            testCase.verifyError(@() gracefoReading.findItsgFiles(".", "kinematicOrbit"), ...
+                testCase.ID);
+            f = gracefoReading.findL1bFiles(testCase.dataDir, "ACT1B", 'Recursive', false);
+            testCase.verifyNotEmpty(f);
+            f = gracefoReading.findItsgFiles(testCase.dataDir, "kinematicOrbit", ...
+                'Recursive', false);
+            testCase.verifyNotEmpty(f);
+        end
+
+        function testCacheDirMustBeAbsolute(testCase)
+            f = fullfile(testCase.dataDir, "MAS1B_2020-01-01_C_04.txt");
+            testCase.verifyError(@() gracefoReading.readL1b(f, 'CacheDir', "l1bcache"), ...
+                testCase.ID);
+            testCase.verifyError(@() gracefoReading.readL1bMulti(f, 'CacheDir', "l1bcache"), ...
+                testCase.ID);
+            testCase.verifyFalse(isfolder(fullfile(testCase.dataDir, "l1bcache")), ...
+                'no cache folder is created in the current folder');
+            cache = fullfile(testCase.workDir, "l1bcache");
+            t1 = gracefoReading.readL1b(f, 'CacheDir', cache);
+            t2 = gracefoReading.readL1b(f, 'CacheDir', cache);
+            testCase.verifyEqual(t2, t1);
+        end
+
+        function testNoFunctionLooksAFolderUp(testCase)
+            % getenv / getpref / ispref in code lines of the package:
+            % only the optional helper's resolver may read the environment
+            files = dir(fullfile(testCase.codeDir, '+gracefoReading', '**', '*.m'));
+            testCase.assertNotEmpty(files);
+            allowed = string(fullfile('+internal', 'resolvePool.m'));
+            for k = 1:numel(files)
+                file = string(fullfile(files(k).folder, files(k).name));
+                lines = splitlines(string(fileread(file)));
+                code = lines(~startsWith(strtrim(lines), "%"));
+                code = regexprep(code, '%.*$', '');
+                hit = ~cellfun(@isempty, regexp(cellstr(code), ...
+                    '\<(getenv|getpref|ispref|setpref|setenv)\>', 'once'));
+                if endsWith(file, allowed)
+                    testCase.verifyTrue(any(contains(code(hit), "getenv('DATAPOOL')")), ...
+                        'the resolver reads DATAPOOL');
+                    testCase.verifyFalse(any(contains(code, "pref")), ...
+                        'the resolver reads no preference');
+                    continue
+                end
+                testCase.verifyFalse(any(hit), sprintf( ...
+                    '%s reads the environment or a preference: %s', file, ...
+                    strjoin(strtrim(code(hit)), ' | ')));
+            end
+        end
+    end
+end

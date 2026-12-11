@@ -1,5 +1,76 @@
 # Changelog — gracefoReading
 
+## 4.0.0 — 2026-12-11
+
+MAJOR: one setup, one test entry point, and every function takes the absolute path of its
+data. The pilot of the organisation-wide unification (the owner, 2026-12-11; `docs/DATA_POOL.md`
+sections 1, 4 and 5 revised). Section 6.4 of `docs/DATA_POOL.md` is the before/after table.
+
+### Changed (breaking)
+
+- **`setupGraceFOReading.m` is `setup_gracefoReading.m`**, the only setup. It checks the
+  toolboxes it needs (none here; a missing one would stop it with the repository to clone and
+  the setup to run, never fetched), puts the toolbox on the path and saves it, registers the
+  documentation, and prints for every product where to download it, which files, **in which
+  format**, and where they are expected. `DataPool` (absolute, an existing folder) adds `[ok]` /
+  `[missing]` per product and is inspected only: it is **not created and not stored**, and the
+  preference `astrobayer/dataPool` is no longer written. Without it no folder is looked up
+  (`DATAPOOL` is not read). `MovePool` and the option stubs `TestData`, `Fetch`, `Downloader`
+  are gone. `Save=false` now writes nothing to disk (no `savepath`, no search database).
+- **`ci/runCI.m` is `runTest_gracefoReading.m`** in the repository root, the only test entry
+  point: `runTest_gracefoReading(tier, 'DataPool', folder, 'OutputDir', folder, 'Coverage', tf,
+  'Exit', tf, 'Strict', tf)`. Tiers `"fast"` (default) and `"deep"` (the fast tests plus those
+  tagged `realdata` or `speed`; `'Tier', "realdata"` ran the realdata tests alone). `Coverage`
+  defaults to false; without `OutputDir`, `Coverage` or `Exit` no report file is written. It
+  calls `setup_gracefoReading('Save', false)` and restores the path and `DATAPOOL`.
+  `buildtool test` and `.github/workflows/ci.yml` call it; the workflow's tier `realdata` is
+  `deep`.
+- **Absolute paths only.** `readL1b`, `readL1bMulti`, `readItsgProduct`, `readItsgProductMulti`,
+  `readEventList`, `readGroopsInstrument`, `writeGroopsInstrument`, `findL1bFiles`,
+  `findItsgFiles`, `verifyDataPool` (folder, `Manifests`) and `'CacheDir'` refuse a relative
+  path with `gracefoReading:path:notAbsolute` instead of resolving it against the current
+  folder. One implementation: `gracefoReading.internal.mustBeAbsolutePath`.
+- **Nothing looks the pool up.** `poolFiles`, `downloadL1b`, `downloadL1a` and `downloadItsg`
+  require `'DataPool'` (`<function>:dataPoolRequired` without it); `verifyDataPool(folder)`
+  requires its folder (`verifyDataPool()` and `verifyDataPool("")` are refused).
+  `gracefoReading.dataPool()` stays as the optional helper you call yourself: the `DataPool`
+  argument, else `DATAPOOL`; the preference `astrobayer/dataPool` is not read, and a relative
+  folder is refused.
+- **Archive cache.** `findL1bFiles` and `verifyDataPool` extract archives below `tempdir`
+  unless the new option `'DataPool'` names the pool whose `cache/gracefoReading` to use
+  (before, the pool `DATAPOOL` named was used silently). `poolFiles` is unchanged: it has the
+  pool. An extraction cache below the searched folder is recognised by its name
+  (`cache/gracefoReading`), not by a lookup.
+- `docs/DATA_POOL.md` sections 1 to 5: the text of 2026-12-11, **pending the owner's approval
+  with this pull request**; `testDataPoolConvention` carries its digest.
+
+### Added
+
+- `tests/testAbsolutePaths.m` (6): the validator, every reader, writer and finder against a
+  relative name that exists in the current folder, `'CacheDir'`, and a source check that no
+  package function but the helper's resolver reads the environment or a preference.
+- `tests/testRunTest.m` (5): refusals of the test entry point leave the path and `DATAPOOL`
+  as found and never call `savepath`; the tier selection.
+- `testPoolFiles` +2, `testDataPool` 2 replaced by 2, `testDownloadL1` and `testDownloadItsg`
+  extended (required and absolute `DataPool`, with `DATAPOOL` set to prove it is not read).
+- A filtered deep test names the source of its file, the folder where it is expected and how
+  to give the data folder (`testRealDataFull.missingMessage`).
+
+### Tests
+
+- Predicted before the run: fast **287** (275 − 1 `testSetupData` + 2 `testPoolFiles` + 6 + 5),
+  deep **296** (+ 9 `testRealDataFull`).
+- Measured on the owner's host (R2026a Update 4, Windows, a copy of the branch in
+  `Downloads\gracefoReading-pilot`, 2026-12-11) through `runTest_gracefoReading`:
+  fast **287 / 0 / 0** (37.0 s); deep without a data folder (`DATAPOOL` cleared)
+  **287 passed, 9 filtered, 0 failed**; deep with `'DataPool', "E:\DATAPOOL"` and `DATAPOOL`
+  cleared **296 / 0 / 0** (154.7 s, the 9 real-data points 118.1 s). The path was restored
+  after each run and `pathdef.m` was not written. The first fast run missed, 273 / 14: a helper
+  of `verifyDataPool` (`localInCache`) had been cut with the cache rewrite and an internal
+  field tripped `testOptionsDocumentDefaults`; both fixed before the second run.
+- Static gates: sourceIntegrity 80 / 0, auditHelp 79 clean, `html/` regenerated.
+- CI tier (A8): the pull request's run.
+
 ## 3.1.1 — 2026-12-10
 
 PATCH: tests and a static gate only; no function changes.

@@ -19,16 +19,16 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 %     (docs/DATA_POOL.md section 2): gracefo_1B_*.tgz, gracefo_1A_*.tgz,
 %     grace_1B_*.tar.gz and the AEI v54 <yyyy>-month<mm>_RL54_Level1B.tgz.
 %     Each such archive whose day (or month) can fall into 'DateRange' is
-%     extracted into the pool's cache on first use
-%     (<pool>/cache/gracefoReading/..., below tempdir where the archive
-%     is outside the pool or the pool is not writable), and its members
-%     are searched like loose files. The returned paths of those members
-%     point into the cache.
+%     extracted on first use, into <DataPool>/cache/gracefoReading/...
+%     when 'DataPool' is given and otherwise below tempdir, and its
+%     members are searched like loose files. The returned paths of those
+%     members point into the cache.
 %
 %   INPUT
 %     archiveRoot - string | char, 1x1
-%                Folder to search.
-%                Validation: mustBeFolder. Required, positional.
+%                Absolute path of the folder to search.
+%                Validation: absolute (since 4.0.0), mustBeFolder.
+%                Required, positional.
 %
 %     product - string, 1x1
 %                Product identifier as it appears at the start of the
@@ -65,6 +65,13 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 %                organised by year or month.
 %                Options: true | false. Default: true.
 %
+%     'DataPool' - string | char, 1x1
+%                Absolute path of the pool root that archiveRoot lies
+%                in. Its cache (<DataPool>/cache/gracefoReading) takes
+%                what is extracted from archives (since 4.0.0; it is
+%                not looked up).
+%                Default: "" (archives are extracted below tempdir).
+%
 %   OUTPUT
 %     files  - string, [K x 1]
 %                Full paths sorted by date and then satellite; empty
@@ -91,11 +98,13 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 %       for products delivered at another cadence.
 %     - Recursive search visits every subfolder of archiveRoot and can
 %       be slow on network file systems with very large archives; set
-%       'Recursive' to false when the layout is flat. The pool's
-%       extraction cache (<pool>/cache) is never searched directly.
+%       'Recursive' to false when the layout is flat. An extraction
+%       cache below archiveRoot (a folder cache/gracefoReading) is
+%       never searched directly.
 %     - Without 'DateRange' every product archive in the folder is
 %       extracted on the first call, which for a year of GRACE-FO
-%       Level-1B is tens of GB in the cache; give the range.
+%       Level-1B is tens of GB in the cache; give the range, and give
+%       'DataPool' to keep the cache off the system's temporary folder.
 %     - Duplicates of the same date in different subfolders are all
 %       returned; the caller decides which to keep.
 %
@@ -106,6 +115,10 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 %                                     an error)
 %     gracefoReading:findL1bFiles:cacheNotWritable   no cache folder can
 %                                     be written
+%     gracefoReading:path:notAbsolute                archiveRoot or
+%                                     'DataPool' is a relative path
+%     gracefoReading:dataPool:notFolder              'DataPool' is no
+%                                     existing folder
 %     gracefoReading:findL1bFiles:badSatellite       'Satellite' is longer
 %                                     than one letter
 %     gracefoReading:findL1bFiles:badDateRange       'DateRange' is neither
@@ -114,15 +127,15 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 %
 %   EXAMPLE
 %     % 1. one month of ACT1B for GRACE-FO 1, then read it
-%     archive = pwd;
+%     archive = pwd;      % an absolute path
 %     files = gracefoReading.findL1bFiles(archive, "ACT1B", ...
 %         'DateRange', [datetime(2020,1,1) datetime(2020,1,31)], ...
 %         'Satellite', "C");
 %     [t, acc, aux] = gracefoReading.readL1bMulti(files);
 %
 %     % 2. one day given as text; a folder of archives as downloaded, e.g.
-%     %    yearDir = fullfile(gracefoReading.dataPool(), 'GRACEFO', 'L1B', 'RL04', '2020'),
-%     %    is searched the same way
+%     %    yearDir = fullfile(pool, 'GRACEFO', 'L1B', 'RL04', '2020') with
+%     %    'DataPool', pool, is searched the same way
 %     files = gracefoReading.findL1bFiles(archive, "ACT1B", 'Satellite', "C", ...
 %         'DateRange', "2020-01-01");
 %
@@ -134,18 +147,19 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 %   See also gracefoReading.readL1bMulti, gracefoReading.readL1b,
 %            gracefoReading.findGaps, gracefoReading.poolFiles
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-08-01
-%   Updated:  2026-12-01
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
-    archiveRoot (1,1) string {mustBeFolder}
+    archiveRoot (1,1) string {gracefoReading.internal.mustBeAbsolutePath, mustBeFolder}
     product (1,1) string
     options.DateRange = datetime.empty
     options.Satellite (1,1) string = ""
     options.Release (1,1) string = "04"
     options.Recursive (1,1) logical = true
+    options.DataPool (1,1) string = ""
 end
 
 options.DateRange = localDateRange(options.DateRange);
@@ -160,12 +174,17 @@ if strlength(options.Satellite) > 1
          'GRACE-FO 2 = D = GRACEFO-2 = GRACED.'], options.Satellite);
 end
 
+cachePool = "";
+if strlength(options.DataPool) > 0
+    cachePool = gracefoReading.dataPool('DataPool', options.DataPool);
+end
+
 d = localListing(archiveRoot, product + "_*", options.Recursive);
 
 % Archives as downloaded (docs/DATA_POOL.md section 2): open the ones
 % whose name can hold a day of the window, and search their members.
 for a = localArchives(archiveRoot, options.Recursive, options.DateRange)'
-    folder = gracefoReading.internal.extractArchive(a, "", "findL1bFiles");
+    folder = gracefoReading.internal.extractArchive(a, cachePool, "findL1bFiles");
     d = [d; localListing(folder, product + "_*", true)]; %#ok<AGROW>
 end
 
@@ -238,18 +257,12 @@ else
 end
 d = d(~[d.isdir]);
 d = d(:);
-cache = localCacheRoot();
-if strlength(cache) > 0 && ~isempty(d) && ~startsWith(string(root) + filesep, cache)
-    d = d(~startsWith(string({d.folder}') + filesep, cache));
-end
-end
-
-function c = localCacheRoot()
-% <pool>/cache, when a pool is set and exists; "" otherwise.
-c = "";
-pool = gracefoReading.internal.resolvePool("");
-if strlength(pool) > 0 && isfolder(pool)
-    c = string(fullfile(gracefoReading.dataPool('DataPool', pool), 'cache')) + filesep;
+% An extraction cache below root is never listed as data, unless root
+% itself lies in one (the members of an extracted archive are searched
+% that way). The cache is known by its name, not looked up (4.0.0).
+mark = string(filesep) + "cache" + filesep + "gracefoReading" + filesep;
+if ~isempty(d) && ~contains(string(root) + filesep, mark)
+    d = d(~contains(string({d.folder}') + filesep, mark));
 end
 end
 

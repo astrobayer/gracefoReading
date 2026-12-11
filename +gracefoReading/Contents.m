@@ -1,5 +1,5 @@
 % GRACEFOREADING  GRACE-FO Level-1B ASCII data reading toolbox (+gracefoReading).
-% Version 3.1.1  2026-12-10
+% Version 4.0.0  2026-12-11
 %
 % Reading
 %   gracefoReading.readL1b               - Read one Level-1B product file (ASCII, binary, .gz).
@@ -19,9 +19,9 @@
 %   gracefoReading.readEventList         - Read the official TN-01 / TN-01a
 %                                          event lists into an event table.
 %
-% Data pool
-%   gracefoReading.dataPool              - Root folder of the astrobayer data pool
-%                                          (DataPool, DATAPOOL, astrobayer/dataPool).
+% Data folder (pool) - every function takes it by absolute path
+%   gracefoReading.dataPool              - Optional helper: the absolute pool root
+%                                          ('DataPool' argument, else DATAPOOL).
 %   gracefoReading.poolFiles             - The files of a day of a product, taken
 %                                          from its archives in the pool as downloaded.
 %   gracefoReading.downloadL1b           - Download GRACE-FO Level-1B archives from
@@ -30,8 +30,12 @@
 %                                          ISDC (HTTPS) into the pool; all or update.
 %   gracefoReading.downloadItsg          - Download TU Graz (ITSG) daily orbit
 %                                          products (HTTPS) into the pool; all or update.
-%   (No setup downloads; setupGraceFOReading prints where to get each
-%   product and where in the pool it goes, as it is.)
+%   (The download functions run only when called, with the folder to fill.)
+%
+% Setup and tests (in the repository root, one entry point each)
+%   setup_gracefoReading                 - Path (saved), documentation, and where
+%                                          each product comes from; downloads nothing.
+%   runTest_gracefoReading               - Run the tests: "fast" (default) or "deep".
 %
 % Utilities
 %   gracefoReading.decodeQualFlags       - Decode bit-string quality/product flags
@@ -50,7 +54,7 @@
 % THR1B, MAS1B, MAG1B, AHK1B) are validated against real 2008 files in
 % BOTH the binary and the ASCII variant; see tests/testClassicProducts.m.
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

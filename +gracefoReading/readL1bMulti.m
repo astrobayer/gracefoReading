@@ -52,7 +52,7 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %                Default: [] (off).
 %
 %     'CacheDir' - string, 1x1
-%                Forwarded to readL1b; caching is per file, so a
+%                Absolute path, forwarded to readL1b; caching is per file, so a
 %                partially cached series only parses the new files.
 %                Default: "" (caching disabled).
 %
@@ -115,6 +115,8 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %       blocks or use 'CacheDir' with per-day processing.
 %
 %   ERRORS
+%     gracefoReading:path:notAbsolute
+%       a file name or 'CacheDir' is a relative path (since 4.0.0)
 %     gracefoReading:readL1bMulti:inconsistentVariables
 %       observation columns differ between files
 %     gracefoReading:readL1bMulti:inconsistentProduct
@@ -134,7 +136,7 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %
 %   EXAMPLE
 %     % 1. two classic GRACE-A star-camera files of one product
-%     files = ["SCA1B_2008-01-01_A_02.dat", "SCA1B_2008-01-20_A_03.dat"];
+%     files = fullfile(pwd, ["SCA1B_2008-01-01_A_02.dat", "SCA1B_2008-01-20_A_03.dat"]);
 %     [t, sca, aux] = gracefoReading.readL1bMulti(files);
 %     disp(aux.recordsPerFile');
 %
@@ -142,7 +144,7 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %     %    gracefoReading.findL1bFiles(folder, "ACT1B", ...) returns the
 %     %    file list
 %     [t, sca] = gracefoReading.readL1bMulti(files, ...
-%         'ApplyQualityFlags', true, 'CacheDir', 'l1bcache');
+%         'ApplyQualityFlags', true, 'CacheDir', fullfile(tempdir, 'l1bcache'));
 %
 %     % 3. a range the files do not cover: empty, not an error
 %     tr = [datetime(2019,12,31,0,0,0), datetime(2019,12,31,1,0,0)];
@@ -154,9 +156,9 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %   See also gracefoReading.readL1b, gracefoReading.findL1bFiles,
 %            gracefoReading.findGaps
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-08-01
-%   Updated:  2026-12-03
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -164,14 +166,14 @@ arguments
     % former (1,:) declaration rejected exactly the two-line workflow both
     % help blocks print (O-11, issue #16). Normalised to a row below, as
     % readItsgProductMulti already does.
-    fileNames string {mustBeNonempty}
+    fileNames string {mustBeNonempty, gracefoReading.internal.mustBeAbsolutePath}
     options.TimeVariable (1,1) string = ""
     options.TimeRange = []
     options.TimeFormat (1,1) string ...
         {mustBeMember(options.TimeFormat, ["mjd","datetime","gpsns"])} = "mjd"
     options.ApplyQualityFlags (1,1) logical = false
     options.QualityBitMask (1,:) double {mustBeInteger, mustBeNonnegative} = []
-    options.CacheDir (1,1) string = ""
+    options.CacheDir (1,1) string = ""      % "" = off; else absolute, checked below
     options.ColumnNames (1,:) string = string.empty
     options.DropZeroTime (1,1) logical = false
 end

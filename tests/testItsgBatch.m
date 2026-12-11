@@ -46,7 +46,7 @@ classdef testItsgBatch < matlab.unittest.TestCase
 %     results = runtests('testItsgBatch');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-09-14
 %   Updated:  2026-12-09
 %   Author:   Matthias Weigelt with support of Anthropic Claude

@@ -18,8 +18,9 @@ function plan = buildfile()
 %     steps that were skipped, which is what these tasks prevent.
 %
 %     Tasks:
-%       test    run all suites in tests/ via ci/runCI.m, producing
-%               JUnit and Cobertura reports in artifacts/
+%       test    run the fast tier through runTest_gracefoReading, the
+%               one test entry point, producing JUnit and Cobertura
+%               reports in artifacts/
 %       audit   check every help block against the documentation
 %               standard (docsrc/auditHelp.py)
 %       docs    regenerate html/ and the PDF guide from
@@ -39,7 +40,8 @@ function plan = buildfile()
 %
 %   ACCURACY AND LIMITATIONS
 %     - Requires MATLAB R2022b or later for buildtool; on earlier
-%       releases call ci/runCI.m and docsrc/generate_docs.py directly.
+%       releases call runTest_gracefoReading and docsrc/generate_docs.py
+%       directly.
 %     - The docs and guide tasks shell out to python3 and need
 %       reportlab installed; they fail loudly if it is missing, since
 %       silently shipping stale documentation is worse.
@@ -56,11 +58,12 @@ function plan = buildfile()
 %     % 2. full release preparation
 %     buildtool release
 %
-%   See also runCI, buildtool, gracefoReading.version
+%   See also runTest_gracefoReading, setup_gracefoReading, buildtool,
+%            gracefoReading.version
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-08-01
-%   Updated:  2026-08-14
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 plan = buildplan(localfunctions);
@@ -69,11 +72,11 @@ plan("release").Dependencies = ["audit", "test", "docs", "check"];
 end
 
 function testTask(~)
-% Run all suites through the CI entry point (JUnit + coverage reports)
 here = fileparts(mfilename('fullpath'));
-addpath(fullfile(here, 'ci'));
-c = onCleanup(@() rmpath(fullfile(here, 'ci'))); %#ok<NASGU>
-results = runCI();
+old = path();
+c = onCleanup(@() path(old));
+addpath(here);
+results = runTest_gracefoReading("fast", 'Coverage', true);
 assertSuccess(results);
 end
 

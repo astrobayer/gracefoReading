@@ -25,9 +25,13 @@ classdef testAbsolutePaths < matlab.unittest.TestCase
 %       and array; relative names, "", "." and "~" are refused with
 %       gracefoReading:path:notAbsolute; an empty array passes
 %     - readL1b, readL1bMulti, readItsgProduct, readItsgProductMulti,
-%       readEventList, readGroopsInstrument, writeGroopsInstrument,
-%       findL1bFiles, findItsgFiles refuse a relative name that exists
-%       in the current folder, and accept the same by absolute path
+%       readEventList, readGroopsInstrument read a BARE file name which()
+%       finds on the MATLAB path (here the current folder) exactly as
+%       its absolute path (since 4.1.0, the owner's amendment of
+%       2026-12-11), and refuse a name with a folder part or one
+%       nowhere on the path (gracefoReading.internal.mustBeFilePath)
+%     - writeGroopsInstrument, findL1bFiles, findItsgFiles refuse a
+%       relative name: a file to write and a folder stay absolute
 %     - 'CacheDir' of readL1b and readL1bMulti must be absolute
 %     - no package function reads an environment variable or a
 %       preference, except the optional helper's resolver
@@ -46,9 +50,9 @@ classdef testAbsolutePaths < matlab.unittest.TestCase
 %     results = runtests('testAbsolutePaths');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.0.0
+%   Toolbox:  gracefoReading v4.1.0
 %   Created:  2026-12-11
-%   Updated:  2026-12-11
+%   Updated:  2026-12-11 (bare file names on the path, 4.1.0)
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 %             (Claude Fable 5.2, 2026-12-11)
 
@@ -122,34 +126,58 @@ classdef testAbsolutePaths < matlab.unittest.TestCase
             end
         end
 
-        function testReadersRefuseRelativeNames(testCase)
-            % every name exists in the current folder (method setup)
+        function testReadersTakeBareNamesOnThePath(testCase)
+            % every name exists in the current folder (method setup), so
+            % which() finds it: since 4.1.0 a BARE file name on the MATLAB
+            % path is read, from the full path which() names, and gives
+            % exactly what the absolute path gives
             l1b = "ACT1B_2020-01-01_C_04.txt";
             itsg = "GRACEFO-1_kinematicOrbit_2020-01-01.txt";
             soe = "TN-01_SOE.txt";
             for n = [l1b, itsg, soe]
                 testCase.assertTrue(isfile(n), n + " is not in the current folder");
             end
-            testCase.verifyError(@() gracefoReading.readL1b(l1b), testCase.ID);
-            testCase.verifyError(@() gracefoReading.readL1bMulti(l1b), testCase.ID);
-            testCase.verifyError(@() gracefoReading.readL1bMulti( ...
-                [fullfile(testCase.dataDir, l1b), l1b]), testCase.ID);
-            testCase.verifyError(@() gracefoReading.readItsgProduct(itsg), testCase.ID);
-            testCase.verifyError(@() gracefoReading.readItsgProductMulti(itsg), testCase.ID);
-            testCase.verifyError(@() gracefoReading.readEventList(soe), testCase.ID);
-            testCase.verifyError(@() gracefoReading.readGroopsInstrument(itsg), testCase.ID);
+            abs = @(n) fullfile(testCase.dataDir, n);
+            testCase.verifyEqual(gracefoReading.readL1b(l1b), gracefoReading.readL1b(abs(l1b)));
+            testCase.verifyEqual(gracefoReading.readL1bMulti(l1b), ...
+                gracefoReading.readL1bMulti(abs(l1b)));
+            testCase.verifyEqual(gracefoReading.readL1bMulti([abs(l1b), l1b]), ...
+                gracefoReading.readL1bMulti([abs(l1b), abs(l1b)]));
+            testCase.verifyEqual(gracefoReading.readItsgProduct(itsg), ...
+                gracefoReading.readItsgProduct(abs(itsg)));
+            testCase.verifyEqual(gracefoReading.readItsgProductMulti(itsg), ...
+                gracefoReading.readItsgProductMulti(abs(itsg)));
+            testCase.verifyEqual(gracefoReading.readEventList(soe), ...
+                gracefoReading.readEventList(abs(soe)));
+            testCase.verifyEqual(gracefoReading.readGroopsInstrument(itsg), ...
+                gracefoReading.readGroopsInstrument(abs(itsg)));
+            % the full path is the one which() names
+            testCase.verifyEqual(gracefoReading.internal.resolveFilePath(l1b), ...
+                string(which(l1b)));
+        end
 
-            % the same files by absolute path are read
-            t = gracefoReading.readL1b(fullfile(testCase.dataDir, l1b));
-            testCase.verifyGreaterThan(size(t, 1), 0);
-            t = gracefoReading.readL1bMulti(fullfile(testCase.dataDir, l1b));
-            testCase.verifyGreaterThan(size(t, 1), 0);
-            t = gracefoReading.readItsgProduct(fullfile(testCase.dataDir, itsg));
-            testCase.verifyGreaterThan(size(t, 1), 0);
-            t = gracefoReading.readItsgProductMulti(fullfile(testCase.dataDir, itsg));
-            testCase.verifyGreaterThan(size(t, 1), 0);
-            ev = gracefoReading.readEventList(fullfile(testCase.dataDir, soe));
-            testCase.verifyGreaterThan(height(ev), 0);
+        function testReadersRefuseOtherRelativeNames(testCase)
+            % a name with a folder part, and a bare name nowhere on the
+            % path, are refused - also when the current folder holds it
+            l1b = "ACT1B_2020-01-01_C_04.txt";
+            soe = "TN-01_SOE.txt";
+            for n = ["./" + l1b, "../realdata/" + l1b, "zz_no_such_ACT1B.txt", ""]
+                testCase.verifyError(@() gracefoReading.readL1b(n), testCase.ID, n);
+                testCase.verifyError(@() gracefoReading.readL1bMulti(n), testCase.ID, n);
+            end
+            testCase.verifyError(@() gracefoReading.readEventList("./" + soe), testCase.ID);
+            testCase.verifyError(@() gracefoReading.readItsgProduct( ...
+                "zz_no_such_kinematicOrbit.txt"), testCase.ID);
+            v = @gracefoReading.internal.mustBeFilePath;
+            bad = ["./a.txt", "sub/a.txt", "~/a.txt", "", ".", "..", "zz_no_such.txt"];
+            if ispc, bad = [bad, "C:a.txt", "sub\a.txt", "\a.txt"]; end
+            for b = bad
+                testCase.verifyError(@() v(b), testCase.ID, b);
+            end
+            % an absolute name must exist where the reader asks for it
+            testCase.verifyError(@() v(fullfile(testCase.dataDir, "zz.txt"), "exist"), ...
+                'MATLAB:validators:mustBeFile');
+            testCase.verifyWarningFree(@() v(fullfile(testCase.dataDir, "zz.txt")));
         end
 
         function testWriterAndFindersRefuseRelativeNames(testCase)

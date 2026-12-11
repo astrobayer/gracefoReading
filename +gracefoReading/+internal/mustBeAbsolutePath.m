@@ -59,7 +59,7 @@ function mustBeAbsolutePath(p)
 %   See also mustBeFile, mustBeFolder, gracefoReading.dataPool,
 %            setup_gracefoReading
 %
-%   Toolbox:  gracefoReading v4.0.0
+%   Toolbox:  gracefoReading v4.1.0
 %   Created:  2026-12-11
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

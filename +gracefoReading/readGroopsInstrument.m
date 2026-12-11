@@ -42,8 +42,10 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %     fileName - string | char, 1x1
 %                Path to a GROOPS ASCII instrument file, plain or
 %                gzip-compressed (.gz), in either dialect.
-%                Validation: an absolute path (since 4.0.0),
-%                mustBeFile. Required, positional.
+%                Validation: an absolute path (since 4.0.0), or a
+%                bare file name which() finds on the MATLAB path
+%                (since 4.1.0); an absolute one must be a file.
+%                Required, positional.
 %
 %     'TimeFormat' - string, 1x1
 %                Representation of the TIME output, matching
@@ -134,7 +136,8 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %
 %   ERRORS
 %     gracefoReading:path:notAbsolute
-%       fileName is a relative path (since 4.0.0)
+%       fileName is neither absolute nor a bare file name on the
+%       MATLAB path (since 4.0.0; bare names since 4.1.0)
 %     gracefoReading:readGroopsInstrument:badFormat
 %       first line or header lines not in the expected convention
 %     gracefoReading:readGroopsInstrument:countMismatch
@@ -161,16 +164,17 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %
 %   See also gracefoReading.writeGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v4.0.0
+%   Toolbox:  gracefoReading v4.1.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
-    fileName (1,1) string {gracefoReading.internal.mustBeAbsolutePath, mustBeFile}
+    fileName (1,1) string {gracefoReading.internal.mustBeFilePath(fileName, "exist")}
     options.TimeFormat (1,1) string ...
         {mustBeMember(options.TimeFormat, ["mjd", "datetime", "gpsns"])} = "mjd"
 end
+fileName = gracefoReading.internal.resolveFilePath(fileName);   % a bare name on the path: its full path
 
 [timeMjd, timeNs, data, info] = ...
     gracefoReading.internal.parseGroopsInstrument(fileName);

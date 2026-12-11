@@ -34,8 +34,10 @@ function [eventRows, aux] = readEventList(fileName, options)
 %     fileName - string | char, 1x1
 %                Path to TN-01_SOE.txt, TN-01a_SCE.txt, or a copy of
 %                either. Plain or gzip-compressed.
-%                Validation: an absolute path (since 4.0.0),
-%                mustBeFile. Required, positional.
+%                Validation: an absolute path (since 4.0.0), or a
+%                bare file name which() finds on the MATLAB path
+%                (since 4.1.0); an absolute one must be a file.
+%                Required, positional.
 %
 %     'ListType' - string, 1x1
 %                Which list this is (since 2.6.0; replaces 'Format').
@@ -138,7 +140,8 @@ function [eventRows, aux] = readEventList(fileName, options)
 %
 %   ERRORS
 %     gracefoReading:path:notAbsolute
-%       fileName is a relative path (since 4.0.0)
+%       fileName is neither absolute nor a bare file name on the
+%       MATLAB path (since 4.0.0; bare names since 4.1.0)
 %     gracefoReading:readEventList:formatNotRecognised
 %       'ListType' is "auto" and the content matches neither list
 %     gracefoReading:readEventList:noEvents
@@ -173,13 +176,13 @@ function [eventRows, aux] = readEventList(fileName, options)
 %   See also gracefoReading.readL1b, gracefoReading.findGaps,
 %            gracefoReading.decodeQualFlags
 %
-%   Toolbox:  gracefoReading v4.0.0
+%   Toolbox:  gracefoReading v4.1.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
-    fileName (1,1) string {gracefoReading.internal.mustBeAbsolutePath, mustBeFile}
+    fileName (1,1) string {gracefoReading.internal.mustBeFilePath(fileName, "exist")}
     % "" = not given, so that giving both names can be detected
     options.ListType (1,1) string ...
         {mustBeMember(options.ListType, ["","auto","soe","sce"])} = ""
@@ -189,6 +192,7 @@ arguments
     options.TimeFormat (1,1) string ...
         {mustBeMember(options.TimeFormat, ["mjd","datetime"])} = "mjd"
 end
+fileName = gracefoReading.internal.resolveFilePath(fileName);   % a bare name on the path: its full path
 
 % 'Format' read like a file or number format; it names which LIST this is.
 if options.Format ~= ""

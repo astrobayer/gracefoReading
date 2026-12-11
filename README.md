@@ -88,8 +88,9 @@ Three rules, the same in every astrobayer toolbox (`docs/DATA_POOL.md`, since 4.
    no folder and stores no data location.
 2. **`runTest_gracefoReading`** is the only test entry point (`"fast"` or `"deep"`).
 3. **Every function takes absolute paths.** Nothing looks a data folder up: no
-   environment variable or preference is read by a function that works on data, and a
-   relative path is refused (`gracefoReading:path:notAbsolute`).
+   environment variable or preference is read by a function that works on data. A
+   reader also takes a bare file name that `which` finds on the MATLAB path (4.1.0);
+   any other relative path is refused (`gracefoReading:path:notAbsolute`).
 
 ```matlab
 setup_gracefoReading                              % path (saved), docs, data instructions

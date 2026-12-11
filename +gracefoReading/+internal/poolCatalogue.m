@@ -96,7 +96,7 @@ function c = poolCatalogue()
 %   See also setup_gracefoReading, gracefoReading.dataPool,
 %            gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v4.0.0
+%   Toolbox:  gracefoReading v4.1.0
 %   Created:  2026-11-28
 %   Updated:  2026-12-05
 %   Author:   Matthias Weigelt with support of Anthropic Claude

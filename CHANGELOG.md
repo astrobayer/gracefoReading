@@ -1,5 +1,30 @@
 # Changelog — gracefoReading
 
+## 4.1.0 — 2026-12-11
+
+MINOR: a reader also takes a **bare file name on the MATLAB path** (the owner, 2026-12-11:
+"A filename on the Matlab path shall be fine"; files only, every astrobayer toolbox).
+`docs/DATA_POOL.md` section 1 amended, the same text in every repository.
+
+### Changed
+
+- `readL1b`, `readL1bMulti`, `readItsgProduct`, `readItsgProductMulti`, `readEventList` and
+  `readGroopsInstrument` accept, besides an absolute path, a file name without any folder
+  part that `which` finds (the current folder included, as MATLAB searches it first); the
+  reader works on the full path `which` names. A name with a folder part (`./a.txt`,
+  `sub/a.txt`), a drive-relative name and a bare name nowhere on the path are still refused
+  with `gracefoReading:path:notAbsolute`. Folders (`findL1bFiles`, `findItsgFiles`,
+  `poolFiles`, `verifyDataPool`, `'CacheDir'`, `DataPool`) and the file
+  `writeGroopsInstrument` writes stay absolute only.
+- One rule: `gracefoReading.internal.mustBeFilePath` (validator) and
+  `gracefoReading.internal.resolveFilePath` (the full path).
+
+### Tests
+
+`testAbsolutePaths`: `testReadersRefuseRelativeNames` becomes
+`testReadersTakeBareNamesOnThePath` (each reader, bare name against absolute path) and
+`testReadersRefuseOtherRelativeNames`. Fast tier 287 to 288.
+
 ## 4.0.0 — 2026-12-11
 
 MAJOR: one setup, one test entry point, and every function takes the absolute path of its

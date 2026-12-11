@@ -56,7 +56,7 @@ classdef testDataPool < matlab.unittest.TestCase
 %     results = runtests('testDataPool');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.0.0
+%   Toolbox:  gracefoReading v4.1.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude

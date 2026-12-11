@@ -16,9 +16,11 @@ stored once, in one folder, whichever toolbox documents it or reads it (sections
 and 3). The pool is a layout, not a place the code knows:
 
 - **Every function takes absolute paths.** A function that reads, lists, verifies or
-  downloads data is given the absolute path of the file or folder it works on. A
-  relative path is refused with an error (`<toolbox>:path:notAbsolute`), not resolved
-  against the current folder.
+  downloads data is given the absolute path of the folder it works on, and for a file
+  either its absolute path or a bare file name that MATLAB finds on its path (`which`,
+  the current folder included). Anything else - a name with a folder part, a folder
+  named relative - is refused with an error (`<toolbox>:path:notAbsolute`), not
+  resolved against the current folder.
 - **No function looks a data folder up.** No environment variable and no preference is
   read by a function that works on data, and no setup stores a data location. A
   function that needs the pool root (one that composes file names from the layout of
@@ -181,7 +183,8 @@ lists the plan. The AEI row of table 6.1 is downloaded by hand.
 
 Since 4.0.0 no function of gracefoReading looks the pool up (section 1): the readers
 (`readL1b`, `readL1bMulti`, `readItsgProduct`, `readItsgProductMulti`, `readEventList`,
-`readGroopsInstrument`) read any file named by its absolute path, wherever it lies, and
+`readGroopsInstrument`) read any file named by its absolute path, wherever it lies, or by
+a bare file name that `which` finds on the MATLAB path (since 4.1.0), and
 `poolFiles`, `verifyDataPool`, `findL1bFiles`, `findItsgFiles` and the download functions
 take their folder by absolute path. `gracefoReading.dataPool()` is the optional helper
 of section 1.
@@ -266,6 +269,6 @@ them into the cache) and looks the ITSG file up in its folder only.
 | `addpath('ci'); runCI(...)` | `runTest_gracefoReading(tier, ...)` in the root; tier `"realdata"` became `"deep"`, which runs the fast tests too |
 | `poolFiles(product, day)` and the download functions resolved the pool | `DataPool=<absolute folder>` is required |
 | `verifyDataPool()` verified the resolved pool | `verifyDataPool(folder)`, the folder required and absolute |
-| relative file and folder names were resolved against the current folder | refused (`gracefoReading:path:notAbsolute`) |
+| relative file and folder names were resolved against the current folder | refused (`gracefoReading:path:notAbsolute`); since 4.1.0 a reader also takes a bare file name `which` finds on the MATLAB path |
 | `gracefoReading.dataPool()` read `DATAPOOL`, then the preference `astrobayer/dataPool` | reads `DATAPOOL` only, and is called by you, not by the functions |
 | archives opened by `findL1bFiles` / `verifyDataPool` were cached in the pool `DATAPOOL` named | cached below `tempdir` unless `DataPool` is given |

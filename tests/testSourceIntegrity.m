@@ -57,7 +57,7 @@ classdef testSourceIntegrity < matlab.unittest.TestCase
 %
 %   See also gracefoReading.internal.parseDataSection, testDocConsistency
 %
-%   Toolbox:  gracefoReading v4.0.0
+%   Toolbox:  gracefoReading v4.1.0
 %   Created:  2026-09-06
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude

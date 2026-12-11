@@ -45,7 +45,9 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, options)
 %                the [K x 1] column findItsgFiles returns is accepted.
 %                Each may be plain or gzip-compressed. An empty list
 %                raises noFiles rather than returning an ambiguous
-%                empty. Required, positional.
+%                empty. Each an absolute path, or a bare file name
+%                which() finds on the MATLAB path (since 4.1.0).
+%                Required, positional.
 %
 %     'Product' - string, 1x1
 %                Forwarded to readItsgProduct for every file.
@@ -106,7 +108,8 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, options)
 %
 %   ERRORS
 %     gracefoReading:path:notAbsolute
-%       a file name is a relative path (since 4.0.0)
+%       a file name is neither absolute nor a bare file name on the
+%       MATLAB path (since 4.0.0; bare names since 4.1.0)
 %     gracefoReading:readItsgProductMulti:noFiles
 %       the file list is empty
 %     gracefoReading:readItsgProductMulti:inconsistentProduct
@@ -137,7 +140,7 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, options)
 %   See also gracefoReading.findItsgFiles, gracefoReading.readItsgProduct,
 %            gracefoReading.readL1bMulti, gracefoReading.findGaps
 %
-%   Toolbox:  gracefoReading v4.0.0
+%   Toolbox:  gracefoReading v4.1.0
 %   Created:  2026-09-14
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -146,12 +149,13 @@ arguments
     % Deliberately unsized: findItsgFiles returns a [K x 1] column, and a
     % (1,:) declaration would reject exactly the call this function exists
     % to serve. Normalised to a row below.
-    fileNames string {gracefoReading.internal.mustBeAbsolutePath}
+    fileNames string {gracefoReading.internal.mustBeFilePath}
     options.Product (1,1) string = ""
     options.Frame (1,1) string = ""
     options.TimeFormat (1,1) string ...
         {mustBeMember(options.TimeFormat, ["mjd", "datetime", "gpsns"])} = "mjd"
 end
+fileNames = gracefoReading.internal.resolveFilePath(fileNames);   % a bare name on the path: its full path
 
 fileNames = fileNames(:)';
 nFiles = numel(fileNames);

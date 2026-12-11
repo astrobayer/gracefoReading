@@ -44,7 +44,7 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
 %     results = runtests('testDataPoolConvention');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.0.0
+%   Toolbox:  gracefoReading v4.1.0
 %   Created:  2026-11-28
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -64,7 +64,7 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
         % #68), the same text in every repository that carries it:
         % the lines from "## 1. One root" up to, not including, "## 6.",
         % trailing blank lines dropped, joined by LF, with one final LF.
-        APPROVED_SHA256 = "fe35e54b8fb70de5de82ab3536be18535fcfc3fba19f152e91c2e89f0f995482"
+        APPROVED_SHA256 = "2bc851fc12ad51d49567ef9ed0f78d8d138f9d76c328036329894d09aa2713f7"   % 2026-12-11, 4.1.0: bare file names on the MATLAB path
     end
 
     properties

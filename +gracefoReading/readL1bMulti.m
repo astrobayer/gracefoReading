@@ -26,7 +26,9 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %                accepted and normalised internally, so the column
 %                gracefoReading.findL1bFiles returns can be passed
 %                straight in.
-%                Validation: mustBeNonempty. Required, positional.
+%                Validation: mustBeNonempty; each an absolute path, or a
+%                bare file name which() finds on the MATLAB path
+%                (since 4.1.0). Required, positional.
 %
 %     'TimeVariable' - string, 1x1
 %                Forwarded to readL1b (time-tag override).
@@ -116,7 +118,8 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %
 %   ERRORS
 %     gracefoReading:path:notAbsolute
-%       a file name or 'CacheDir' is a relative path (since 4.0.0)
+%       a file name is neither absolute nor a bare file name on the
+%       MATLAB path, or 'CacheDir' is relative (since 4.0.0)
 %     gracefoReading:readL1bMulti:inconsistentVariables
 %       observation columns differ between files
 %     gracefoReading:readL1bMulti:inconsistentProduct
@@ -156,7 +159,7 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %   See also gracefoReading.readL1b, gracefoReading.findL1bFiles,
 %            gracefoReading.findGaps
 %
-%   Toolbox:  gracefoReading v4.0.0
+%   Toolbox:  gracefoReading v4.1.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -166,7 +169,7 @@ arguments
     % former (1,:) declaration rejected exactly the two-line workflow both
     % help blocks print (O-11, issue #16). Normalised to a row below, as
     % readItsgProductMulti already does.
-    fileNames string {mustBeNonempty, gracefoReading.internal.mustBeAbsolutePath}
+    fileNames string {mustBeNonempty, gracefoReading.internal.mustBeFilePath}
     options.TimeVariable (1,1) string = ""
     options.TimeRange = []
     options.TimeFormat (1,1) string ...
@@ -177,6 +180,7 @@ arguments
     options.ColumnNames (1,:) string = string.empty
     options.DropZeroTime (1,1) logical = false
 end
+fileNames = gracefoReading.internal.resolveFilePath(fileNames);   % a bare name on the path: its full path
 
 fileNames = fileNames(:)';
 nFiles = numel(fileNames);

@@ -89,7 +89,7 @@ function [ok, stats] = checkQuaternionNorm(obs, aux, options)
 %
 %   EXAMPLE
 %     % 1. quick verdict for one day
-%     [t, q, aux] = gracefoReading.readL1b('SCA1B_2020-01-01_C_04.txt');
+%     [t, q, aux] = gracefoReading.readL1b(fullfile(pwd, 'SCA1B_2020-01-01_C_04.txt'));
 %     [ok, stats] = gracefoReading.checkQuaternionNorm(q, aux);
 %     fprintf('max |norm-1| = %.3g, violations: %d\n', ...
 %             stats.maxDeviation, stats.numViolations);
@@ -100,7 +100,7 @@ function [ok, stats] = checkQuaternionNorm(obs, aux, options)
 %
 %   See also gracefoReading.readL1b, gracefoReading.decodeQualFlags
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

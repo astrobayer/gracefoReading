@@ -5,22 +5,28 @@ function [pool, source] = resolvePool(given)
 %     [pool, source] = gracefoReading.internal.resolvePool(given)
 %
 %   DESCRIPTION
-%     SINGLE POINT OF ACCESS for the ORDER in which the pool root is
-%     looked for (docs/DATA_POOL.md section 1). The first candidate
-%     that is set decides, whether or not it names a folder:
+%     SINGLE POINT OF ACCESS for the ORDER in which the root of a data
+%     pool is looked for by the optional helper gracefoReading.dataPool
+%     (docs/DATA_POOL.md section 1, revised 2026-12-11). The first
+%     candidate that is set decides, whether or not it names a folder:
 %
 %       1. given, the DataPool argument of the caller;
-%       2. the environment variable DATAPOOL;
-%       3. the MATLAB preference astrobayer/dataPool.
+%       2. the environment variable DATAPOOL.
 %
-%     READING_DATA_POOL, this toolbox's old name, is not read since
-%     2.1.0.
+%     The MATLAB preference astrobayer/dataPool was the third candidate
+%     through 3.1.1 and is not read since 4.0.0: no setup stores a data
+%     location any more. READING_DATA_POOL, this toolbox's old name, is
+%     not read since 2.1.0.
+%
+%     No function that reads, lists, verifies or downloads data calls
+%     this: they take the folder by absolute path. Only
+%     gracefoReading.dataPool, the tests and ci/reportPool.m do.
 %
 %     Nothing is raised and nothing is printed: gracefoReading.dataPool
-%     turns the answer into an error (it has not warned since 2.1.0),
-%     and the tests use this function directly so that an unset pool
-%     skips their real-data points instead of failing them. Internal
-%     function - the public interface is gracefoReading.dataPool.
+%     turns the answer into an error, and the tests use this function
+%     directly so that an unset pool skips their real-data points
+%     instead of failing them. Internal function - the public interface
+%     is gracefoReading.dataPool.
 %
 %   INPUT
 %     given - string, 1x1
@@ -33,17 +39,14 @@ function [pool, source] = resolvePool(given)
 %                set. Not checked for being a folder.
 %     source - string, 1x1
 %                Which candidate answered: "argument", "DATAPOOL",
-%                "preference", or "" when none.
+%                or "" when none.
 %
 %   ACCURACY AND LIMITATIONS
 %     - A candidate set to the empty text counts as unset; one set to a
 %       path that does not exist still decides, so a wrong DATAPOOL is
 %       reported as wrong rather than passed over for a later, older
 %       candidate.
-%     - The hard-coded E:\DATAPOOL and the other toolboxes' old
-%       preferences that docs/DATA_POOL.md lists are NOT read here:
-%       gracefoReading never used them, so reading them now would be a
-%       new behaviour, not a fallback.
+%     - No preference and no hard-coded folder is read.
 %
 %   EXAMPLE
 %     % internal use only; called by gracefoReading.dataPool:
@@ -51,9 +54,9 @@ function [pool, source] = resolvePool(given)
 %
 %   See also gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-11-28
-%   Updated:  2026-11-29
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -71,15 +74,6 @@ source = "DATAPOOL";
 if strlength(pool) > 0
     return
 end
-
-if ispref('astrobayer', 'dataPool')
-    pool = string(getpref('astrobayer', 'dataPool'));
-    source = "preference";
-    if strlength(pool) > 0
-        return
-    end
-end
-
 
 pool = "";
 source = "";

@@ -39,7 +39,7 @@ classdef testTimeAccuracy < matlab.unittest.TestCase
 %     results = runtests('testTimeAccuracy');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-12-03
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

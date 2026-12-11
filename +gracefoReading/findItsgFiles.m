@@ -34,8 +34,9 @@ function [files, report] = findItsgFiles(archiveRoot, product, options)
 %
 %   INPUT
 %     archiveRoot - string | char, 1x1
-%                Folder to search.
-%                Validation: mustBeFolder. Required, positional.
+%                Absolute path of the folder to search.
+%                Validation: absolute (since 4.0.0), mustBeFolder.
+%                Required, positional.
 %     product - string, 1x1
 %                Product segment of the file name, e.g. "kinematicOrbit",
 %                "reducedDynamicOrbit", "attitude",
@@ -91,6 +92,8 @@ function [files, report] = findItsgFiles(archiveRoot, product, options)
 %       downloaded. It reports what is on disk, not what exists.
 %
 %   ERRORS
+%     gracefoReading:path:notAbsolute
+%       archiveRoot is a relative path (since 4.0.0)
 %     gracefoReading:findItsgFiles:badDateRange
 %       'DateRange' is neither datetime nor one or two "yyyy-mm-dd" texts
 %
@@ -113,13 +116,13 @@ function [files, report] = findItsgFiles(archiveRoot, product, options)
 %   See also gracefoReading.readItsgProductMulti,
 %            gracefoReading.readItsgProduct, gracefoReading.findL1bFiles
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-09-14
-%   Updated:  2026-09-14
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
-    archiveRoot (1,1) string {mustBeFolder}
+    archiveRoot (1,1) string {gracefoReading.internal.mustBeAbsolutePath, mustBeFolder}
     product (1,1) string
     options.DateRange = datetime.empty
     options.Satellite (1,1) string = ""

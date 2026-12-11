@@ -24,7 +24,7 @@ function result = benchmarkParse(options)
 %     one authority for where a fixture lives in the data pool, so
 %     this script and the acceptance suite can never look in different
 %     places. The tests folder is added to the path for the lookup and
-%     removed again, because setupGraceFOReading deliberately keeps it
+%     removed again, because setup_gracefoReading deliberately keeps it
 %     off.
 %
 %     Nothing is asserted and nothing fails: with no pool, or no
@@ -80,7 +80,7 @@ function result = benchmarkParse(options)
 %       parse, and any growth in memory pressure over a long series.
 %
 %   EXAMPLE
-%     setupGraceFOReading
+%     setup_gracefoReading
 %     addpath('ci');
 %     r = benchmarkParse('Repeats', 5);
 %     if ~isempty(fieldnames(r))
@@ -88,11 +88,11 @@ function result = benchmarkParse(options)
 %             r.secondsMin, r.extrapolatedSeconds);
 %     end
 %
-%   See also gracefoReading.readL1b, runCI
+%   See also gracefoReading.readL1b, runTest_gracefoReading
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-09-22
-%   Updated:  2026-11-29
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

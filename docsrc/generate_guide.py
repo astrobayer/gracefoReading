@@ -275,7 +275,9 @@ def build(tb=None):
                 ("docsrc/", "documentation generators and the help-text audit"),
                 ("tests/", "matlab.unittest suites, real data and Python reference"),
                 ("examples/", "demoGracefoReading.m, an executable tour"),
-                ("ci/", "runCI.m, the continuous-integration entry point"),
+                ("setup_gracefoReading.m", "the one setup: path, documentation, data instructions"),
+                ("runTest_gracefoReading.m", "the one test entry point: tiers fast and deep"),
+                ("ci/", "reportPool.m and benchmarkParse.m, helpers of the CI jobs"),
                 ("buildfile.m", "buildtool tasks: test, audit, docs, check, guide, release"),
             ]], [4.6 * cm, 11.8 * cm]),
         PageBreak(),
@@ -297,29 +299,32 @@ def build(tb=None):
         para("Unpack the archive anywhere you like, for example "
              "C:\\Users\\<you>\\Documents\\MATLAB\\gracefoReading or "
              "~/matlab/gracefoReading, then add it to the path:"),
-        code("cd <toolboxRoot>\nsetupGraceFOReading"),
-        para("setupGraceFOReading adds the toolbox root, which contains the "
-             "+gracefoReading package folder, saves the path with savepath "
-             "so that it is still there in the next session, and registers "
-             "the HTML documentation with the doc browser. It downloads "
-             "nothing: it checks the data pool (the 'DataPool' argument, "
-             "else the environment variable DATAPOOL, else the preference "
-             "astrobayer/dataPool; docs/DATA_POOL.md) and prints, for every "
-             "product the toolbox reads, [ok] when it is there, and for each "
-             "missing one where to download it, which files, what to do "
-             "with them and the folder below the pool where they go. "
-             "Without a pool it prints how to set DATAPOOL. "
-             "setupGraceFOReading('Save', false) skips savepath: the path "
-             "then lasts for this session only. If pathdef.m cannot be "
+        code("cd <toolboxRoot>\nsetup_gracefoReading"),
+        para("setup_gracefoReading is the one setup of the toolbox. It adds "
+             "the toolbox root, which contains the +gracefoReading package "
+             "folder, saves the path with savepath so that it is still there "
+             "in the next session, and registers the HTML documentation with "
+             "the doc browser. It downloads nothing, creates no folder and "
+             "stores no data location: it prints, for every product the "
+             "toolbox reads, where to download it, which files, in which "
+             "format, and the folder below a data folder of your choice where "
+             "they are expected (docs/DATA_POOL.md). Given 'DataPool', the "
+             "absolute path of such a folder, it also prints [ok] or "
+             "[missing] per product. Every function of the toolbox takes the "
+             "absolute path of the file or folder it works on; a relative "
+             "path is refused, and no function looks a data folder up. "
+             "setup_gracefoReading('Save', false) writes nothing to disk: the "
+             "path then lasts for this session only. If pathdef.m cannot be "
              "written, the warning gracefoReading:setup:savepath says so and "
              "the toolbox stays on the path for this session. The tests "
              "folder is deliberately not added to the path, so that fixture "
              "names can never shadow real functions."),
-        para("Instead of savepath, the addpath call can go into your "
-             "startup.m:"),
-        code("addpath('C:\\Users\\<you>\\Documents\\MATLAB\\gracefoReading');"),
+        para("Where pathdef.m cannot be written, the setup call can go into "
+             "your startup.m instead:"),
+        code("addpath('C:\\Users\\<you>\\Documents\\MATLAB\\gracefoReading');\n"
+             "setup_gracefoReading('Save', false);"),
         Paragraph("2.3  Verify", H2),
-        code("addpath('ci');\nresults = runCI();        % all suites; reports in artifacts/\n"
+        code("results = runTest_gracefoReading;   % the fast tier\n"
              "disp(table(results));"),
         para("A clean installation reports all tests passed. The suites are "
              "self-contained: synthetic fixtures are written to a temporary "
@@ -340,7 +345,7 @@ def build(tb=None):
         Paragraph("3.1  Build tasks", H2),
         table([hdr(None, ["Command", "Action"])] + [
             [Paragraph(esc(a), CELLM), Paragraph(esc(b), CELL)] for a, b in [
-                ("buildtool test", "run every suite through ci/runCI.m; JUnit and Cobertura reports in artifacts/"),
+                ("buildtool test", "run the fast tier through runTest_gracefoReading; JUnit and Cobertura reports in artifacts/"),
                 ("buildtool audit", "check all help blocks against the documentation standard (docsrc/auditHelp.py)"),
                 ("buildtool docs", "regenerate html/ and this guide from the help blocks"),
                 ("buildtool check", "run the documentation-consistency suite only"),
@@ -348,13 +353,20 @@ def build(tb=None):
                 ("buildtool release", "audit, test, docs and check, then package a versioned zip"),
             ]], [4.6 * cm, 11.8 * cm]),
         para("buildtool requires R2022b or later. On earlier releases call "
-             "ci/runCI.m and docsrc/generate_docs.py directly; the actions are "
+             "runTest_gracefoReading and docsrc/generate_docs.py directly; the actions are "
              "identical."),
         Paragraph("3.2  Running the tests", H2),
-        code("addpath('ci');\nresults = runCI();                 % interactive\n"
-             "results = runCI('Coverage', false);% faster, no instrumentation\n\n"
+        code("results = runTest_gracefoReading;                    % the fast tier\n"
+             "results = runTest_gracefoReading(\"fast\", 'Coverage', true);   % with reports\n"
+             "results = runTest_gracefoReading(\"deep\", 'DataPool', \"E:\\DATAPOOL\");\n\n"
              "% batch mode, exactly what CI runs:\n"
-             "%   matlab -batch \"addpath('ci'); runCI('Exit', true)\""),
+             "%   matlab -batch \"runTest_gracefoReading('fast', 'Coverage', true, 'Exit', true)\""),
+        para("runTest_gracefoReading is the one test entry point. The fast "
+             "tier reads only files committed to the repository. The deep "
+             "tier adds the tests on the full published days and the speed "
+             "tests; it takes the days from the folder named by 'DataPool' "
+             "(or, without it, by the environment variable DATAPOOL) and "
+             "filters a test whose data are absent, naming the missing file."),
         para("'Exit' matters: MATLAB in -batch mode returns exit status 0 even "
              "when tests fail, so without it a CI job stays green over a red "
              "test suite. Do not use it interactively, since it closes MATLAB."),
@@ -374,7 +386,7 @@ def build(tb=None):
              "release testing in this toolbox were platform-specific, namely a "
              "Java gzip read that silently returned zeros and CRLF line endings "
              "from fopen 'wt' on Windows."),
-        code("matlab -batch \"addpath('ci'); runCI('Exit', true)\""),
+        code("matlab -batch \"runTest_gracefoReading('fast', 'Coverage', true, 'Exit', true)\""),
         para("Installation of runners, licensing on self-hosted machines, and "
              "the equivalent GitLab and Jenkins snippets are documented in "
              "docs/CI_SETUP.md."),
@@ -395,7 +407,7 @@ def build(tb=None):
         ("4.1  Read one product file",
          "Start from a downloaded PO.DAAC file. The reader needs nothing but "
          "the path: column names, units and flag meanings come from the file.",
-         "[t, obs, aux] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');\n\n"
+         "[t, obs, aux] = gracefoReading.readL1b(fullfile(pwd, 'ACT1B_2020-01-01_C_04.txt'));\n\n"
          "disp(aux.product);            % 'ACT1B'\n"
          "disp(aux.obsNames');          % what each obs column is\n"
          "disp(aux.numRecordsActual);   % records parsed\n\n"
@@ -456,7 +468,7 @@ def build(tb=None):
          "    'Satellite', \"C\");\n"
          "fprintf('%d file(s), %d day(s) missing\\n', numel(files), numel(rep.missingDates));\n\n"
          "[t, acc, aux] = gracefoReading.readL1bMulti(files, ...\n"
-         "    'ApplyQualityFlags', true, 'CacheDir', 'l1bcache');\n"
+         "    'ApplyQualityFlags', true, 'CacheDir', fullfile(tempdir, 'l1bcache'));\n"
          "disp(aux.recordsPerFile');   % contribution of each file",
          ["Check rep.missingDates before a long run; a silent hole in the "
           "archive is worse than a failed search.",
@@ -468,11 +480,11 @@ def build(tb=None):
          "result under a SHA-256 digest of the file content and toolbox "
          "version, so it is safe by construction: change a byte, or upgrade "
          "the toolbox, and the entry is no longer used.",
-         "tic; gracefoReading.readL1b(f, 'CacheDir', 'l1bcache'); toc   % parse + store\n"
-         "tic; [t, obs, aux] = gracefoReading.readL1b(f, 'CacheDir', 'l1bcache'); toc\n"
+         "tic; gracefoReading.readL1b(f, 'CacheDir', fullfile(tempdir, 'l1bcache')); toc   % parse + store\n"
+         "tic; [t, obs, aux] = gracefoReading.readL1b(f, 'CacheDir', fullfile(tempdir, 'l1bcache')); toc\n"
          "disp(aux.cacheHit);   % true\n\n"
          "% post-parse options still apply to a cached read\n"
-         "tns = gracefoReading.readL1b(f, 'CacheDir', 'l1bcache', 'TimeFormat', 'gpsns');",
+         "tns = gracefoReading.readL1b(f, 'CacheDir', fullfile(tempdir, 'l1bcache'), 'TimeFormat', 'gpsns');",
          ["One cache entry serves every TimeRange, TimeFormat and quality "
           "setting, because those are applied after loading.",
           "The digest doubles as a provenance fingerprint: equal keys mean "
@@ -481,8 +493,8 @@ def build(tb=None):
         ("4.7  Exchange data with GROOPS",
          "Export a series in the GROOPS ASCII instrument convention and read "
          "it back to verify the roundtrip.",
-         "gracefoReading.writeGroopsInstrument('act.txt', t, acc(:,1:3), 'TypeCode', 3);\n"
-         "[t2, d2, info] = gracefoReading.readGroopsInstrument('act.txt');\n"
+         "gracefoReading.writeGroopsInstrument(fullfile(tempdir, 'act.txt'), t, acc(:,1:3), 'TypeCode', 3);\n"
+         "[t2, d2, info] = gracefoReading.readGroopsInstrument(fullfile(tempdir, 'act.txt'));\n"
          "fprintf('max |dt| = %.3g s\\n', ...\n"
          "    max(abs((t2(:,1)-t(:,1))*86400 + t2(:,2)-t(:,2))));",
          ["GROOPS stores time as decimal MJD, which resolves about 1.3 "
@@ -495,7 +507,7 @@ def build(tb=None):
          "not declare their columns. The toolbox detects them and applies "
          "built-in layouts, warning every time.",
          "% built-in layout (ACC1B, SCA1B, KBR1B, GNV1B)\n"
-         "[t, obs, aux] = gracefoReading.readL1b('ACC1B_2008-01-01_A_02.txt');\n"
+         "[t, obs, aux] = gracefoReading.readL1b(fullfile(pwd, 'ACC1B_2008-01-01_A_02.txt'));\n"
          "disp(aux.headerFormat);          % 'classic'\n"
          "disp(aux.classicHeaderFields);   % parsed KEY : VALUE pairs\n\n"
          "% any other classic product needs an explicit layout\n"
@@ -540,16 +552,16 @@ def build(tb=None):
              "fprintf('%d records, %d gap(s), %d missing epoch(s)\\n', ...\n"
              "    size(t,1), stats.numGaps, stats.totalMissing);\n\n"
              "ix = ismember(aux.obsNames, {'lin_accl_x','lin_accl_y','lin_accl_z'});\n"
-             "gracefoReading.writeGroopsInstrument('act_202001.txt', t, acc(:,ix));"),
+             "gracefoReading.writeGroopsInstrument(fullfile(tempdir, 'act_202001.txt'), t, acc(:,ix));"),
         Paragraph("5.3  Attitude quality control", H2),
-        code("[t, q, aux] = gracefoReading.readL1b('SCA1B_2020-01-01_C_04.txt');\n"
+        code("[t, q, aux] = gracefoReading.readL1b(fullfile(pwd, 'SCA1B_2020-01-01_C_04.txt'));\n"
              "[ok, stats] = gracefoReading.checkQuaternionNorm(q, aux);\n"
              "fprintf('max |norm-1| = %.3g over %d records\\n', stats.maxDeviation, stats.n);\n"
              "if stats.numViolations > 0\n"
              "    disp(t(~ok, :));      % epochs to investigate\n"
              "end"),
         Paragraph("5.4  Thruster activity around a manoeuvre", H2),
-        code("[tt, thr, auxT] = gracefoReading.readL1b('THR1B_2020-01-01_C_04.txt');\n"
+        code("[tt, thr, auxT] = gracefoReading.readL1b(fullfile(pwd, 'THR1B_2020-01-01_C_04.txt'));\n"
              "[bits, rep] = gracefoReading.decodeQualFlags(auxT);\n"
              "activity = sum(thr, 2, 'omitnan');\n"
              "plot(tt(:,2)/3600, activity, '.');\n"

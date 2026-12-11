@@ -51,7 +51,7 @@ classdef testPoolFiles < matlab.unittest.TestCase
 %     results = runtests('testPoolFiles');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-12-01
 %   Updated:  2026-12-02
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -221,27 +221,68 @@ classdef testPoolFiles < matlab.unittest.TestCase
         end
 
         function testFindL1bFilesOpensArchives(testCase)
-            import matlab.unittest.fixtures.EnvironmentVariableFixture
-            testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', testCase.pool));
             testCase.makeL1bDay();
             testCase.makeArchive(fullfile(testCase.year, ...
                 "gracefo_1B_2020-01-05_RL04.ascii.noLRI.tgz"), ...
                 ["ACT1B_2020-01-05_C_04.txt", "ACT1B_2020-01-01_C_04.txt"]);
 
             [f, rep] = gracefoReading.findL1bFiles(testCase.year, "ACT1B", ...
+                'DataPool', testCase.pool, ...
                 'Satellite', "C", 'DateRange', [datetime(2020,1,1) datetime(2020,1,2)]);
+            testCase.verifyTrue(startsWith(f, string(fullfile(testCase.pool, "cache", ...
+                "gracefoReading")) + filesep), 'extracted into the cache of ''DataPool''');
             testCase.verifyNumElements(f, 1);
             testCase.verifyEqual(rep.dates, datetime(2020,1,1));
             testCase.verifyFalse(isfolder(fullfile(testCase.pool, "cache", "gracefoReading", ...
                 "GRACEFO", "L1B", "RL04", "2020", "gracefo_1B_2020-01-05_RL04.ascii.noLRI.tgz")), ...
                 'an archive outside DateRange is not opened');
 
-            [f, rep] = gracefoReading.findL1bFiles(testCase.pool, "ACT1B", 'Satellite', "C");
+            [f, rep] = gracefoReading.findL1bFiles(testCase.pool, "ACT1B", ...
+                'DataPool', testCase.pool, 'Satellite', "C");
             testCase.verifyNumElements(f, 2, 'the cache is not searched a second time');
             testCase.verifyEqual(rep.missingDates, datetime(2020,1,2) + caldays(0:2)');
             [t, ~, aux] = gracefoReading.readL1bMulti(f(1));
             testCase.verifySize(t, [120, 2]);
             testCase.verifyEqual(aux.recordsPerFile, 120);
+        end
+
+        function testDataPoolIsRequiredAndAbsolute(testCase)
+            % 4.0.0: the pool is not looked up. DATAPOOL names it here
+            % and is not read.
+            import matlab.unittest.fixtures.EnvironmentVariableFixture
+            import matlab.unittest.fixtures.CurrentFolderFixture
+            testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', testCase.pool));
+            testCase.makeL1bDay();
+            testCase.verifyError(@() gracefoReading.poolFiles("GRACEFO-L1B", "2020-01-01"), ...
+                'gracefoReading:poolFiles:dataPoolRequired');
+            testCase.applyFixture(CurrentFolderFixture(fileparts(testCase.pool)));
+            [~, leaf, ext] = fileparts(testCase.pool);
+            testCase.verifyError(@() gracefoReading.poolFiles("GRACEFO-L1B", "2020-01-01", ...
+                'DataPool', string(leaf) + ext), 'gracefoReading:path:notAbsolute');
+            % the helper is the explicit way to use DATAPOOL
+            f = gracefoReading.poolFiles("GRACEFO-L1B", "2020-01-01", ...
+                'DataPool', gracefoReading.dataPool(), 'Pattern', "ACT1B_*");
+            testCase.verifyNumElements(f, 1);
+        end
+
+        function testFindL1bFilesWithoutDataPoolUsesTempdir(testCase)
+            % Without 'DataPool' the archives are extracted below
+            % tempdir, although DATAPOOL names the pool (4.0.0); nothing
+            % is written into the folder that is searched.
+            import matlab.unittest.fixtures.EnvironmentVariableFixture
+            testCase.applyFixture(EnvironmentVariableFixture('DATAPOOL', testCase.pool));
+            testCase.makeL1bDay();
+            f = gracefoReading.findL1bFiles(testCase.year, "ACT1B", 'Satellite', "C");
+            testCase.verifyNumElements(f, 1);
+            testCase.verifyTrue(startsWith(f, string(fullfile(tempdir, ...
+                "astrobayer-cache", "gracefoReading"))), f);
+            testCase.verifyFalse(isfolder(fullfile(testCase.pool, "cache")), ...
+                'no cache below the pool without ''DataPool''');
+            import matlab.unittest.fixtures.CurrentFolderFixture
+            testCase.applyFixture(CurrentFolderFixture(fileparts(testCase.pool)));
+            [~, leaf, ext] = fileparts(testCase.pool);
+            testCase.verifyError(@() gracefoReading.findL1bFiles(string(leaf) + ext, "ACT1B"), ...
+                'gracefoReading:path:notAbsolute');
         end
     end
 

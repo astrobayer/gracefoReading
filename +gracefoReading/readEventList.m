@@ -34,7 +34,8 @@ function [eventRows, aux] = readEventList(fileName, options)
 %     fileName - string | char, 1x1
 %                Path to TN-01_SOE.txt, TN-01a_SCE.txt, or a copy of
 %                either. Plain or gzip-compressed.
-%                Validation: mustBeFile. Required, positional.
+%                Validation: an absolute path (since 4.0.0),
+%                mustBeFile. Required, positional.
 %
 %     'ListType' - string, 1x1
 %                Which list this is (since 2.6.0; replaces 'Format').
@@ -136,6 +137,8 @@ function [eventRows, aux] = readEventList(fileName, options)
 %       aux.unparsableLines.
 %
 %   ERRORS
+%     gracefoReading:path:notAbsolute
+%       fileName is a relative path (since 4.0.0)
 %     gracefoReading:readEventList:formatNotRecognised
 %       'ListType' is "auto" and the content matches neither list
 %     gracefoReading:readEventList:noEvents
@@ -152,31 +155,31 @@ function [eventRows, aux] = readEventList(fileName, options)
 %
 %   EXAMPLE
 %     % 1. every manoeuvre of GRACE-C, as datetimes
-%     ev = gracefoReading.readEventList('TN-01_SOE.txt', ...
+%     ev = gracefoReading.readEventList(fullfile(pwd, 'TN-01_SOE.txt'), ...
 %         'Satellite', "GRACEC", 'TimeFormat', "datetime");
 %     manv = ev(ev.key == "MANV", :);
 %     fprintf('%d manoeuvre(s), first %s\n', height(manv), string(manv.time(1)));
 %
 %     % 2. the operators' log for one day (MJD 58262 = 2018-05-24)
-%     sce = gracefoReading.readEventList('TN-01a_SCE.txt');
+%     sce = gracefoReading.readEventList(fullfile(pwd, 'TN-01a_SCE.txt'));
 %     onDay = sce(sce.time(:,1) == 58262, :);
 %     disp(onDay.text);
 %
 %     % 3. what the reader could not parse
-%     [~, a] = gracefoReading.readEventList('TN-01_SOE.txt');
+%     [~, a] = gracefoReading.readEventList(fullfile(pwd, 'TN-01_SOE.txt'));
 %     fprintf('%d event row(s) read, %d line(s) unparsable\n', ...
 %         a.numRows, a.numUnparsable);
 %
 %   See also gracefoReading.readL1b, gracefoReading.findGaps,
 %            gracefoReading.decodeQualFlags
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-09-22
-%   Updated:  2026-12-03
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
-    fileName (1,1) string {mustBeFile}
+    fileName (1,1) string {gracefoReading.internal.mustBeAbsolutePath, mustBeFile}
     % "" = not given, so that giving both names can be detected
     options.ListType (1,1) string ...
         {mustBeMember(options.ListType, ["","auto","soe","sce"])} = ""

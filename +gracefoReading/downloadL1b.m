@@ -2,8 +2,8 @@ function [report, summary] = downloadL1b(options)
 %DOWNLOADL1B  Download GRACE-FO Level-1B RL04 archives from ISDC into the data pool.
 %
 %   SYNTAX
-%     report = gracefoReading.downloadL1b()
-%     report = gracefoReading.downloadL1b(Name, Value)
+%     report = gracefoReading.downloadL1b('DataPool', folder)
+%     report = gracefoReading.downloadL1b('DataPool', folder, Name, Value)
 %     [report, summary] = gracefoReading.downloadL1b(___)
 %
 %   DESCRIPTION
@@ -58,10 +58,12 @@ function [report, summary] = downloadL1b(options)
 %                Default: strings(1, 0) (every set listed).
 %
 %     'DataPool' - string | char, 1x1
-%                Pool root.
-%                Default: "" (DATAPOOL, then the preference
-%                astrobayer/dataPool, as gracefoReading.dataPool
-%                resolves).
+%                Absolute path of the folder to fill, an existing
+%                folder: the files go into the product's folders below
+%                it, as downloaded. Required (since 4.0.0 it is not
+%                looked up: no environment variable and no preference
+%                is read).
+%                Default: "" (refused, dataPoolRequired).
 %
 %     'DryRun' - logical, 1x1
 %                true lists in report (status "planned") what would be
@@ -140,7 +142,10 @@ function [report, summary] = downloadL1b(options)
 %                                                in the pool's cache nor
 %                                                below tempdir (since
 %                                                2.6.0)
-%     gracefoReading:dataPool:notSet             no pool is set
+%     gracefoReading:downloadL1b:dataPoolRequired  'DataPool' was not
+%                                                given
+%     gracefoReading:path:notAbsolute            'DataPool' is a
+%                                                relative path
 %     gracefoReading:dataPool:notFolder          the pool is no folder
 %
 %   WARNINGS
@@ -148,38 +153,44 @@ function [report, summary] = downloadL1b(options)
 %                                                failed (see report)
 %
 %   EXAMPLE
-%     % These examples need a data pool (DATAPOOL or the preference
-%     % astrobayer/dataPool) and a connection to isdc-data.gfz.de.
+%     % These examples need a connection to isdc-data.gfz.de and the
+%     % absolute path of the folder to fill (your own folder in place
+%     % of E:\DATAPOOL).
+%     pool = "E:\DATAPOOL";
 %     % 1. what is missing or changed for January 2020, without download
-%     r = gracefoReading.downloadL1b('DateRange', ["2020-01-01" "2020-01-31"], ...
+%     r = gracefoReading.downloadL1b('DataPool', pool, ...
+%         'DateRange', ["2020-01-01" "2020-01-31"], ...
 %         'DryRun', true);
 %     groupcounts(r, 'reason')
 %
 %     % 2. bring the pool up to date for 2020 (only new or changed files)
-%     gracefoReading.downloadL1b('DateRange', ["2020-01-01" "2020-12-31"]);
+%     gracefoReading.downloadL1b('DataPool', pool, ...
+%         'DateRange', ["2020-01-01" "2020-12-31"]);
 %
 %     % 3. only the LRI and ACX2 sets of one day, then read ACH1B
 %     %    (each archive also holds a .rpt report per product, so the
 %     %    pattern names the .txt)
-%     gracefoReading.downloadL1b('DateRange', datetime(2025,3,1), ...
+%     gracefoReading.downloadL1b('DataPool', pool, ...
+%         'DateRange', datetime(2025,3,1), ...
 %         'Sets', ["LRI", "ACX2"]);
 %     f = gracefoReading.poolFiles("GRACEFO-L1B", "2025-03-01", ...
-%         'Pattern', "ACH1B_*_04.txt");
+%         'DataPool', pool, 'Pattern', "ACH1B_*_04.txt");
 %     [t, ach] = gracefoReading.readL1b(f);
 %
 %     % 4. download every archive of a month again, replacing the copies
-%     gracefoReading.downloadL1b('DateRange', ["2024-06-01" "2024-06-30"], ...
+%     gracefoReading.downloadL1b('DataPool', pool, ...
+%         'DateRange', ["2024-06-01" "2024-06-30"], ...
 %         'Mode', "all");
 %
 %     % 5. mirror the whole release, later only what is new
-%     gracefoReading.downloadL1b();
+%     gracefoReading.downloadL1b('DataPool', pool);
 %
 %   See also gracefoReading.downloadL1a, gracefoReading.poolFiles,
 %            gracefoReading.verifyDataPool, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-12-02
-%   Updated:  2026-12-03
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

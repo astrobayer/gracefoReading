@@ -59,7 +59,8 @@ function [time, obs, aux] = readL1b(fileName, options)
 %                Path to a Level-1B product file: GRACE-FO ASCII,
 %                classic GRACE ASCII or classic GRACE binary, plain or
 %                gzip-compressed (.gz).
-%                Validation: mustBeFile. Required, positional.
+%                Validation: an absolute path (since 4.0.0),
+%                mustBeFile. Required, positional.
 %
 %     'TimeVariable' - string, 1x1
 %                Override of the automatic time-tag detection: one
@@ -110,8 +111,9 @@ function [time, obs, aux] = readL1b(fileName, options)
 %                Options: non-negative integers. Default: [] (off).
 %
 %     'CacheDir' - string, 1x1
-%                Directory for content-hashed .mat parse caches,
-%                created if it does not exist. The cache key is the
+%                Absolute path (since 4.0.0) of the directory for
+%                content-hashed .mat parse caches, created if it does
+%                not exist. The cache key is the
 %                SHA-256 digest of file content + toolbox version +
 %                'TimeVariable' + 'ColumnNames'; TimeRange, TimeFormat
 %                and quality filtering are applied after loading, so
@@ -252,6 +254,8 @@ function [time, obs, aux] = readL1b(fileName, options)
 %       declares prod_flag.
 %
 %   ERRORS
+%     gracefoReading:path:notAbsolute             fileName or 'CacheDir' is a
+%                                                 relative path (since 4.0.0)
 %     gracefoReading:readL1b:badHeader            no recognized header end marker
 %     gracefoReading:readL1b:binaryNotSupported   GRACE-FO YAML header declares
 %                                                 a binary format
@@ -308,22 +312,22 @@ function [time, obs, aux] = readL1b(fileName, options)
 %
 %   EXAMPLE
 %     % 1. plain read of one daily accelerometer file
-%     [t, acc, aux] = gracefoReading.readL1b('ACT1B_2020-01-01_C_04.txt');
+%     [t, acc, aux] = gracefoReading.readL1b(fullfile(pwd, 'ACT1B_2020-01-01_C_04.txt'));
 %     plot(t(:,2)/3600, acc(:, strcmp(aux.obsNames,'lin_accl_x')));
 %
 %     % 2. exact int64 nanoseconds, cached, selective flag filtering
-%     [tns, m, aux] = gracefoReading.readL1b('MAS1B_2020-01-01_C_04.txt', ...
+%     [tns, m, aux] = gracefoReading.readL1b(fullfile(pwd, 'MAS1B_2020-01-01_C_04.txt'), ...
 %         'TimeFormat', 'gpsns', 'QualityBitMask', [6 7], ...
-%         'CacheDir', 'l1bcache');
+%         'CacheDir', fullfile(tempdir, 'l1bcache'));
 %
 %     % 3. one hour of a KBR1B file as datetime (a .gz copy is read
 %     %    the same way, under its .gz name)
-%     [t, kbr] = gracefoReading.readL1b('KBR1B_2020-01-01_Y_04.txt', ...
+%     [t, kbr] = gracefoReading.readL1b(fullfile(pwd, 'KBR1B_2020-01-01_Y_04.txt'), ...
 %         'TimeFormat', 'datetime', ...
 %         'TimeRange', [datetime(2020,1,1,0,0,0), datetime(2020,1,1,1,0,0)]);
 %
 %     % 4. a classic GRACE binary file; its header decides the variant
-%     [t, sca, aux] = gracefoReading.readL1b('SCA1B_2008-01-01_A_02.dat');
+%     [t, sca, aux] = gracefoReading.readL1b(fullfile(pwd, 'SCA1B_2008-01-01_A_02.dat'));
 %     disp(aux.headerFormat)                 % classicBinary
 %
 %   See also gracefoReading.readL1bMulti, gracefoReading.findGaps,
@@ -332,22 +336,25 @@ function [time, obs, aux] = readL1b(fileName, options)
 %            gracefoReading.writeGroopsInstrument,
 %            gracefoReading.readGroopsInstrument, gracefoReading.version
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-08-01
-%   Updated:  2026-12-03
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
-    fileName (1,1) string {mustBeFile}
+    fileName (1,1) string {gracefoReading.internal.mustBeAbsolutePath, mustBeFile}
     options.TimeVariable (1,1) string = ""
     options.TimeRange {mustBeTimeRange} = []
     options.TimeFormat (1,1) string ...
         {mustBeMember(options.TimeFormat, ["mjd","datetime","gpsns"])} = "mjd"
     options.ApplyQualityFlags (1,1) logical = false
     options.QualityBitMask (1,:) double {mustBeInteger, mustBeNonnegative} = []
-    options.CacheDir (1,1) string = ""
+    options.CacheDir (1,1) string = ""      % "" = off; else absolute, checked below
     options.ColumnNames (1,:) string = string.empty
     options.DropZeroTime (1,1) logical = false
+end
+if options.CacheDir ~= ""
+    gracefoReading.internal.mustBeAbsolutePath(options.CacheDir);
 end
 
 if options.ApplyQualityFlags && ~isempty(options.QualityBitMask)

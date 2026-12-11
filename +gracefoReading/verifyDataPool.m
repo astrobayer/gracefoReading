@@ -2,7 +2,6 @@ function [report, summary] = verifyDataPool(folder, options)
 %VERIFYDATAPOOL  Verify a data pool against its published checksums.
 %
 %   SYNTAX
-%     report = gracefoReading.verifyDataPool()
 %     report = gracefoReading.verifyDataPool(folder)
 %     report = gracefoReading.verifyDataPool(folder, Name, Value)
 %     [report, summary] = gracefoReading.verifyDataPool(___)
@@ -27,9 +26,9 @@ function [report, summary] = verifyDataPool(folder, options)
 %     (docs/DATA_POOL.md section 2), and a GRACE-FO or GRACE Level-1
 %     archive carries the checksum list of its own members. Each archive
 %     (.tgz, .tar.gz, .tar, .zip) is therefore extracted into the cache
-%     (<pool>/cache/gracefoReading/..., reused while the archive is
-%     unchanged; below tempdir where the archive is outside the pool or
-%     the pool is not writable), and every checksum list found among its
+%     (<DataPool>/cache/gracefoReading/... when 'DataPool' is given,
+%     otherwise below tempdir; reused while the archive is unchanged),
+%     and every checksum list found among its
 %     members, whatever it is called, is verified against the extracted
 %     members, relative to the list's own folder inside the archive. A
 %     member is reported as <archive>/<path inside the archive>. An
@@ -43,16 +42,25 @@ function [report, summary] = verifyDataPool(folder, options)
 %
 %   INPUT
 %     folder - string | char, 1x1
-%                Folder to verify: the pool root, or one product folder
-%                below it. "" (or no argument) verifies the whole pool
-%                as gracefoReading.dataPool resolves it (since 2.6.0;
-%                before, the argument was required and named poolFolder).
-%                To give options for the whole pool, pass "" first.
-%                Validation: must be an existing folder.
-%                Default: "" (gracefoReading.dataPool()).
+%                Absolute path of the folder to verify: the root of a
+%                data pool, or one product folder below it. Required
+%                since 4.0.0 (through 3.1.1, "" or no argument verified
+%                the pool gracefoReading.dataPool resolved; pass
+%                gracefoReading.dataPool() for that).
+%                Validation: absolute, an existing folder. Required,
+%                positional.
+%
+%     'DataPool' - string | char, 1x1
+%                Absolute path of the pool root that folder lies in. Its
+%                cache (<DataPool>/cache/gracefoReading) takes what is
+%                extracted from the archives, and is never read as
+%                data.
+%                Default: "" (the archives are extracted below
+%                tempdir).
 %
 %     'Manifests' - string, [1 x M] | [M x 1]
-%                Explicit manifest files, overriding the search. Use
+%                Explicit manifest files, by absolute path (since
+%                4.0.0), overriding the search. Use
 %                this to verify one month against one list instead of
 %                walking the whole pool. Given explicitly, archives are
 %                not opened.
@@ -173,10 +181,10 @@ function [report, summary] = verifyDataPool(folder, options)
 %     gracefoReading:verifyDataPool:conflictingOptions
 %       an option and its deprecated alias were both given ('Verbose'
 %       and 'Progress', or 'OpenArchives' and 'Archives'; since 2.6.0)
-%     gracefoReading:dataPool:notSet
-%       no folder given and no pool is set
+%     gracefoReading:path:notAbsolute
+%       folder or 'DataPool' is a relative path
 %     gracefoReading:dataPool:notFolder
-%       no folder given and the pool set is no folder
+%       'DataPool' is no existing folder
 %
 %   WARNINGS
 %     gracefoReading:verifyDataPool:verificationFailed  at least one row
@@ -192,17 +200,19 @@ function [report, summary] = verifyDataPool(folder, options)
 %                                                       reported UNREADABLE
 %
 %   EXAMPLE
-%     % These examples need a data pool (DATAPOOL or the preference
-%     % astrobayer/dataPool) holding archives or checksum manifests.
+%     % These examples need a data pool holding archives or checksum
+%     % manifests; pool is its absolute path (your own folder in place
+%     % of E:\DATAPOOL, or pool = gracefoReading.dataPool()).
+%     pool = "E:\DATAPOOL";
 %     % 1. verify the whole pool
-%     [rep, sum1] = gracefoReading.verifyDataPool("", 'Verbose', true);
+%     [rep, sum1] = gracefoReading.verifyDataPool(pool, 'DataPool', pool, ...
+%         'Verbose', true);
 %     disp(rep(rep.status ~= "OK", :));
 %     fprintf('%d of %d file(s) verified\n', sum1.numOk, sum1.numChecked);
 %
 %     % 2. one year of GRACE-FO Level-1B archives, each against its own list
-%     pool = gracefoReading.dataPool();
 %     rep = gracefoReading.verifyDataPool(fullfile(pool, 'GRACEFO', 'L1B', ...
-%         'RL04', '2020'));
+%         'RL04', '2020'), 'DataPool', pool);
 %
 %     % 3. one month, against the manifest written beside it
 %     m = fullfile(pool, 'GRACEFO', 'L1B', 'RL04', '2020', ...
@@ -211,7 +221,7 @@ function [report, summary] = verifyDataPool(folder, options)
 %         'ReportUnlisted', false);
 %
 %     % 4. fail a batch job on the first bad file
-%     [~, s] = gracefoReading.verifyDataPool();
+%     [~, s] = gracefoReading.verifyDataPool(pool, 'DataPool', pool);
 %     assert(s.ok, 'Pool %s failed verification: %d mismatch(es).', ...
 %         s.pool, s.numMismatch);
 %
@@ -219,14 +229,15 @@ function [report, summary] = verifyDataPool(folder, options)
 %            gracefoReading.readL1b, gracefoReading.poolFiles,
 %            gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-09-22
-%   Updated:  2026-12-01
+%   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
-    folder (1,1) string = ""
-    options.Manifests (1,:) string = string.empty
+    folder (1,1) string {gracefoReading.internal.mustBeAbsolutePath}
+    options.DataPool (1,1) string = ""
+    options.Manifests (1,:) string {gracefoReading.internal.mustBeAbsolutePath} = string.empty
     options.Recursive (1,1) logical = true
     options.ReportUnlisted (1,1) logical = true
     % new names and their deprecated aliases default to empty, so that
@@ -240,15 +251,16 @@ end
 verbose = localResolveAlias(options, "Verbose", "Progress", false);
 openArchives = localResolveAlias(options, "OpenArchives", "Archives", true);
 
-if strlength(folder) == 0
-    folder = gracefoReading.dataPool();
+cachePool = "";
+if strlength(options.DataPool) > 0
+    cachePool = gracefoReading.dataPool('DataPool', options.DataPool);
 end
 if ~isfolder(folder)
     error('gracefoReading:verifyDataPool:poolNotFound', ...
         'Pool folder "%s" does not exist or is not a folder.', folder);
 end
 poolFolder = string(localFullPath(folder));
-caches = localCaches(poolFolder);
+caches = localCaches(poolFolder, cachePool);
 
 manifests = localResolveManifests(poolFolder, options, caches);
 
@@ -266,7 +278,7 @@ covered = strings(0, 1);              % archives whose own list was read
 innerAll = strings(0, 1);
 if openArchives && isempty(options.Manifests)
     [R, covered, innerAll] = localVerifyArchives(R, noJvm, poolFolder, caches, ...
-        options, verbose);
+        options, verbose, cachePool);
 end
 
 if isempty(manifests) && isempty(innerAll)
@@ -407,7 +419,7 @@ end
 
 % ========================================================================
 function [R, covered, innerAll] = localVerifyArchives(R, noJvm, poolFolder, caches, ...
-        options, verbose)
+        options, verbose, cachePool)
 % Each archive of the folder, verified against the checksum lists it
 % holds. covered lists (as localKey) the archives whose own list was
 % read or that could not be opened, innerAll the lists found inside.
@@ -416,7 +428,7 @@ innerAll = strings(0, 1);
 for a = localArchives(poolFolder, options.Recursive, caches)'
     try
         [folder, members] = gracefoReading.internal.extractArchive( ...
-            a, "", "verifyDataPool");
+            a, cachePool, "verifyDataPool");
     catch err
         if ~endsWith(err.identifier, ':unreadableArchive')
             rethrow(err);
@@ -488,12 +500,12 @@ tf = ~cellfun(@isempty, regexpi(cellstr(names), ...
 tf = tf(:);
 end
 
-function c = localCaches(poolFolder)
-% Extraction caches, never data: <poolFolder>/cache and <pool>/cache.
+function c = localCaches(poolFolder, cachePool)
+% Extraction caches, never data: <poolFolder>/cache and, when the
+% caller named the pool, <DataPool>/cache. Nothing is looked up (4.0.0).
 c = string(fullfile(poolFolder, 'cache'));
-pool = gracefoReading.internal.resolvePool("");
-if strlength(pool) > 0 && isfolder(pool)
-    c(end+1) = string(fullfile(gracefoReading.dataPool('DataPool', pool), 'cache'));
+if strlength(cachePool) > 0
+    c(end+1) = string(fullfile(cachePool, 'cache'));
 end
 c = unique(c + filesep);
 end

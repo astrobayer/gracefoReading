@@ -7,7 +7,7 @@ these files: never the data pool, never the network (2.0.0). The full
 published days are read by the realdata tier, `testRealDataFull` (tag
 `realdata`), from the user's pool, only when started by hand; it skips
 what is absent. Where each full day goes in the pool is in
-`docs/DATA_POOL.md` section 6, and `setupGraceFOReading` prints it.
+`docs/DATA_POOL.md` section 6, and `setup_gracefoReading` prints it.
 
 Line endings: the files are published, cut and committed with LF. A
 Windows checkout may turn them into CRLF; the readers accept both, and

@@ -72,18 +72,18 @@ function [bits, report] = decodeQualFlags(aux, flagName)
 %
 %   EXAMPLE
 %     % 1. quality flags of an SCA1B day
-%     [t, q, aux] = gracefoReading.readL1b('SCA1B_2020-01-01_C_04.txt');
+%     [t, q, aux] = gracefoReading.readL1b(fullfile(pwd, 'SCA1B_2020-01-01_C_04.txt'));
 %     [bits, report] = gracefoReading.decodeQualFlags(aux);
 %     disp(report)
 %
 %     % 2. which MAS1B columns are actually present (prod_flag)
-%     [~, ~, auxM] = gracefoReading.readL1b('MAS1B_2020-01-01_C_04.txt');
+%     [~, ~, auxM] = gracefoReading.readL1b(fullfile(pwd, 'MAS1B_2020-01-01_C_04.txt'));
 %     [~, rep] = gracefoReading.decodeQualFlags(auxM, 'prod_flag');
 %     disp(rep(rep.fracSet > 0, :))
 %
 %   See also gracefoReading.readL1b, gracefoReading.readL1bMulti
 %
-%   Toolbox:  gracefoReading v3.1.1
+%   Toolbox:  gracefoReading v4.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-09-27
 %   Author:   Matthias Weigelt with support of Anthropic Claude

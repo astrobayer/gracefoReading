@@ -3,15 +3,15 @@
 
 Runs the two generators in order:
   generate_html.py   html/ reference pages, product page, getting started, helptoc
-  generate_guide.py  doc/gracefoReading_Guide.pdf
+  generate_guide.py  docs/gracefoReading_Guide.pdf
 
-Both read the MATLAB help blocks (docsrc/helpparse.py) as the single
-source of truth, with docsrc/functionSpecs.json supplying only
+Both read the MATLAB help blocks (tools/helpparse.py) as the single
+source of truth, with docs/src/functionSpecs.json supplying only
 toolbox-level metadata, page order and the aux-field tables. Editing
 html/ or the PDF by hand is therefore pointless: edit the help text in
 the .m file and rerun this script.
 
-Usage: python3 docsrc/generate_docs.py
+Usage: python3 tools/generate_docs.py
 
 Matthias Weigelt with support of Anthropic Claude
 2026-08-14.

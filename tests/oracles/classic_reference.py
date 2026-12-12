@@ -130,9 +130,9 @@ def decode(path, product):
 
 if __name__ == '__main__':
     # Regenerate the golden numbers hard-coded in tests/testClassicProducts.m.
-    #   python3 tests/python_reference/classic_reference.py tests/realdata
+    #   python3 tests/oracles/classic_reference.py tests/data/realdata
     import sys, math, os
-    root = sys.argv[1] if len(sys.argv) > 1 else 'tests/realdata'
+    root = sys.argv[1] if len(sys.argv) > 1 else 'tests/data/realdata'
     for name, prod in [('ACC1B_2008-01-01_A_02.dat', 'ACC1B'),
                        ('SCA1B_2008-01-01_A_02.dat', 'SCA1B'),
                        ('GNV1B_2008-01-01_A_02.dat', 'GNV1B'),

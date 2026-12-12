@@ -8,9 +8,9 @@ classdef testDocConsistency < matlab.unittest.TestCase
 %     error identifier raised anywhere in the package must appear in
 %     the page of the function that documents it, and the version must
 %     be identical in version.m, Contents.m, the product page and
-%     docsrc/functionSpecs.json. Documentation is edited only through
+%     docs/src/functionSpecs.json. Documentation is edited only through
 %     functionSpecs.json and regenerated with
-%     docsrc/generate_docs.py, so a mismatch means the regeneration
+%     tools/generate_docs.py, so a mismatch means the regeneration
 %     step was skipped.
 %
 %     Run with:
@@ -29,7 +29,7 @@ classdef testDocConsistency < matlab.unittest.TestCase
 %   ACCURACY AND LIMITATIONS
 %     - The suite compares text, not meaning: it can prove that an
 %       error id is mentioned, not that the description is correct.
-%     - The help-standard check mirrors docsrc/auditHelp.py; the
+%     - The help-standard check mirrors tools/auditHelp.py; the
 %       Python version is the more detailed of the two and runs in CI,
 %       while this test keeps the check available inside MATLAB.
 %     - Generated PDF output is not compared, as it is binary and
@@ -39,7 +39,7 @@ classdef testDocConsistency < matlab.unittest.TestCase
 %     results = runtests('testDocConsistency');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-08-01
 %   Updated:  2026-08-14
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -113,7 +113,7 @@ classdef testDocConsistency < matlab.unittest.TestCase
         end
 
         function testHelpBlocksMeetDocumentationStandard(testCase)
-            % Mirror of docsrc/auditHelp.py inside MATLAB: every function
+            % Mirror of tools/auditHelp.py inside MATLAB: every function
             % help block must carry the documented sections, so that the
             % documentation generators can parse it.
             files = [ ...
@@ -140,7 +140,7 @@ classdef testDocConsistency < matlab.unittest.TestCase
                 dir(fullfile(testCase.codeDir, '+gracefoReading', '*.m')); ...
                 dir(fullfile(testCase.codeDir, '+gracefoReading', '+internal', '*.m')); ...
                 dir(fullfile(testCase.codeDir, 'tests', '*.m')); ...
-                dir(fullfile(testCase.codeDir, 'ci', '*.m'))];
+                dir(fullfile(testCase.codeDir, 'tools', '*.m'))];
             v = gracefoReading.version();
             for s = 1:numel(files)
                 [~, fname] = fileparts(files(s).name);
@@ -181,7 +181,7 @@ classdef testDocConsistency < matlab.unittest.TestCase
                     % as "'QualityBitMask'." inside the body of
                     % 'ApplyQualityFlags'. That truncation cut the
                     % Default: line off two entries. Mirror of ENTRY_RE
-                    % in docsrc/helpparse.py; keep the two in step.
+                    % in tools/helpparse.py; keep the two in step.
                     nextEntry = ['\n%\s{4,6}', quote, '?[A-Za-z_][\w.', ...
                                  quote, ']*', quote, '?\s+-\s'];
                     pattern = ['%\s+', quote, name, quote, '\s+-.*?(?=', ...
@@ -225,7 +225,7 @@ if ~startsWith(strtrim(lines(1)), '%')
     % continuations; the help block starts after the LAST of them. The
     % old rule "first = 2" was the same assumption that let a help block
     % be written into the middle of a declaration and then certified as
-    % correct. Mirror of declaration_end() in docsrc/mfile.py.
+    % correct. Mirror of declaration_end() in tools/mfile.py.
     k = 1;
     while k < numel(lines) && localContinues(lines(k))
         k = k + 1;
@@ -245,7 +245,7 @@ end
 
 function tf = localContinues(line)
 % True if LINE is continued on the next physical line.
-% Mirror of continues() in docsrc/mfile.py; keep the two in step.
+% Mirror of continues() in tools/mfile.py; keep the two in step.
 s = strtrim(line);
 if startsWith(s, '%'), tf = false; return; end
 i = strfind(line, '...');

@@ -50,7 +50,7 @@ classdef testAbsolutePaths < matlab.unittest.TestCase
 %     results = runtests('testAbsolutePaths');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-12-11
 %   Updated:  2026-12-11 (bare file names on the path, 4.1.0)
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -70,7 +70,7 @@ classdef testAbsolutePaths < matlab.unittest.TestCase
         function addToPath(testCase)
             here = fileparts(mfilename('fullpath'));
             testCase.codeDir = string(fileparts(here));
-            testCase.dataDir = string(fullfile(here, 'realdata'));
+            testCase.dataDir = string(fullfile(here, 'data', 'realdata'));
             if ~any(strcmp(strsplit(path, pathsep), testCase.codeDir))
                 addpath(testCase.codeDir);
                 testCase.addTeardown(@() rmpath(testCase.codeDir));

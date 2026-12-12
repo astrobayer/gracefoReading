@@ -1,5 +1,22 @@
 # Changelog — gracefoReading
 
+## 4.1.1 — 2026-12-12
+
+PATCH: the file layout every astrobayer toolbox shares (ci-admin `docs/REPO_LAYOUT.md`; the
+owner, 2026-12-12: "Consolidate the file structure of each repo. They should be similar for
+easy orientation"). No function, option or identifier changes.
+
+### Changed
+
+- `ci/` (`reportPool.m`, `benchmarkParse.m`) and the generators of `docsrc/` are in `tools/`;
+  `docsrc/functionSpecs.json` is `docs/src/functionSpecs.json`.
+- The guide is `docs/gracefoReading_Guide.pdf` (was `doc/`).
+- The committed test data are `tests/data/realdata/` (was `tests/realdata/`), the Python
+  references `tests/oracles/` (was `tests/python_reference/`).
+- `LICENSE.txt` is `LICENSE`.
+- New `CLAUDE.md` (the session entry: commands, layout, where the truth lives); the README
+  follows the common skeleton (What it is, Install, Tests, Data, Layout, Documentation, Licence).
+
 ## 4.1.0 — 2026-12-11
 
 MINOR: a reader also takes a **bare file name on the MATLAB path** (the owner, 2026-12-11:

@@ -81,7 +81,7 @@ function result = benchmarkParse(options)
 %
 %   EXAMPLE
 %     setup_gracefoReading
-%     addpath('ci');
+%     addpath('tools');
 %     r = benchmarkParse('Repeats', 5);
 %     if ~isempty(fieldnames(r))
 %         fprintf('%.1f s per day, %.0f s per year\n', ...
@@ -90,7 +90,7 @@ function result = benchmarkParse(options)
 %
 %   See also gracefoReading.readL1b, runTest_gracefoReading
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-09-22
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

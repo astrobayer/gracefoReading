@@ -6,10 +6,10 @@ function report = make_excerpts(pool, outDir)
 %     report = make_excerpts(pool, outDir)
 %
 %   DESCRIPTION
-%     Writes the Level-1B excerpts the fast tests read (tests/realdata)
+%     Writes the Level-1B excerpts the fast tests read (tests/data/realdata)
 %     from the full published days in the user's data pool, and returns
 %     their provenance: source file, SHA-256 of the original, cut range
-%     and SHA-256 of the excerpt. tests/realdata/README.md section
+%     and SHA-256 of the excerpt. tests/data/realdata/README.md section
 %     "Excerpts cut by tests/data/make_excerpts.m" holds the same table,
 %     and testExcerpts checks it against the committed files.
 %
@@ -27,7 +27,7 @@ function report = make_excerpts(pool, outDir)
 %                The AEI v52 excerpt is frozen: v52 is not read from the
 %                pool since 2.2.0, so it is not recut.
 %     outDir - string | char, 1x1
-%                Where to write. Default: tests/realdata.
+%                Where to write. Default: tests/data/realdata.
 %
 %   OUTPUT
 %     report - table, [E x 6]
@@ -54,14 +54,14 @@ function report = make_excerpts(pool, outDir)
 %
 %   See also testExcerpts, testRealData, testRealDataFull
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-11-29
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
     pool (1,1) string
-    outDir (1,1) string = fullfile(fileparts(fileparts(mfilename('fullpath'))), 'realdata')
+    outDir (1,1) string = fullfile(fileparts(mfilename('fullpath')), 'realdata')
 end
 pool = gracefoReading.dataPool('DataPool', pool);    % absolute, as poolFiles answers
 

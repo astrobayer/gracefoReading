@@ -2,7 +2,7 @@
 
 Mirrors the JPL GRACE Level-1 read software's Bin2AsciiLevel1 and its
 WrAscii<PRODUCT>FRecord.c routines field for field, so the ASCII
-fixtures in tests/realdata are a faithful rendering of the bundled
+fixtures in tests/data/realdata are a faithful rendering of the bundled
 binary ones rather than this repository's idea of the format.
 
 VERIFIED byte-identical, 2026-09-22, against the ASCII files the JPL
@@ -11,7 +11,7 @@ read software ships beside its own binary samples (release
 products, every record, no difference at all. Regenerate that check
 with any copy of the archive:
 
-    python3 tests/python_reference/classic_ascii.py --verify <RELEASE_dir>
+    python3 tests/oracles/classic_ascii.py --verify <RELEASE_dir>
 
 Nothing from that archive is vendored here; it is the oracle, not a
 dependency, and the fixtures are generated from the owner's own

@@ -52,11 +52,11 @@ function report = reportPool()
 %                                         no folder
 %
 %   EXAMPLE
-%     addpath('ci'); reportPool();
+%     addpath('tools'); reportPool();
 %
 %   See also benchmarkParse, runTest_gracefoReading, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-11-28
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

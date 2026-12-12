@@ -55,9 +55,9 @@ jobs:
         python3 -m venv "$RUNNER_TEMP/docs-venv"
         PY="$RUNNER_TEMP/docs-venv/Scripts/python"
         "$PY" -m pip install --quiet --disable-pip-version-check reportlab
-        "$PY" docsrc/sourceIntegrity.py
-        "$PY" docsrc/auditHelp.py
-        "$PY" docsrc/generate_docs.py
+        "$PY" tools/sourceIntegrity.py
+        "$PY" tools/auditHelp.py
+        "$PY" tools/generate_docs.py
         # HTML must be byte-identical; the PDF is binary and timestamped
         git diff --exit-code -- html/
       command: |
@@ -76,7 +76,7 @@ jobs:
       artifact-name: testresults-deep
       artifacts: artifacts/
       command: |
-        addpath('ci'); reportPool(); runTest_gracefoReading('deep', 'Exit', true);
+        addpath('tools'); reportPool(); runTest_gracefoReading('deep', 'Exit', true);
 
   # G-03 / O-7: the parse-time benchmark, on manual start only (D5, D8). On A8
   # only (label speed), where its earlier numbers were measured.
@@ -87,4 +87,4 @@ jobs:
       label: speed
       artifact-name: benchmark
       # Save = false: the runner's pathdef.m is never rewritten by CI.
-      command: setup_gracefoReading('Save', false); addpath('ci'); benchmarkParse;
+      command: setup_gracefoReading('Save', false); addpath('tools'); benchmarkParse;

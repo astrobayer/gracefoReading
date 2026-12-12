@@ -20,7 +20,7 @@ function [pool, source] = resolvePool(given)
 %
 %     No function that reads, lists, verifies or downloads data calls
 %     this: they take the folder by absolute path. Only
-%     gracefoReading.dataPool, the tests and ci/reportPool.m do.
+%     gracefoReading.dataPool, the tests and tools/reportPool.m do.
 %
 %     Nothing is raised and nothing is printed: gracefoReading.dataPool
 %     turns the answer into an error, and the tests use this function
@@ -54,7 +54,7 @@ function [pool, source] = resolvePool(given)
 %
 %   See also gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-11-28
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

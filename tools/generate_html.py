@@ -3,7 +3,7 @@
 
 Pages are generated FROM THE MATLAB HELP BLOCKS (via helpparse.py), so
 `help gracefoReading.readL1b` and the HTML reference cannot diverge:
-there is one source, the code. docsrc/functionSpecs.json supplies only
+there is one source, the code. docs/src/functionSpecs.json supplies only
 toolbox-level metadata and the page order.
 
 Outputs:
@@ -12,7 +12,7 @@ Outputs:
   html/gracefoReading_getting_started.html
   html/helptoc.xml
 
-Usage: python3 docsrc/generate_html.py
+Usage: python3 tools/generate_html.py
 
 Matthias Weigelt with support of Anthropic Claude
 2026-08-14.
@@ -165,7 +165,7 @@ def product_page(tb, docs):
 <h2>Getting Started</h2>
 <p>See the <a href="{tb['name']}_getting_started.html">getting started page</a>
 for installation, a first read and the batch workflow, and the PDF guide
-<code>doc/gracefoReading_Guide.pdf</code> for the complete manual.</p>
+<code>docs/gracefoReading_Guide.pdf</code> for the complete manual.</p>
 <pre class="example">setup_gracefoReading             % path (saved), docs, where the data come from
 [t, obs, aux] = gracefoReading.readL1b(fullfile(pwd, 'ACT1B_2020-01-01_C_04.txt'));
 results = runTest_gracefoReading;        % run the fast test tier</pre>

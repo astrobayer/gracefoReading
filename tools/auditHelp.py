@@ -21,7 +21,7 @@ The toolbox documentation standard requires, for every .m file:
 Test files (tests/*.m) are classdef suites: they need H1, DESCRIPTION,
 COVERAGE and the metadata block, but no INPUT/OUTPUT sections.
 
-Usage:  python3 docsrc/auditHelp.py [--quiet]
+Usage:  python3 tools/auditHelp.py [--quiet]
 Exit code 0 = clean, 1 = violations found.
 
 Matthias Weigelt with support of Anthropic Claude
@@ -56,7 +56,7 @@ def help_block(path):
     """Return (lines, start_index) of the leading help comment block."""
     with open(path, encoding='utf-8') as fh:
         lines = fh.read().split('\n')
-    first, stop = help_span(lines)          # docsrc/mfile.py: single source
+    first, stop = help_span(lines)          # tools/mfile.py: single source
     return lines[first:stop], first
 
 
@@ -155,7 +155,7 @@ def main():
     quiet = '--quiet' in sys.argv
     files = []
     for sub in ('+gracefoReading', '+gracefoReading/+internal', 'tests',
-                'examples', 'ci', '.'):
+                'examples', 'tools', '.'):
         d = os.path.join(ROOT, sub)
         if not os.path.isdir(d):
             continue

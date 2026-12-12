@@ -19,11 +19,11 @@ classdef testSourceIntegrity < matlab.unittest.TestCase
 %     documentation tooling believes about the file. It runs in about
 %     a second and needs no data.
 %
-%     The counterpart docsrc/sourceIntegrity.py performs the same
+%     The counterpart tools/sourceIntegrity.py performs the same
 %     structural checks statically, without MATLAB and therefore
 %     without a licence, so a pull request fails on ubuntu-latest
 %     before the self-hosted runner is reached. The rules live once in
-%     docsrc/mfile.py; the MATLAB mirror is pinned to it by
+%     tools/mfile.py; the MATLAB mirror is pinned to it by
 %     testContinuationRuleMatchesSharedVectors below.
 %
 %     Run with:
@@ -57,7 +57,7 @@ classdef testSourceIntegrity < matlab.unittest.TestCase
 %
 %   See also gracefoReading.internal.parseDataSection, testDocConsistency
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-09-06
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -144,7 +144,7 @@ classdef testSourceIntegrity < matlab.unittest.TestCase
             % 2.3.0 one file holds the HTTP operations of downloadL1a and
             % downloadL1b and is exempt; the tests replace it through the
             % 'Transport' option. The same check as
-            % docsrc/sourceIntegrity.py check 4; the names are composed so
+            % tools/sourceIntegrity.py check 4; the names are composed so
             % that this file does not match itself.
             names = ["web" + ["save", "read", "write"], "url" + ["read", "write"]];
             pattern = "\<(" + strjoin(names, "|") + ")\>|matlab\.net" + "\.http|\<ftp\(";
@@ -192,7 +192,7 @@ classdef testSourceIntegrity < matlab.unittest.TestCase
         end
 
         function testContinuationRuleMatchesSharedVectors(testCase)
-            % Shared vectors with the Python rule in docsrc/mfile.py.
+            % Shared vectors with the Python rule in tools/mfile.py.
             % Columns: {lines, expected index of the first broken line
             % (0 = none)}.
             v = { {'function y = f(x)'; '%F  h1'; 'y=x;'},                     0
@@ -237,7 +237,7 @@ classdef testSourceIntegrity < matlab.unittest.TestCase
     methods (Static)
         function tf = continues(line)
             % True if LINE is continued on the next physical line.
-            % Mirror of continues() in docsrc/mfile.py.
+            % Mirror of continues() in tools/mfile.py.
             if startsWith(strtrim(line), '%'), tf = false; return, end
             i = strfind(line, '...');
             if isempty(i), tf = false; return, end
@@ -247,7 +247,7 @@ classdef testSourceIntegrity < matlab.unittest.TestCase
 
         function hits = commentInsideDecl(lines)
             % One-based indices of the first comment line of each break.
-            % Mirror of comment_inside_decl() in docsrc/mfile.py.
+            % Mirror of comment_inside_decl() in tools/mfile.py.
             hits = [];
             openCont = false;
             reported = false;

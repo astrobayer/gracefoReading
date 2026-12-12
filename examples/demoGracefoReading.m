@@ -9,7 +9,7 @@
 %     product, decoding flags from the file's own header, exact
 %     nanosecond time, gap analysis, content-hashed caching, GROOPS
 %     export and read-back, and archive search. It uses only the two
-%     small real PO.DAAC files bundled in tests/realdata/ (MAS1B and
+%     small real PO.DAAC files bundled in tests/data/realdata/ (MAS1B and
 %     THR1B of 2020-01-01), so it runs anywhere the toolbox is
 %     installed. Run it section by section in the editor, or as a
 %     script for a quick smoke test of an installation.
@@ -37,7 +37,7 @@
 %   See also gracefoReading.readL1b, gracefoReading.findGaps,
 %            gracefoReading.findL1bFiles
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-08-01
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -46,7 +46,7 @@
 here = fileparts(mfilename('fullpath'));
 addpath(fileparts(here));
 setup_gracefoReading('Save', false);     % this session only; nothing is saved
-dataDir = fullfile(fileparts(here), 'tests', 'realdata');
+dataDir = fullfile(fileparts(here), 'tests', 'data', 'realdata');
 
 %% Read a product: MAS1B (prod_flag variable-length records)
 masFile = fullfile(dataDir, 'MAS1B_2020-01-01_C_04.txt');

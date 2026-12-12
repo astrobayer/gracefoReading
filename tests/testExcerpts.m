@@ -2,7 +2,7 @@ classdef testExcerpts < matlab.unittest.TestCase
 %TESTEXCERPTS  The committed test excerpts agree with their provenance record.
 %
 %   DESCRIPTION
-%     tests/realdata/README.md, section "Excerpts cut by
+%     tests/data/realdata/README.md, section "Excerpts cut by
 %     tests/data/make_excerpts.m", is the provenance record of every
 %     excerpt the fast tests read (plan of 2026-11-29, D4): file,
 %     source below the pool, records kept, cut range, licence, SHA-256
@@ -36,7 +36,7 @@ classdef testExcerpts < matlab.unittest.TestCase
 %     results = runtests('testExcerpts');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-11-29
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -54,7 +54,7 @@ classdef testExcerpts < matlab.unittest.TestCase
     methods (TestClassSetup)
         function readRecord(testCase)
             testCase.here = string(fileparts(mfilename('fullpath')));
-            txt = strrep(string(fileread(fullfile(testCase.here, 'realdata', ...
+            txt = strrep(string(fileread(fullfile(testCase.here, 'data', 'realdata', ...
                 'README.md'))), sprintf('\r\n'), newline);
             lines = split(txt, newline);
             i0 = find(startsWith(lines, "## Excerpts cut by"), 1);
@@ -86,7 +86,7 @@ classdef testExcerpts < matlab.unittest.TestCase
     methods (Test, TestTags = {'contract'})
         function testEveryRowIsCommittedWithItsDigest(testCase)
             for k = 1:height(testCase.rows)
-                f = fullfile(testCase.here, 'realdata', testCase.rows.file(k));
+                f = fullfile(testCase.here, 'data', 'realdata', testCase.rows.file(k));
                 testCase.verifyTrue(isfile(f), sprintf('%s is not committed', f));
                 if isfile(f)
                     testCase.verifyEqual(testExcerpts.sha256(f), testCase.rows.sha256(k), ...
@@ -112,7 +112,7 @@ classdef testExcerpts < matlab.unittest.TestCase
 
     methods (Test, TestTags = {'robustness'})
         function testSizeLimits(testCase)
-            d = dir(fullfile(testCase.here, 'realdata'));
+            d = dir(fullfile(testCase.here, 'data', 'realdata'));
             d = d(~[d.isdir]);
             for k = 1:numel(d)
                 testCase.verifyLessThanOrEqual(d(k).bytes, testCase.MAX_FILE_BYTES, ...
@@ -124,7 +124,7 @@ classdef testExcerpts < matlab.unittest.TestCase
         end
 
         function testEveryCommittedFileIsRead(testCase)
-            d = dir(fullfile(testCase.here, 'realdata'));
+            d = dir(fullfile(testCase.here, 'data', 'realdata'));
             names = string({d(~[d.isdir]).name});
             names(names == "README.md") = [];
             code = "";
@@ -138,7 +138,7 @@ classdef testExcerpts < matlab.unittest.TestCase
                 testCase.verifyTrue(contains(code, n) || ...
                     (all(arrayfun(@(p) contains(code, p), split(stem, "_"))) ...
                      && contains(code, ext)), ...
-                    sprintf('no test reads tests/realdata/%s', n));
+                    sprintf('no test reads tests/data/realdata/%s', n));
             end
         end
     end

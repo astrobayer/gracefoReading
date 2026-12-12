@@ -24,7 +24,7 @@ function c = poolCatalogue()
 %     Each product also names the files of it that the realdata test
 %     tier reads (tests/testRealDataFull.m, tag "realdata"), with the
 %     folder below the pool where they sit. The fast tests never read
-%     the pool; they read the excerpts committed in tests/realdata.
+%     the pool; they read the excerpts committed in tests/data/realdata.
 %     Internal function - the public interface is setup_gracefoReading.
 %
 %   INPUT
@@ -96,7 +96,7 @@ function c = poolCatalogue()
 %   See also setup_gracefoReading, gracefoReading.dataPool,
 %            gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-11-28
 %   Updated:  2026-12-05
 %   Author:   Matthias Weigelt with support of Anthropic Claude

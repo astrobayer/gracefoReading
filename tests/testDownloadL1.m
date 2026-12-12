@@ -5,7 +5,7 @@ classdef testDownloadL1 < matlab.unittest.TestCase
 %     The downloaders take their HTTP operations as the 'Transport'
 %     option. This suite passes a transport that serves a simulated
 %     server held in memory (containers.Map), so no test connects to the
-%     network (docsrc/sourceIntegrity.py check 4). The server's index
+%     network (tools/sourceIntegrity.py check 4). The server's index
 %     pages are written in the layout of the real ISDC server (Apache
 %     mod_autoindex, times in Europe/Berlin, sizes rounded as
 %     apr_strfsize prints them), and every request is logged, so the
@@ -13,7 +13,7 @@ classdef testDownloadL1 < matlab.unittest.TestCase
 %
 %     The parser itself is checked on two real index pages committed in
 %     tests/data/isdc (read 2026-12-02) against the rows the independent
-%     Python reference tests/python_reference/isdc_listing.py wrote
+%     Python reference tests/oracles/isdc_listing.py wrote
 %     (*.expected.csv); that script's --check mode compares the parse
 %     with exact HTTP headers of five files.
 %
@@ -57,7 +57,7 @@ classdef testDownloadL1 < matlab.unittest.TestCase
 %     results = runtests('testDownloadL1');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-12-02
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -449,7 +449,7 @@ classdef testDownloadL1 < matlab.unittest.TestCase
         function testDownloadedArchiveIsReadByPoolFiles(testCase)
             import matlab.unittest.fixtures.TemporaryFolderFixture
             src = string(testCase.applyFixture(TemporaryFolderFixture).Folder);
-            copyfile(fullfile(testCase.here, "realdata", "ACT1B_2020-01-01_C_04.txt"), src);
+            copyfile(fullfile(testCase.here, "data", "realdata", "ACT1B_2020-01-01_C_04.txt"), src);
             a = fullfile(src, "day.tgz");
             tar(a, {'ACT1B_2020-01-01_C_04.txt'}, src);
             testCase.putFile(testCase.Base1B, "gracefo_1B_2020-01-01_RL04.ascii.noLRI.tgz", ...

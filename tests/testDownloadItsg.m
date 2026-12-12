@@ -5,7 +5,7 @@ classdef testDownloadItsg < matlab.unittest.TestCase
 %     downloadItsg takes its HTTP operations as the 'Transport' option,
 %     as downloadL1b does. This suite passes a transport that serves a
 %     simulated server held in memory (containers.Map), so no test
-%     connects to the network (docsrc/sourceIntegrity.py check 4). The
+%     connects to the network (tools/sourceIntegrity.py check 4). The
 %     index pages are written in the layout of the real TU Graz server
 %     (Apache mod_autoindex, <table> layout, times in Europe/Vienna,
 %     sizes rounded as apr_strfsize prints them), and every request is
@@ -15,7 +15,7 @@ classdef testDownloadItsg < matlab.unittest.TestCase
 %     The parser itself is checked on two real index pages of
 %     ftp.tugraz.at committed in tests/data/itsg (read 2026-12-05)
 %     against the rows the independent Python reference
-%     tests/python_reference/isdc_listing.py wrote (*.expected.csv),
+%     tests/oracles/isdc_listing.py wrote (*.expected.csv),
 %     and against the exact HTTP headers of seven files.
 %
 %     Run with:
@@ -53,7 +53,7 @@ classdef testDownloadItsg < matlab.unittest.TestCase
 %     results = runtests('testDownloadItsg');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-12-05
 %   Updated:  2026-12-05
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -419,7 +419,7 @@ classdef testDownloadItsg < matlab.unittest.TestCase
             import matlab.unittest.fixtures.TemporaryFolderFixture
             src = string(testCase.applyFixture(TemporaryFolderFixture).Folder);
             name = "GRACEFO-1_kinematicOrbit_2020-01-01.txt";
-            orig = fullfile(testCase.here, "realdata", name);
+            orig = fullfile(testCase.here, "data", "realdata", name);
             copyfile(orig, src);
             gz = gzip(fullfile(src, name));
             fid = fopen(gz{1}, 'r');

@@ -39,7 +39,7 @@ CHECKS
       both "realdata" and "speed" is in two tiers and refused.
 
 USAGE
-  python3 docsrc/sourceIntegrity.py [--root DIR]
+  python3 tools/sourceIntegrity.py [--root DIR]
   Check 5 fires on a constructed tree first (self-test); a failing
   self-test is a finding.
 
@@ -61,7 +61,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mfile import comment_inside_decl, help_span      # noqa: E402
 
-SKIP_DIRS = {'.git', '.github', 'artifacts', 'html', 'doc'}
+SKIP_DIRS = {'.git', '.github', 'artifacts', 'html', 'docs'}
 STAMP = '%   Toolbox:  gracefoReading'
 NETWORK = re.compile(r'\b(websave|webread|webwrite|urlread|urlwrite)\b'
                      r'|matlab\.net\.http|\bftp\(')

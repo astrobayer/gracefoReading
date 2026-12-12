@@ -7,7 +7,7 @@ function t = isdcTransport(timeout)
 %
 %   DESCRIPTION
 %     THE ONLY FILE OF THE TOOLBOX THAT TOUCHES THE NETWORK
-%     (docsrc/sourceIntegrity.py check 4 and
+%     (tools/sourceIntegrity.py check 4 and
 %     testSourceIntegrity/testNoNetworkCallInShippedCode allow network
 %     calls here and nowhere else). It returns a struct of three
 %     function handles; gracefoReading.downloadL1a, downloadL1b and
@@ -70,7 +70,7 @@ function t = isdcTransport(timeout)
 %   See also gracefoReading.downloadL1a, gracefoReading.downloadL1b,
 %            gracefoReading.downloadItsg, webread, websave, matlab.net.http.RequestMessage
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-12-02
 %   Updated:  2026-12-05
 %   Author:   Matthias Weigelt with support of Anthropic Claude

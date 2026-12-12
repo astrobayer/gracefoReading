@@ -24,7 +24,7 @@ benchmark run only when started by hand: Actions → ci → "Run workflow", inpu
 
 | Job | When | What it does | Where |
 |---|---|---|---|
-| `local` (local / MATLAB local) | pull request, or `tier=fast` | first the documentation gates (input `script`, Git Bash): `docsrc/sourceIntegrity.py` (including the D1 check: no `websave`, `webread`, `urlread`, ... in any `.m` file), `docsrc/auditHelp.py` (help-text standard) and regeneration of `html/` with a `git diff --exit-code` check, reportlab in a virtual environment in the job's temporary folder; then `runTest_gracefoReading('fast', 'Coverage', true, 'Exit', true)` → every suite in `tests/` except the tags `realdata` and `speed`; JUnit + Cobertura reports in `artifacts/` | self-hosted Windows runner (A8); no GitHub-hosted job since 2026-12-09 (ci-actions v2.0.0) |
+| `local` (local / MATLAB local) | pull request, or `tier=fast` | first the documentation gates (input `script`, Git Bash): `tools/sourceIntegrity.py` (including the D1 check: no `websave`, `webread`, `urlread`, ... in any `.m` file), `tools/auditHelp.py` (help-text standard) and regeneration of `html/` with a `git diff --exit-code` check, reportlab in a virtual environment in the job's temporary folder; then `runTest_gracefoReading('fast', 'Coverage', true, 'Exit', true)` → every suite in `tests/` except the tags `realdata` and `speed`; JUnit + Cobertura reports in `artifacts/` | self-hosted Windows runner (A8); no GitHub-hosted job since 2026-12-09 (ci-actions v2.0.0) |
 | `deep` (`realdata` through 3.1.1) | `tier=deep` | `reportPool(); runTest_gracefoReading('deep', 'Exit', true)` → the fast tests plus `testRealDataFull`, the full published days in the runner's pool | self-hosted Windows runner |
 | `benchmark` | `tier=speed` | `benchmarkParse`: `readL1b` on one real ACT1B day, printing the per-day and per-year figures that O-7 is decided from; asserts nothing | A8 (label `speed`) |
 
@@ -240,7 +240,7 @@ the exit status and attach `artifacts/testresults.xml`.
 | `License checkout failed` | `MLM_LICENSE_FILE` not visible to the runner service; set it in `.env` (Linux) or as a system variable (Windows) and restart the service. |
 | `Undefined function 'runTest_gracefoReading'` | The job did not start in the repository root (the function lies there; no `addpath` is needed from the root). |
 | Coverage step warns and is skipped | Release older than R2017b, or the package folder was moved; tests still run. |
-| `documentation` job fails on `git diff` | `html/` was edited by hand or `generate_docs.py` was not rerun after editing `docsrc/functionSpecs.json`. Regenerate and commit. |
+| `documentation` job fails on `git diff` | `html/` was edited by hand or `generate_docs.py` was not rerun after editing `docs/src/functionSpecs.json`. Regenerate and commit. |
 | Windows job fails on line endings | Repository checked out with `core.autocrlf=true` rewriting fixtures; set `.gitattributes` `* text=auto eol=lf` or disable autocrlf on the runner. |
 | Tests pass locally, fail on the runner | Almost always a path or working-directory difference; `runTest_gracefoReading` prints the toolbox root it used at the start of the log. |
 
@@ -251,5 +251,5 @@ the exit status and attach `artifacts/testresults.xml`.
 - [ ] Repository created and pushed (the workflow file is inert until then).
 - [ ] Decided: GitHub-hosted (public repo) or self-hosted (licence server).
 - [ ] `matlab -batch "runTest_gracefoReading('fast', 'Coverage', true, 'Exit', true)"` succeeds on the target machine, manually.
-- [ ] `python3 docsrc/auditHelp.py` succeeds locally.
+- [ ] `python3 tools/auditHelp.py` succeeds locally.
 - [ ] `artifacts/` added to `.gitignore`.

@@ -69,7 +69,7 @@ classdef testBatchTools < matlab.unittest.TestCase
 %     results = runtests('testBatchTools');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-08-01
 %   Updated:  2026-12-09
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -215,7 +215,7 @@ classdef testBatchTools < matlab.unittest.TestCase
             % with Inf missing records; refused now, and an explicit
             % rate still works
             here = fileparts(mfilename('fullpath'));
-            p = fullfile(here, 'realdata', 'LHK1B_2020-01-01_C_04.txt');
+            p = fullfile(here, 'data', 'realdata', 'LHK1B_2020-01-01_C_04.txt');
             w = warning('off', 'all'); c = onCleanup(@() warning(w));
             t = gracefoReading.readL1b(p);
             clear c

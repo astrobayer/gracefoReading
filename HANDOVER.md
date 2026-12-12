@@ -21,6 +21,7 @@ gains no preprocessing code from it. Facts live in one place, never in two.
 | | |
 |---|---|
 | Version | **3.0.0 on `main`, tagged v3.0.0** (PR #60, merged 2026-12-04 01:40; `poolFiles:missingArchive`, one version authority, convention amended). PR #60 merged with the temporary `tests/testZzExampleProbe.m`, so v3.0.0 ships that test; it is removed on `main` after v3.0.0 (no version bump: a test file, no change to the toolbox) |
+| Version (branch) | **4.1.1 on `claude/layout-4.1.1`** (2026-12-12): the common repository layout (ci-admin `docs/REPO_LAYOUT.md`; CHANGELOG 4.1.1): `ci/` and `docsrc/` into `tools/`, `doc/` into `docs/`, `tests/realdata` into `tests/data/realdata`, `tests/python_reference` into `tests/oracles`, `LICENSE.txt` into `LICENSE`, a `CLAUDE.md`. No function changes; the test count stays. |
 | Version (branch) | **4.1.0 on `claude/bare-file-names-4.1.0`** (2026-12-11): a reader also takes a bare file name on the MATLAB path (F, CHANGELOG 4.1.0). Predicted fast **288** (287 - 1 + 2 in `testAbsolutePaths`); measured on the owner's host (R2026a, a copy in `Downloads\gracefoReading-pilot`) through `runTest_gracefoReading`: **288 / 0 / 0**, path restored, `pathdef.m` not written. The first run failed: `true` is not a literal an arguments block admits as a validator input; the mode is the text `"exist"`. sourceIntegrity 82 / 0, auditHelp 81 clean, `html/` regenerated. CI tier: the PR's run |
 | Version (branch) | **4.0.0 on `claude/unified-setup-4.0.0`** (2026-12-11), the pilot of the unified setup, test and data rules (see F and CHANGELOG 4.0.0; `docs/DATA_POOL.md` section 6.4 is the before/after table). Predicted fast **287**, deep **296**. Measured on the owner's host (R2026a Update 4, Windows, a copy of the branch in `Downloads\gracefoReading-pilot`) through `runTest_gracefoReading`: fast **287 / 0 / 0** (37.0 s); deep with `DATAPOOL` cleared and no `'DataPool'` **287 passed, 9 filtered, 0 failed**; deep with `'DataPool', "E:\DATAPOOL"` and `DATAPOOL` cleared **296 / 0 / 0** (154.7 s). Path restored after each run, `pathdef.m` not written. The first fast run missed (273 / 14, two defects of this change, fixed; CHANGELOG). Static gates: sourceIntegrity 80 / 0, auditHelp 79 clean, `html/` regenerated. The dependency check of the setup has no row here and is not exercised. CI tier: the PR's run |
 | Version (branch) | **3.1.1 on `claude/d27-representatives`** (2026-12-10): D-27 representatives and check 5 (see F). Tests: no test added or removed; fast tier predicted **275 / 0 / 0**, measured **275 / 0 / 0** on A8 (PR #67, head `adb145d`, job 2 min 45 s, 104.5 s of test time; sourceIntegrity 77 / 0, auditHelp 76 clean) and on the owner's host (R2026a, a clone of the branch in `%TEMP%`, `DATAPOOL` and `READING_DATA_POOL` cleared, `runCI('Coverage', false)`) |
@@ -467,9 +468,9 @@ Licence-free, needs no MATLAB, runs in about a second — use these before
 every push:
 
 ```bash
-python3 docsrc/sourceIntegrity.py    # files parse, exactly one help block each
-python3 docsrc/auditHelp.py          # help blocks meet the standard
-python3 docsrc/generate_docs.py      # regenerate html/ and the PDF guide
+python3 tools/sourceIntegrity.py     # files parse, exactly one help block each
+python3 tools/auditHelp.py           # help blocks meet the standard
+python3 tools/generate_docs.py       # regenerate html/ and the PDF guide (docs/)
 git diff --exit-code -- html/        # the CI byte-identity check
 ```
 
@@ -608,10 +609,10 @@ written down.
   identifiers `gracefoReading:<fn>:<id>`; provenance footer
   (`Toolbox:` / `Created:` / `Updated:` / `Author:`) in every help block.
 - **The help block is the single source of documentation.**
-  `docsrc/helpparse.py` parses it; `generate_html.py` and
+  `tools/helpparse.py` parses it; `generate_html.py` and
   `generate_guide.py` render from that parse. Editing `html/` or the PDF
   by hand has no effect and will be overwritten. Edit the `.m` help and
-  run `python3 docsrc/generate_docs.py`.
+  run `python3 tools/generate_docs.py`.
   *Revision 3.0 correction:* the previous Conventions section told the
   reader to edit `docsrc/functionSpecs.json` and regenerate. That
   contradicted the v2.3.0 section three paragraphs above it in the same
@@ -625,7 +626,7 @@ written down.
   generated HTML page — `testDocConsistency.testErrorIdentifiersDocumented`
   checks it, and it fails on a stale page long before a human notices.
 - Real-data expectations are derived independently (the Python reference
-  in `tests/python_reference/`) *before* being hardcoded in a MATLAB test.
+  in `tests/oracles/`) *before* being hardcoded in a MATLAB test.
 - Line length 100. Two lines in `readL1bMulti.m` exceed it and predate
   the rule; a whitespace sweep is its own change, never mixed with a fix.
 
@@ -777,7 +778,7 @@ The half of it that remains is O-2's writer side, not this.
    same code under the old scheme. `HANDOVER.md` itself said v2.0.0 until
    Revision 3.0 and listed CI-covered work as open — do not trust a
    status line without a measured number beside it.
-2. **A version bump is one command.** `python3 docsrc/bumpVersion.py
+2. **A version bump is one command.** `python3 tools/bumpVersion.py
    X.Y.Z` sets `Contents.m`, the one authority, and rewrites the ~75
    provenance footers (O-3, closed in 3.0.0). Keep it in its own commit
    or the real diff becomes unreadable.

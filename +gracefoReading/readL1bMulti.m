@@ -159,7 +159,7 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %   See also gracefoReading.readL1b, gracefoReading.findL1bFiles,
 %            gracefoReading.findGaps
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-08-01
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

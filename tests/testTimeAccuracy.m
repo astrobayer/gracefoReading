@@ -39,7 +39,7 @@ classdef testTimeAccuracy < matlab.unittest.TestCase
 %     results = runtests('testTimeAccuracy');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-12-03
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -57,7 +57,7 @@ classdef testTimeAccuracy < matlab.unittest.TestCase
         function addToPath(testCase)
             here = fileparts(mfilename('fullpath'));
             codeDir = fileparts(here);
-            testCase.realDir = string(fullfile(here, 'realdata'));
+            testCase.realDir = string(fullfile(here, 'data', 'realdata'));
             if ~any(strcmp(strsplit(path, pathsep), codeDir))
                 addpath(codeDir);
                 testCase.addTeardown(@() rmpath(codeDir));

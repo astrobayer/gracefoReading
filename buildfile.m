@@ -22,9 +22,9 @@ function plan = buildfile()
 %               one test entry point, producing JUnit and Cobertura
 %               reports in artifacts/
 %       audit   check every help block against the documentation
-%               standard (docsrc/auditHelp.py)
+%               standard (tools/auditHelp.py)
 %       docs    regenerate html/ and the PDF guide from
-%               docsrc/functionSpecs.json, the single source of truth
+%               docs/src/functionSpecs.json, the single source of truth
 %       check   run the documentation-consistency suite only
 %       guide   regenerate the PDF user guide alone
 %       release audit, test, docs and check, then package a versioned
@@ -40,7 +40,7 @@ function plan = buildfile()
 %
 %   ACCURACY AND LIMITATIONS
 %     - Requires MATLAB R2022b or later for buildtool; on earlier
-%       releases call runTest_gracefoReading and docsrc/generate_docs.py
+%       releases call runTest_gracefoReading and tools/generate_docs.py
 %       directly.
 %     - The docs and guide tasks shell out to python3 and need
 %       reportlab installed; they fail loudly if it is missing, since
@@ -61,7 +61,7 @@ function plan = buildfile()
 %   See also runTest_gracefoReading, setup_gracefoReading, buildtool,
 %            gracefoReading.version
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-08-01
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -83,7 +83,7 @@ end
 function auditTask(~)
 % Check every help block against the documentation standard
 here = fileparts(mfilename('fullpath'));
-[rc, out] = system(sprintf('python3 "%s"', fullfile(here, 'docsrc', 'auditHelp.py')));
+[rc, out] = system(sprintf('python3 "%s"', fullfile(here, 'tools', 'auditHelp.py')));
 disp(out);
 assert(rc == 0, 'Help-text audit failed; see the list above.');
 end
@@ -91,7 +91,7 @@ end
 function docsTask(~)
 % Regenerate HTML reference and PDF guide from the help blocks
 here = fileparts(mfilename('fullpath'));
-[rc, out] = system(sprintf('python3 "%s"', fullfile(here, 'docsrc', 'generate_docs.py')));
+[rc, out] = system(sprintf('python3 "%s"', fullfile(here, 'tools', 'generate_docs.py')));
 disp(out);
 assert(rc == 0, 'Documentation generation failed.');
 end
@@ -99,7 +99,7 @@ end
 function guideTask(~)
 % Regenerate the PDF user guide only
 here = fileparts(mfilename('fullpath'));
-[rc, out] = system(sprintf('python3 "%s"', fullfile(here, 'docsrc', 'generate_guide.py')));
+[rc, out] = system(sprintf('python3 "%s"', fullfile(here, 'tools', 'generate_guide.py')));
 disp(out);
 assert(rc == 0, 'Guide generation failed.');
 end

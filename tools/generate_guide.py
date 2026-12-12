@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """generate_guide.py - the PDF user guide for the gracefoReading toolbox.
 
-Builds doc/gracefoReading_Guide.pdf with:
+Builds docs/gracefoReading_Guide.pdf with:
   1 Overview and data background
   2 Installation
   3 Build, test and continuous integration
@@ -14,7 +14,7 @@ Builds doc/gracefoReading_Guide.pdf with:
 Sections 6 and 7 come from the help blocks via helpparse.py, so the
 guide cannot drift from the code; the narrative sections live here.
 
-Usage: python3 docsrc/generate_guide.py   (needs reportlab)
+Usage: python3 tools/generate_guide.py   (needs reportlab)
 
 Matthias Weigelt with support of Anthropic Claude
 2026-08-14.
@@ -31,7 +31,7 @@ from helpparse import parse_file  # noqa: E402
 from toolboxmeta import load_spec  # noqa: E402
 
 PKG = os.path.join(ROOT, "+gracefoReading")
-OUT = os.path.join(ROOT, "doc", "gracefoReading_Guide.pdf")
+OUT = os.path.join(ROOT, "docs", "gracefoReading_Guide.pdf")
 
 from reportlab.lib import colors  # noqa: E402
 from reportlab.lib.pagesizes import A4  # noqa: E402
@@ -271,13 +271,12 @@ def build(tb=None):
             [Paragraph(esc(a), CELLM), Paragraph(esc(b), CELL)] for a, b in [
                 ("+gracefoReading/", "namespace package: public API and +internal helpers"),
                 ("html/", "generated HTML reference, registered with the doc browser"),
-                ("doc/", "this guide"),
-                ("docsrc/", "documentation generators and the help-text audit"),
-                ("tests/", "matlab.unittest suites, real data and Python reference"),
+                ("docs/", "this guide, DATA_POOL.md, CI_SETUP.md; docs/src/ the documentation source"),
+                ("tools/", "documentation generators, the help-text audit, CI helpers"),
+                ("tests/", "matlab.unittest suites; data/ the committed data, oracles/ Python"),
                 ("examples/", "demoGracefoReading.m, an executable tour"),
                 ("setup_gracefoReading.m", "the one setup: path, documentation, data instructions"),
                 ("runTest_gracefoReading.m", "the one test entry point: tiers fast and deep"),
-                ("ci/", "reportPool.m and benchmarkParse.m, helpers of the CI jobs"),
                 ("buildfile.m", "buildtool tasks: test, audit, docs, check, guide, release"),
             ]], [4.6 * cm, 11.8 * cm]),
         PageBreak(),
@@ -329,7 +328,7 @@ def build(tb=None):
         para("A clean installation reports all tests passed. The suites are "
              "self-contained: synthetic fixtures are written to a temporary "
              "folder and removed afterwards, and the bundled real files in "
-             "tests/realdata/ provide the acceptance checks."),
+             "tests/data/realdata/ provide the acceptance checks."),
         Paragraph("2.4  Uninstall", H2),
         para("Remove the folder from the path and delete it. Nothing is "
              "installed elsewhere; caches, if you used them, live in the "
@@ -346,14 +345,14 @@ def build(tb=None):
         table([hdr(None, ["Command", "Action"])] + [
             [Paragraph(esc(a), CELLM), Paragraph(esc(b), CELL)] for a, b in [
                 ("buildtool test", "run the fast tier through runTest_gracefoReading; JUnit and Cobertura reports in artifacts/"),
-                ("buildtool audit", "check all help blocks against the documentation standard (docsrc/auditHelp.py)"),
+                ("buildtool audit", "check all help blocks against the documentation standard (tools/auditHelp.py)"),
                 ("buildtool docs", "regenerate html/ and this guide from the help blocks"),
                 ("buildtool check", "run the documentation-consistency suite only"),
                 ("buildtool guide", "regenerate this PDF alone"),
                 ("buildtool release", "audit, test, docs and check, then package a versioned zip"),
             ]], [4.6 * cm, 11.8 * cm]),
         para("buildtool requires R2022b or later. On earlier releases call "
-             "runTest_gracefoReading and docsrc/generate_docs.py directly; the actions are "
+             "runTest_gracefoReading and tools/generate_docs.py directly; the actions are "
              "identical."),
         Paragraph("3.2  Running the tests", H2),
         code("results = runTest_gracefoReading;                    % the fast tier\n"
@@ -392,12 +391,12 @@ def build(tb=None):
              "docs/CI_SETUP.md."),
         Paragraph("3.5  Documentation workflow", H2),
         para("The MATLAB help blocks are the single source of truth. "
-             "docsrc/generate_docs.py parses them and writes both the HTML "
-             "reference and this guide; docsrc/auditHelp.py enforces the "
+             "tools/generate_docs.py parses them and writes both the HTML "
+             "reference and this guide; tools/auditHelp.py enforces the "
              "structure that makes the parsing possible. Never edit html/ by "
              "hand: edit the help text and regenerate."),
-        code("python3 docsrc/auditHelp.py      # structure check\n"
-             "python3 docsrc/generate_docs.py  # html/ + doc/ regeneration"),
+        code("python3 tools/auditHelp.py      # structure check\n"
+             "python3 tools/generate_docs.py  # html/ + docs/ regeneration"),
         PageBreak(),
     ]
 

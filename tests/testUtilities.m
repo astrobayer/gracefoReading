@@ -63,7 +63,7 @@ classdef testUtilities < matlab.unittest.TestCase
 %     results = runtests('testUtilities');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-08-01
 %   Updated:  2026-12-09
 %   Author:   Matthias Weigelt with support of Anthropic Claude

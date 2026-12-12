@@ -100,7 +100,7 @@ function [ok, stats] = checkQuaternionNorm(obs, aux, options)
 %
 %   See also gracefoReading.readL1b, gracefoReading.decodeQualFlags
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

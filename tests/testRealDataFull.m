@@ -6,7 +6,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 %     the golden numbers of the complete GRACE-FO Level-1B days of
 %     2020-01-01 and of the full ITSG kinematic-orbit day, read from the
 %     user's data pool. These are the numbers the excerpts in
-%     tests/realdata cannot carry: 86 400 records at 1 Hz, 864 077
+%     tests/data/realdata cannot carry: 86 400 records at 1 Hz, 864 077
 %     AHK1B records with a 32-character prod_flag, 1 169 274 LHK1B
 %     records of which 2 886 carry a space in the sensor name, and the
 %     sub-microsecond clock departures of the kinematic orbit.
@@ -15,11 +15,11 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 %     hand (ci.yml, workflow_dispatch, tier = realdata). Each point names
 %     its representative, the fast test that runs the same code path at
 %     the same tolerance on a committed excerpt (ci-admin CI_GUIDE D-27,
-%     kind D3; checked by docsrc/sourceIntegrity.py, check 5). The
+%     kind D3; checked by tools/sourceIntegrity.py, check 5). The
 %     kinematic jitter is a property of the day, not of the code: its
 %     representative reads an epoch 213 ns before midnight exactly. Every point
 %     skips by assumption when its file is absent from the pool, so a
-%     run without a pool passes and covers nothing; ci/reportPool names
+%     run without a pool passes and covers nothing; tools/reportPool names
 %     what was found before the suite runs.
 %
 %     Run with:
@@ -59,7 +59,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 %     results = runtests('testRealDataFull');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-11-29
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -209,7 +209,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
             %   f - string, 1x1. Full path of the file (in the cache for
             %       an archive member), or "".
             %   where - string, 1x1. "archive", "product folder" or "",
-            %       for the pool report (ci/reportPool.m).
+            %       for the pool report (tools/reportPool.m).
             f = "";
             where = "";
             pool = testRealDataFull.resolvePool();
@@ -447,7 +447,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
             [t, obs, aux] = gracefoReading.readL1b(f);
             testCase.verifyGenericInvariants(t, obs, aux, 'ACH1B');
             % 1 Hz from midnight with no gap: 86 400 records, measured
-            % on the published file (tests/realdata/README.md).
+            % on the published file (tests/data/realdata/README.md).
             testCase.verifyEqual(aux.numRecordsHeader, 86400);
             testCase.verifySize(t, [86400, 2]);
             testCase.verifyEqual(t(end,:), [58849, 86399], 'AbsTol', 1e-9);

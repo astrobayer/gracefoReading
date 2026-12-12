@@ -2,7 +2,7 @@ classdef testItsgProducts < matlab.unittest.TestCase
 %TESTITSGPRODUCTS  Acceptance tests for the TU Graz (ITSG) orbit products.
 %
 %   DESCRIPTION
-%     Reads the five real ITSG products bundled in tests/realdata/ and
+%     Reads the five real ITSG products bundled in tests/data/realdata/ and
 %     checks gracefoReading.readItsgProduct and the real-GROOPS dialect
 %     of gracefoReading.readGroopsInstrument against them. Every
 %     expectation here was derived independently from the file bytes and
@@ -54,7 +54,7 @@ classdef testItsgProducts < matlab.unittest.TestCase
 %     results = runtests('testItsgProducts');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-09-14
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -75,7 +75,7 @@ classdef testItsgProducts < matlab.unittest.TestCase
             % Bound to the BUNDLED fixture folder on purpose. Resolving through
             % the data pool would silently swap in the full 8640-record day
             % when a pool is configured and break every count asserted here.
-            testCase.dataDir = fullfile(here, 'realdata');
+            testCase.dataDir = fullfile(here, 'data', 'realdata');
         end
     end
 

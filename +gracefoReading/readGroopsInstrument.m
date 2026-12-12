@@ -130,7 +130,7 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %       not know what the columns mean beyond the legend's names. Consult
 %       the GROOPS documentation of the type code in info.
 %     - Both dialects are tested: the writer's by roundtrip, the real one
-%       on the five ITSG products bundled in tests/realdata. Comment
+%       on the five ITSG products bundled in tests/data/realdata. Comment
 %       lines are recognised by a leading '#' anywhere after the version
 %       line; a dialect with another comment marker is not read.
 %
@@ -164,7 +164,7 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %
 %   See also gracefoReading.writeGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-08-01
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

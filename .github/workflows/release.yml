@@ -4,7 +4,7 @@
 #   mode: file. Contents.m is this repository's version authority (GUIDE
 #   section 2): version.m and the doc generators read it (since 3.0.0,
 #   HANDOVER O-3), and every help block's provenance footer is checked
-#   against it (docsrc/bumpVersion.py rewrites them in one step). So nothing in this
+#   against it (tools/bumpVersion.py rewrites them in one step). So nothing in this
 #   workflow decides a number: the bump happens INSIDE the pull request that
 #   earns it, where the audit verifies the agreement, and the action only
 #   asks whether a tag for the stated version exists yet.

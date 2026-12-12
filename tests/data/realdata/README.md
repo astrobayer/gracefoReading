@@ -221,11 +221,11 @@ and each was checked against a quantity it must reproduce: the
 quaternion norm (SCA1B), the orbit radius and speed (GNV1B), the
 agreement between the range-rate column and the derivative of the
 biased range (KBR1B), and the agreement of the thruster- and tank-based
-spacecraft masses (MAS1B). `tests/python_reference/classic_reference.py`
+spacecraft masses (MAS1B). `tests/oracles/classic_reference.py`
 is the independent decoder the golden numbers come from; run it to
 regenerate them:
 
-    python3 tests/python_reference/classic_reference.py tests/realdata
+    python3 tests/oracles/classic_reference.py tests/data/realdata
 
 ## MAG1B and AHK1B
 
@@ -281,13 +281,13 @@ Four of the bundled binaries have an ASCII twin:
     AHK1B_2008-01-01_A_02.asc      a 32-bit prod_flag, bit-string status
 
 **They are generated, not published**, by
-`tests/python_reference/classic_ascii.py` from the bundled binary files
+`tests/oracles/classic_ascii.py` from the bundled binary files
 — the owner's own data, rendered in the producer's own format. That
 generator is **verified byte-identical** to the JPL Level-1 read
 software's `Bin2AsciiLevel1` output on all eight products of its 2003
 sample set, every record, no difference at all:
 
-    python3 tests/python_reference/classic_ascii.py --verify <RELEASE_dir>
+    python3 tests/oracles/classic_ascii.py --verify <RELEASE_dir>
 
 Nothing from that archive is in this repository; it is the oracle.
 

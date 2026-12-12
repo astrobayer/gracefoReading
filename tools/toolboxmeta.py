@@ -29,7 +29,7 @@ def contents_version():
 
 def load_spec():
     """functionSpecs.json with toolbox version and date filled from Contents.m."""
-    with open(os.path.join(HERE, 'functionSpecs.json'), encoding='utf-8') as fh:
+    with open(os.path.join(ROOT, 'docs', 'src', 'functionSpecs.json'), encoding='utf-8') as fh:
         spec = json.load(fh)
     tb = spec['toolbox']
     if 'version' in tb or 'date' in tb:

@@ -3,11 +3,11 @@ classdef testRealData < matlab.unittest.TestCase
 %
 %   DESCRIPTION
 %     Regression suite that reads genuine GRACE-FO Level-1B files
-%     committed in tests/realdata/ - whole small products, and excerpts
+%     committed in tests/data/realdata/ - whole small products, and excerpts
 %     of the large ones cut by tests/data/make_excerpts.m - and compares
 %     the result against values read off the files' text or derived
 %     independently with the Python reference implementation in
-%     tests/python_reference/. This is the guard against the failure
+%     tests/oracles/. This is the guard against the failure
 %     mode that produced version 1.0: a reader built on invented header
 %     conventions that works on synthetic fixtures and fails on every
 %     real file.
@@ -43,7 +43,7 @@ classdef testRealData < matlab.unittest.TestCase
 %
 %   ACCURACY AND LIMITATIONS
 %     - The excerpts are the first N records of the published day with
-%       num_records rewritten; tests/realdata/README.md lists each one's
+%       num_records rewritten; tests/data/realdata/README.md lists each one's
 %       source, the original's SHA-256 and the cut, and testExcerpts
 %       checks that table. What depends on N is derived from the count.
 %     - Expected values describe the committed files and are not claims
@@ -62,7 +62,7 @@ classdef testRealData < matlab.unittest.TestCase
 %     results = runtests('testRealData');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-08-01
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -81,7 +81,7 @@ classdef testRealData < matlab.unittest.TestCase
                 addpath(codeDir);
                 testCase.addTeardown(@() rmpath(codeDir));
             end
-            testCase.dataDir = fullfile(here, 'realdata');
+            testCase.dataDir = fullfile(here, 'data', 'realdata');
         end
     end
 
@@ -141,7 +141,7 @@ classdef testRealData < matlab.unittest.TestCase
         % from the count (each product samples from midnight without a
         % gap, so the last epoch is fixed by N and the step); what does
         % not is asserted outright. First-record values are read off the
-        % file's text (tests/realdata/README.md), not off this reader.
+        % file's text (tests/data/realdata/README.md), not off this reader.
         % The full-day golden numbers are in testRealDataFull.
 
         function testACT1B(testCase)

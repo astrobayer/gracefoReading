@@ -3,7 +3,7 @@ classdef testClassicProducts < matlab.unittest.TestCase
 %
 %   DESCRIPTION
 %     Reads the real classic GRACE (RL02, 2008-01-01) Level-1B files
-%     bundled in tests/realdata/ and checks the reader against values
+%     bundled in tests/data/realdata/ and checks the reader against values
 %     derived independently (G-02, issue #17). This is the suite that
 %     discharges obligation O-1: until 2026-09-22 the classic column
 %     layouts were ASSUMED from the GRACE Level-1B handbook read from
@@ -15,7 +15,7 @@ classdef testClassicProducts < matlab.unittest.TestCase
 %     section exactly, and a physical quantity in the record was
 %     checked against what it must be. The expectations below were
 %     produced by a reference decoder written separately from the
-%     MATLAB code (tests/python_reference/classic_reference.py), so an
+%     MATLAB code (tests/oracles/classic_reference.py), so an
 %     expectation derived from the code it tests cannot hide here.
 %
 %     Run with:
@@ -96,7 +96,7 @@ classdef testClassicProducts < matlab.unittest.TestCase
 %     results = runtests('testClassicProducts');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-09-22
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -114,7 +114,7 @@ classdef testClassicProducts < matlab.unittest.TestCase
                 addpath(codeDir);
                 testCase.addTeardown(@() rmpath(codeDir));
             end
-            testCase.dataDir = fullfile(here, 'realdata');
+            testCase.dataDir = fullfile(here, 'data', 'realdata');
         end
     end
 

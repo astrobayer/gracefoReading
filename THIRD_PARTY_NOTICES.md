@@ -1,10 +1,10 @@
 # Third-party notices — gracefoReading
 
-The toolbox code is MIT-licensed (`LICENSE.txt`). The test data committed in
-`tests/realdata/` are excerpts of published products, or (the classic `.asc`
+The toolbox code is MIT-licensed (`LICENSE`). The test data committed in
+`tests/data/realdata/` are excerpts of published products, or (the classic `.asc`
 twins) generated from them; they keep their providers' terms. The list per file,
 with its source, the original's SHA-256 and the cut, is
-`tests/realdata/README.md`. Licences were read on 2026-11-29.
+`tests/data/realdata/README.md`. Licences were read on 2026-11-29.
 
 ## GRACE-FO Level-1B RL04 (NASA/JPL), and GRACE Level-1B RL02
 

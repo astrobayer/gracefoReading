@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """helpparse.py - parse MATLAB help blocks of the gracefoReading toolbox.
 
-The toolbox documentation standard (see docsrc/auditHelp.py) gives every
+The toolbox documentation standard (see tools/auditHelp.py) gives every
 help block a fixed structure. This module turns such a block into a
 dictionary, so that the HTML reference pages and the PDF guide are
 generated FROM THE HELP TEXT ITSELF. Consequence: `help
@@ -37,7 +37,7 @@ def read_block(path):
     """Leading help comment block of a MATLAB file, as list of lines."""
     with open(path, encoding='utf-8') as fh:
         lines = fh.read().split('\n')
-    first, stop = help_span(lines)          # docsrc/mfile.py: single source
+    first, stop = help_span(lines)          # tools/mfile.py: single source
     return lines[first:stop]
 
 

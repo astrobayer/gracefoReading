@@ -16,7 +16,7 @@ META = """%
 def set_help(relpath, block, meta=True):
     path = os.path.join(ROOT, relpath)
     lines = open(path, encoding='utf-8').read().split('\n')
-    start, end = help_span(lines)           # docsrc/mfile.py: single source
+    start, end = help_span(lines)           # tools/mfile.py: single source
     body = block.rstrip('\n')
     if meta:
         body += '\n' + META

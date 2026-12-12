@@ -3,8 +3,8 @@
 SINGLE POINT OF ACCESS. Every tool that reads or writes the leading help
 block of an .m file must obtain the block boundaries here and nowhere
 else. Four independent copies of the rule "the declaration is line 1"
-existed before this module (docsrc/_sethelp.py, docsrc/auditHelp.py,
-docsrc/helpparse.py, tests/testDocConsistency.m). All four were wrong in
+existed before this module (tools/_sethelp.py, tools/auditHelp.py,
+tools/helpparse.py, tests/testDocConsistency.m). All four were wrong in
 the same way, and because the writer and the auditor shared the error,
 the auditor certified files that MATLAB could not parse at all.
 

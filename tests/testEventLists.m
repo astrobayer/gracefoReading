@@ -3,7 +3,7 @@ classdef testEventLists < matlab.unittest.TestCase
 %
 %   DESCRIPTION
 %     Covers gracefoReading.readEventList against the two official
-%     lists bundled in tests/realdata/ (G-05, issue #20): TN-01, the
+%     lists bundled in tests/data/realdata/ (G-05, issue #20): TN-01, the
 %     machine-readable sequence of events, and TN-01a, the operators'
 %     spacecraft-events log.
 %
@@ -49,7 +49,7 @@ classdef testEventLists < matlab.unittest.TestCase
 %     results = runtests('testEventLists');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-09-22
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -67,7 +67,7 @@ classdef testEventLists < matlab.unittest.TestCase
                 addpath(codeDir);
                 testCase.addTeardown(@() rmpath(codeDir));
             end
-            testCase.dataDir = fullfile(here, 'realdata');
+            testCase.dataDir = fullfile(here, 'data', 'realdata');
         end
     end
 

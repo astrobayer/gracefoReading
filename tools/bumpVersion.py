@@ -1,13 +1,13 @@
 """Set the toolbox version in its one authority and in every help footer.
 
-    python3 docsrc/bumpVersion.py 3.0.0 [2026-12-04]
+    python3 tools/bumpVersion.py 3.0.0 [2026-12-04]
 
 Contents.m line 2 ("% Version X.Y.Z  yyyy-MM-dd") is the one version authority
 (HANDOVER O-3; ci-actions matlab-release, mode file). version.m reads it at run time and
 the doc generators read it through toolboxmeta.py. The help footers
 ("Toolbox:  gracefoReading vX.Y.Z") are checked against it by auditHelp.py and
 sourceIntegrity.py, so this script rewrites them in the same step. It changes nothing
-else: CHANGELOG, HANDOVER and html/ (python3 docsrc/generate_docs.py) stay with you.
+else: CHANGELOG, HANDOVER and html/ (python3 tools/generate_docs.py) stay with you.
 
 Created: 2026-12-04
 Author:  Matthias Weigelt with support of Anthropic Claude
@@ -20,7 +20,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTENTS = os.path.join(ROOT, '+gracefoReading', 'Contents.m')
 STAMP = re.compile(r'(Toolbox:\s+gracefoReading v)\d+\.\d+\.\d+')
-SKIP = {'.git', 'html', 'doc'}
+SKIP = {'.git', 'html', 'docs'}
 
 
 def main(argv):

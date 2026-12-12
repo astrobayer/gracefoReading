@@ -247,7 +247,7 @@ is not writable), is reused while the archive is unchanged and is safe to delete
 ### 6.3 Test data
 
 The tests that run on every change read only the excerpts committed in
-`tests/realdata` (`tests/realdata/README.md` lists each one's source, licence, the
+`tests/data/realdata` (`tests/data/realdata/README.md` lists each one's source, licence, the
 original's SHA-256 and the cut; `tests/data/make_excerpts.m` cuts them). The deep
 tier, `runTest_gracefoReading("deep", DataPool="E:\DATAPOOL")`, adds
 `tests/testRealDataFull.m` (tag `realdata`), which reads these full days from the data

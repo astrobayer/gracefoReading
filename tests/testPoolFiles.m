@@ -6,7 +6,7 @@ classdef testPoolFiles < matlab.unittest.TestCase
 %     pool stays as it was downloaded, and the readers open the archives
 %     themselves. This suite builds a tiny pool in a temporary folder:
 %     the archives are made here with tar and zip from the excerpts
-%     committed in tests/realdata, under the upstream names and in the
+%     committed in tests/data/realdata, under the upstream names and in the
 %     folders of section 6, and gracefoReading.poolFiles,
 %     gracefoReading.findL1bFiles and the cache behind them are checked
 %     against it. The pool is passed as DataPool (or set through
@@ -51,7 +51,7 @@ classdef testPoolFiles < matlab.unittest.TestCase
 %     results = runtests('testPoolFiles');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.1.0
+%   Toolbox:  gracefoReading v4.1.1
 %   Created:  2026-12-01
 %   Updated:  2026-12-02
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -66,7 +66,7 @@ classdef testPoolFiles < matlab.unittest.TestCase
         function addToPath(testCase)
             here = fileparts(mfilename('fullpath'));
             codeDir = fileparts(here);
-            testCase.realdata = string(fullfile(here, 'realdata'));
+            testCase.realdata = string(fullfile(here, 'data', 'realdata'));
             if ~any(strcmp(strsplit(path, pathsep), codeDir))
                 addpath(codeDir);
                 testCase.addTeardown(@() rmpath(codeDir));

@@ -94,8 +94,9 @@ jobs:
   # here: the coverage report, tools/sourceIntegrity.py, tools/auditHelp.py
   # and the documentation check of `local`'s script (the shared hosted
   # workflow has no script step); they run on A8 when the owner takes the
-  # commits onto a branch. 15 minutes is a bound NOT YET MEASURED on a
-  # hosted machine; the first run replaces it.
+  # commits onto a branch. 15 minutes: MEASURED on the first hosted run
+  # (49357983013, 2026-12-14, green on both), ubuntu-latest took 2:36 and
+  # windows-latest 4:42 in all.
   hosted:
     if: github.event_name == 'pull_request' || inputs.hosted
     uses: astrobayer/ci-actions/.github/workflows/matlab-hosted.yml@v3.0.1

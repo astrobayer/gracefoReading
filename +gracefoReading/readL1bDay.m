@@ -285,9 +285,11 @@ if file ~= ""
     folder = fileparts(file);
     if ~isfolder(folder), mkdir(folder); end
     % written beside its name and moved, so that a reader never meets half a file
-    part = file + ".part";
+    % written beside the target and renamed, so a killed run leaves no day file
+    % that looks whole; the name ends in .mat, or save would not treat it as one
+    part = extractBefore(file, strlength(file) - 3) + ".part.mat";
     save(part, '-struct', 'data', '-v7');
-    movefile(part + ".mat", file, 'f');
+    movefile(part, file, 'f');
 end
 end
 

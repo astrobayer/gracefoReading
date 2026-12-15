@@ -54,7 +54,7 @@ function report = make_excerpts(pool, outDir)
 %
 %   See also testExcerpts, testRealData, testRealDataFull
 %
-%   Toolbox:  gracefoReading v4.1.1
+%   Toolbox:  gracefoReading v4.2.0
 %   Created:  2026-11-29
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude

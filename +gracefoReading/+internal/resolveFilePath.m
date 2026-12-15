@@ -30,7 +30,7 @@ function f = resolveFilePath(p)
 %
 %   See also gracefoReading.internal.mustBeFilePath, which
 %
-%   Toolbox:  gracefoReading v4.1.1
+%   Toolbox:  gracefoReading v4.2.0
 %   Created:  2026-12-11
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

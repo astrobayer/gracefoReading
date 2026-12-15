@@ -75,7 +75,7 @@ function time = formatEpoch(timeMjd, timeNs, timeFormat, epochMjd)
 %
 %   See also gracefoReading.readL1b, gracefoReading.readGroopsInstrument
 %
-%   Toolbox:  gracefoReading v4.1.1
+%   Toolbox:  gracefoReading v4.2.0
 %   Created:  2026-09-14
 %   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude

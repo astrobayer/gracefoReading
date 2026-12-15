@@ -196,6 +196,11 @@ Distribution is via zip / git (no .mltbx by design — see HANDOVER.md).
   caching (re-reads load instead of parse)
 - `gracefoReading.readL1bMulti` — safe multi-file concatenation with
   cross-file monotonicity check
+- `gracefoReading.readL1bDay` — every Level-1B product of one day and
+  satellite (C, D, or Y for the pair's products) from the day's archives,
+  kept as ONE `.mat` file per day and satellite
+  (`<OutDir>/<yyyy>/gracefoL1b_<satellite>_<yyyy-mm-dd>.mat`, one variable per
+  product); a later call loads the file instead of reading the archives
 - `gracefoReading.findL1bFiles` — archive search by product/date/
   satellite with missing-day report, in loose files or in a folder of
   the archives as downloaded; `gracefoReading.findGaps` —

@@ -160,7 +160,7 @@ function [report, summary] = isdcDownload(product, caller, options)
 %            gracefoReading.internal.isdcTransport,
 %            gracefoReading.poolFiles, gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v4.1.1
+%   Toolbox:  gracefoReading v4.2.0
 %   Created:  2026-12-02
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

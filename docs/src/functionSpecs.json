@@ -1786,6 +1786,102 @@
       ]
     },
     {
+      "name": "readL1bDay",
+      "purpose": "All Level-1B products of one day and satellite, kept as ONE daily .mat file",
+      "syntax": [
+        "data = gracefoReading.readL1bDay(day, satellite, 'DataPool', pool)",
+        "[data, file] = gracefoReading.readL1bDay(day, satellite, 'DataPool', pool, 'OutDir', folder)",
+        "[data, file] = gracefoReading.readL1bDay(___, Name, Value)"
+      ],
+      "description": "Reads every GRACE-FO Level-1B product file of one calendar day and one satellite (C, D, or Y for the pair's products) from the day's archives in the data pool and returns them as one struct with one field per product. With 'OutDir' the struct is also written as one .mat file per day and satellite, <OutDir>/<yyyy>/gracefoL1b_<satellite>_<yyyy-mm-dd>.mat, which a later call loads instead of reading the archives again.",
+      "inputs": [
+        {
+          "name": "day",
+          "size": "1x1",
+          "type": "datetime / string / char",
+          "desc": "The calendar day (GPS), as datetime without a time zone or as \"yyyy-mm-dd\"."
+        },
+        {
+          "name": "satellite",
+          "size": "1x1",
+          "type": "string / char",
+          "desc": "\"C\" | \"D\" | \"Y\" (the pair's products)."
+        },
+        {
+          "name": "'DataPool'",
+          "size": "1x1",
+          "type": "string / char",
+          "desc": "Absolute path of the pool root. Required."
+        },
+        {
+          "name": "'OutDir'",
+          "size": "1x1",
+          "type": "string / char",
+          "desc": "Absolute folder of the day files. Default \"\": nothing is written."
+        },
+        {
+          "name": "'Products'",
+          "size": "1xP",
+          "type": "string",
+          "desc": "The products to read, or \"all\" (default)."
+        },
+        {
+          "name": "'TimeFormat'",
+          "size": "1x1",
+          "type": "string",
+          "desc": "\"mjd\" | \"datetime\" | \"gpsns\" (default)."
+        },
+        {
+          "name": "'Reuse'",
+          "size": "1x1",
+          "type": "logical",
+          "desc": "Load a current day file instead of reading the archives. Default true."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "data",
+          "size": "1x1",
+          "type": "struct",
+          "desc": "One field per product (time, obs, aux, file) and the field meta."
+        },
+        {
+          "name": "file",
+          "size": "1x1",
+          "type": "string",
+          "desc": "Absolute path of the day file; \"\" without 'OutDir'."
+        }
+      ],
+      "auxFields": [],
+      "errors": [
+        {
+          "id": "gracefoReading:readL1bDay:dataPoolRequired",
+          "cond": "'DataPool' was not given."
+        },
+        {
+          "id": "gracefoReading:readL1bDay:badDay",
+          "cond": "day is not one day as datetime or yyyy-mm-dd, or carries a time zone."
+        },
+        {
+          "id": "gracefoReading:readL1bDay:noProducts",
+          "cond": "The day's archives hold no file of the satellite or none of 'Products', or none could be read."
+        },
+        {
+          "id": "gracefoReading:readL1bDay:outDirInPool",
+          "cond": "'OutDir' lies in the pool outside <pool>/cache."
+        }
+      ],
+      "examples": [
+        "pool = \"E:\\DATAPOOL\";\n[d, f] = gracefoReading.readL1bDay(\"2020-01-01\", \"C\", 'DataPool', pool, 'OutDir', fullfile(tempdir, \"gracefoDays\"));\ns = load(f, \"ACT1B\");"
+      ],
+      "seealso": [
+        "poolFiles",
+        "readL1b",
+        "readL1bMulti",
+        "dataPool"
+      ]
+    },
+    {
       "name": "downloadL1b",
       "purpose": "Download GRACE-FO Level-1B RL04 archives from ISDC into the data pool",
       "syntax": [

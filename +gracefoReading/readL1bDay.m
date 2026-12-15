@@ -118,6 +118,17 @@ function [data, file] = readL1bDay(day, satellite, options)
 %       check is on name, size and modification time, not on content.
 %     - The file is written in MAT format 7 (compressed). A product of
 %       one day stays far below its 2 GB limit per variable.
+%     - The product files are the archives' .txt members; the report
+%       (.rpt) and RINEX (.rnx) files beside them are not read.
+%     - Measured on the published day 2020-01-05 (R2026a, Windows, one
+%       process): every product of C 200 s and 68 MB (16 products), of
+%       D 229 s and 83 MB (22), of Y 5 s and 3.4 MB (2); a current day
+%       file loads in 3 s, 6 s and 0.3 s, one product of it in 0.02 to
+%       2 s. AHK1B (398 MB in memory), LHK1B (213 MB) and IMU1B
+%       (108 MB) are most of the time and size: name the products you
+%       need in 'Products' when you do not need them.
+%     - On that day GPS1B (C, D) and IHK1B (C) are refused by readL1b
+%       (columnMismatch) and are therefore in meta.skipped.
 %     - GRACE-FO Level-1B only ("GRACEFO-L1B" of poolFiles); classic
 %       GRACE, Level-1A and the AEI LRI1B release are not read here.
 %
@@ -218,7 +229,7 @@ end
 % ---- the day's files of the satellite, from the archives ----------------
 try
     found = gracefoReading.poolFiles("GRACEFO-L1B", d, 'DataPool', pool, ...
-        'Pattern', "*_" + dayText + "_" + satellite + "_*");
+        'Pattern', "*_" + dayText + "_" + satellite + "_*.txt");
 catch err
     % poolFiles refuses a pattern without a match while one of the day's four
     % archive sets is absent (ACX2 does not exist before 2024). With an archive

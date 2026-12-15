@@ -25,6 +25,8 @@ classdef testReadL1bDay < matlab.unittest.TestCase
 %       'TimeFormat' or 'Reuse' false read again
 %     - 'Products': a subset, case-insensitive; none of them present is
 %       noProducts
+%     - the report (.rpt) beside a product in the archives is not read
+%       and not named as skipped (makeDay puts two into every pool)
 %     - robustness: a product file that cannot be read is left out and
 %       named in meta.skipped, the day is still written; a second file
 %       of one product (LRI1B release 52 beside 04) is named as
@@ -107,7 +109,10 @@ classdef testReadL1bDay < matlab.unittest.TestCase
                 same("THR1B_2020-01-01_C_04.txt")
                 same("MAS1B_2020-01-01_C_04.txt")
                 same("KBR1B_2020-01-01_Y_04.txt")]);
-            testCase.makeArchive("LRI", same("LRI1B_2020-01-01_Y_04.txt"));
+            % the published archives hold a report beside each product
+            testCase.makeArchive("LRI", [same("LRI1B_2020-01-01_Y_04.txt")
+                "LRI1B_2020-01-01_Y_04.rpt", "text:a report, not a product"
+                "ACT1B_2020-01-01_C_04.rpt", "text:a report, not a product"]);
             testCase.makeArchive("ACX", same("ACH1B_2020-01-01_D_04.txt"));
         end
 

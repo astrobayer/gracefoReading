@@ -59,7 +59,7 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
 %     results = runtests('testRealDataFull');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.1.1
+%   Toolbox:  gracefoReading v4.2.0
 %   Created:  2026-11-29
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -455,6 +455,36 @@ classdef (TestTags = {'realdata'}) testRealDataFull < matlab.unittest.TestCase
             testCase.verifyEqual(aux.GRACEFO_id(1), 'D');
             % the angular columns are zero over the whole day
             testCase.verifyEqual(obs(:, 4:6), zeros(86400, 3));
+        end
+
+        function testDayFile(testCase)
+            % Representative: testReadL1bDay/testProductsEqualReadL1b
+            % The three day files of the full published day 2020-01-01:
+            % every product of C, D and Y in one .mat each, a product in
+            % the file equal to readL1b on the archive's member.
+            import matlab.unittest.fixtures.TemporaryFolderFixture
+            f = testCase.requireFile('ACT1B_2020-01-01_C_04.txt');
+            out = string(testCase.applyFixture(TemporaryFolderFixture).Folder);
+            pool = testRealDataFull.resolvePool();
+            must = struct('C', ["ACT1B" "GNV1B" "SCA1B" "THR1B" "MAS1B"], ...
+                'D', ["ACT1B" "GNV1B" "SCA1B"], 'Y', ["KBR1B" "LRI1B"]);
+            for sat = ["C" "D" "Y"]
+                [d, file] = gracefoReading.readL1bDay("2020-01-01", sat, ...
+                    'DataPool', pool, 'OutDir', out);
+                testCase.verifyTrue(all(ismember(must.(sat), d.meta.products)), ...
+                    sat + ": " + strjoin(d.meta.products, ' '));
+                testCase.verifyTrue(isfile(file));
+                testCase.log(sprintf('%s: %d products, %d skipped, %.1f MB', sat, ...
+                    numel(d.meta.products), numel(d.meta.skipped), dir(file).bytes / 1e6));
+                again = gracefoReading.readL1bDay("2020-01-01", sat, ...
+                    'DataPool', pool, 'OutDir', out);
+                testCase.verifyTrue(again.meta.reused);
+            end
+            [t, obs] = gracefoReading.readL1b(f, 'TimeFormat', "gpsns");
+            s = load(fullfile(out, "2020", "gracefoL1b_C_2020-01-01.mat"), "ACT1B");
+            testCase.verifyTrue(isequaln(s.ACT1B.time, t));
+            testCase.verifyTrue(isequaln(s.ACT1B.obs, obs));
+            testCase.verifySize(s.ACT1B.obs, [86400, 9]);
         end
 
         function testFullDayKinematicJitter(testCase)

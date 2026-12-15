@@ -1,5 +1,27 @@
 # Changelog — gracefoReading
 
+## 4.2.0 — 2026-12-15
+
+MINOR: one `.mat` file per day (the owner, 2026-12-15: "I need it as one daily mat-file";
+asked back: a new daily file, one per satellite).
+
+### Added
+
+- `gracefoReading.readL1bDay(day, satellite, 'DataPool', pool, 'OutDir', folder)`: every
+  GRACE-FO Level-1B product of one calendar day and one satellite - `"C"`, `"D"`, or `"Y"` for
+  the pair's products (KBR1B, LRI1B) - read from the day's archives with `readL1b` and kept
+  as ONE file, `<OutDir>/<yyyy>/gracefoL1b_<satellite>_<yyyy-mm-dd>.mat`: one variable per
+  product (`time`, `obs`, `aux`, `file`) and `meta`. A later call loads the file when it was
+  written by this version from the same archives with the same `'Products'` and
+  `'TimeFormat'` (`'Reuse'`). A product that cannot be read is left out and named in
+  `meta.skipped`. Errors `readL1bDay:dataPoolRequired`, `badDay`, `noProducts`,
+  `outDirInPool`.
+
+### Not changed
+
+- `'CacheDir'` of `readL1b` (one content-hashed parse cache per product file) stays as it is:
+  it serves a single file read alone. A caller who wants days uses `readL1bDay`.
+
 ## 4.1.1 — 2026-12-12
 
 PATCH: the file layout every astrobayer toolbox shares (ci-admin `docs/REPO_LAYOUT.md`; the

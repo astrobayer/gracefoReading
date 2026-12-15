@@ -36,7 +36,7 @@ classdef testReadL1bDay < matlab.unittest.TestCase
 %   ACCURACY AND LIMITATIONS
 %     - The excerpts are the first records of real files; a whole real
 %       day is read in testRealDataFull (deep tier).
-%     - The half-written file (".part") is not provoked: it needs a
+%     - The half-written file (".part.mat") is not provoked: it needs a
 %       process killed during save.
 %
 %   EXAMPLE

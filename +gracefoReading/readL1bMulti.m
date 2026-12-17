@@ -1,4 +1,4 @@
-function [time, obs, aux] = readL1bMulti(fileNames, options)
+function [time, obs, aux] = readL1bMulti(fileNames, varargin)
 %READL1BMULTI  Read and concatenate several GRACE-FO or classic GRACE Level-1B files.
 %
 %   SYNTAX
@@ -170,29 +170,20 @@ arguments
     % help blocks print (O-11, issue #16). Normalised to a row below, as
     % readItsgProductMulti already does.
     fileNames string {mustBeNonempty, gracefoReading.internal.mustBeFilePath}
-    options.TimeVariable (1,1) string = ""
-    options.TimeRange = []
-    options.TimeFormat (1,1) string ...
-        {mustBeMember(options.TimeFormat, ["mjd","datetime","gpsns"])} = "mjd"
-    options.ApplyQualityFlags (1,1) logical = false
-    options.QualityBitMask (1,:) double {mustBeInteger, mustBeNonnegative} = []
-    options.CacheDir (1,1) string = ""      % "" = off; else absolute, checked below
-    options.ColumnNames (1,:) string = string.empty
-    options.DropZeroTime (1,1) logical = false
 end
+arguments (Repeating)
+    varargin
+end
+% the options of readL1b, completed and checked once; every file gets the stamped struct
+options = gracefoReading.options("readL1b", varargin{:});
 fileNames = gracefoReading.internal.resolveFilePath(fileNames);   % a bare name on the path: its full path
 
 fileNames = fileNames(:)';
 nFiles = numel(fileNames);
 timeAll = cell(nFiles, 1); obsAll = cell(nFiles, 1); auxAll = cell(nFiles, 1);
-optArgs = {'TimeVariable', options.TimeVariable, 'TimeRange', options.TimeRange, ...
-           'TimeFormat', options.TimeFormat, 'ApplyQualityFlags', options.ApplyQualityFlags, ...
-           'QualityBitMask', options.QualityBitMask, 'CacheDir', options.CacheDir, ...
-           'ColumnNames', options.ColumnNames, 'DropZeroTime', options.DropZeroTime};
-
 for iFile = 1:nFiles
     [timeAll{iFile}, obsAll{iFile}, auxAll{iFile}] = ...
-        gracefoReading.readL1b(fileNames(iFile), optArgs{:});
+        gracefoReading.readL1b(fileNames(iFile), options);
 end
 
 refObsNames = auxAll{1}.obsNames;

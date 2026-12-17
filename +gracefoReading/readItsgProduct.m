@@ -1,4 +1,4 @@
-function [time, obs, aux] = readItsgProduct(fileName, options)
+function [time, obs, aux] = readItsgProduct(fileName, varargin)
 %READITSGPRODUCT  Read a TU Graz (ITSG) satellite orbit product.
 %
 %   SYNTAX
@@ -190,11 +190,12 @@ function [time, obs, aux] = readItsgProduct(fileName, options)
 
 arguments
     fileName (1,1) string {gracefoReading.internal.mustBeFilePath(fileName, "exist")}
-    options.Product (1,1) string = ""
-    options.Frame (1,1) string = ""
-    options.TimeFormat (1,1) string ...
-        {mustBeMember(options.TimeFormat, ["mjd", "datetime", "gpsns"])} = "mjd"
 end
+arguments (Repeating)
+    varargin
+end
+% the options: declared once in +internal/optionsSchemas.m, completed and checked here
+options = gracefoReading.options("readItsgProduct", varargin{:});
 fileName = gracefoReading.internal.resolveFilePath(fileName);   % a bare name on the path: its full path
 
 [timeMjd, timeNs, allData, info] = ...

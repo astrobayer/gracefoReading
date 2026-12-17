@@ -1,4 +1,4 @@
-function [time, obs, aux] = readL1b(fileName, options)
+function [time, obs, aux] = readL1b(fileName, varargin)
 %READL1B  Read one GRACE-FO or classic GRACE Level-1B product file (ASCII, classic binary, .gz).
 %
 %   SYNTAX
@@ -347,26 +347,15 @@ function [time, obs, aux] = readL1b(fileName, options)
 
 arguments
     fileName (1,1) string {gracefoReading.internal.mustBeFilePath(fileName, "exist")}
-    options.TimeVariable (1,1) string = ""
-    options.TimeRange {mustBeTimeRange} = []
-    options.TimeFormat (1,1) string ...
-        {mustBeMember(options.TimeFormat, ["mjd","datetime","gpsns"])} = "mjd"
-    options.ApplyQualityFlags (1,1) logical = false
-    options.QualityBitMask (1,:) double {mustBeInteger, mustBeNonnegative} = []
-    options.CacheDir (1,1) string = ""      % "" = off; else absolute, checked below
-    options.ColumnNames (1,:) string = string.empty
-    options.DropZeroTime (1,1) logical = false
 end
+arguments (Repeating)
+    varargin
+end
+% the options: declared once in +internal/optionsSchemas.m, completed and checked here
+options = gracefoReading.options("readL1b", varargin{:});
+options.QualityBitMask = reshape(options.QualityBitMask, 1, []);
+options.ColumnNames = reshape(options.ColumnNames, 1, []);
 fileName = gracefoReading.internal.resolveFilePath(fileName);   % a bare name on the path: its full path
-if options.CacheDir ~= ""
-    gracefoReading.internal.mustBeAbsolutePath(options.CacheDir);
-end
-
-if options.ApplyQualityFlags && ~isempty(options.QualityBitMask)
-    error('gracefoReading:readL1b:conflictingQualityOptions', ...
-        ['Specify either ''ApplyQualityFlags'' (all bits) or ', ...
-         '''QualityBitMask'' (selected bits), not both.']);
-end
 
 % ---- read file (gzip-aware) -------------------------------------------
 % Bytes, not text, and then char() over the bytes. The classic GRACE
@@ -569,27 +558,6 @@ end
 end
 
 % ========================================================================
-function mustBeTimeRange(tr)
-% Validator of 'TimeRange': empty (no restriction), or two finite epochs
-% as decimal MJD or as unzoned datetimes. Rejects exactly the inputs the
-% range conversion below could not use, under one identifier.
-if isempty(tr)
-    return
-end
-if numel(tr) ~= 2 || (isdatetime(tr) && any(isnat(tr(:)))) || ...
-        (~isdatetime(tr) && ~(isnumeric(tr) && all(isfinite(double(tr(:))))))
-    error('gracefoReading:readL1b:badTimeRange', ...
-        ['''TimeRange'' must be two finite epochs: two decimal-MJD numbers ', ...
-         'or two datetimes.']);
-end
-if isdatetime(tr) && ~isempty(tr.TimeZone)
-    error('gracefoReading:readL1b:badTimeRange', ...
-        ['''TimeRange'' datetimes must have no TimeZone (given: "%s"); they ', ...
-         'are read on the GPS time scale.'], tr.TimeZone);
-end
-end
-
-% ========================================================================
 function [lo, hi] = localRangeNs(tr)
 %LOCALRANGENS  'TimeRange' as inclusive int64 GPS-nanosecond bounds.
 %   Compared on the exact tag, never on decimal MJD (review N-002,
@@ -597,7 +565,7 @@ function [lo, hi] = localRangeNs(tr)
 %   bound in twenty). A datetime is split into its day and its time of
 %   day, each exact; a decimal-MJD bound cannot name an epoch closer than
 %   its own spacing, so it is widened by that spacing. tr has passed
-%   mustBeTimeRange.
+%   the schema of readL1b (optionsSchemas, localTimeRange).
 nsDay = int64(86400) * int64(1e9);
 noon = int64(43200) * int64(1e9);
 if isdatetime(tr)

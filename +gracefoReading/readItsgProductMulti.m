@@ -1,4 +1,4 @@
-function [time, obs, aux] = readItsgProductMulti(fileNames, options)
+function [time, obs, aux] = readItsgProductMulti(fileNames, varargin)
 %READITSGPRODUCTMULTI  Read and concatenate several ITSG product files.
 %
 %   SYNTAX
@@ -150,11 +150,13 @@ arguments
     % (1,:) declaration would reject exactly the call this function exists
     % to serve. Normalised to a row below.
     fileNames string {gracefoReading.internal.mustBeFilePath}
-    options.Product (1,1) string = ""
-    options.Frame (1,1) string = ""
-    options.TimeFormat (1,1) string ...
-        {mustBeMember(options.TimeFormat, ["mjd", "datetime", "gpsns"])} = "mjd"
 end
+arguments (Repeating)
+    varargin
+end
+% the options of readItsgProduct, completed and checked once; every file gets the
+% stamped struct
+options = gracefoReading.options("readItsgProduct", varargin{:});
 fileNames = gracefoReading.internal.resolveFilePath(fileNames);   % a bare name on the path: its full path
 
 fileNames = fileNames(:)';
@@ -170,8 +172,7 @@ obsAll = cell(nFiles, 1);
 auxAll = cell(nFiles, 1);
 for i = 1:nFiles
     [timeAll{i}, obsAll{i}, auxAll{i}] = gracefoReading.readItsgProduct( ...
-        fileNames(i), 'Product', options.Product, 'Frame', options.Frame, ...
-        'TimeFormat', options.TimeFormat);
+        fileNames(i), options);
 end
 
 ref = auxAll{1};

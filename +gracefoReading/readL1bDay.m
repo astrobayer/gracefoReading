@@ -1,4 +1,4 @@
-function [data, file] = readL1bDay(day, satellite, options)
+function [data, file] = readL1bDay(day, satellite, varargin)
 %READL1BDAY  All Level-1B products of one day and satellite, kept as ONE daily .mat file.
 %
 %   SYNTAX
@@ -185,13 +185,13 @@ function [data, file] = readL1bDay(day, satellite, options)
 arguments
     day
     satellite (1,1) string {mustBeMember(satellite, ["C", "D", "Y"])}
-    options.DataPool (1,1) string = ""
-    options.OutDir (1,1) string = ""
-    options.Products (1,:) string = "all"
-    options.TimeFormat (1,1) string ...
-        {mustBeMember(options.TimeFormat, ["mjd", "datetime", "gpsns"])} = "gpsns"
-    options.Reuse (1,1) logical = true
 end
+arguments (Repeating)
+    varargin
+end
+% the options: declared once in +internal/optionsSchemas.m, completed and checked here
+options = gracefoReading.options("readL1bDay", varargin{:});
+options.Products = reshape(options.Products, 1, []);
 
 d = localDay(day);
 if strlength(options.DataPool) == 0

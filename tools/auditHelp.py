@@ -46,6 +46,11 @@ FUNCTION_SECTIONS = ['SYNTAX', 'DESCRIPTION', 'INPUT', 'OUTPUT',
                      'ACCURACY AND LIMITATIONS', 'EXAMPLE']
 TEST_SECTIONS = ['DESCRIPTION', 'COVERAGE']
 
+# Files carried word for word by every astrobayer toolbox (the common
+# options engine's test suite): they meet the standard except for the
+# toolbox's version stamp, which a file identical everywhere cannot hold.
+CARRIED = {'tOptionsEngine.m'}
+
 # entry line:  "    name - type, size"  or  "    'Option' - type, size"
 ENTRY_RE = re.compile(r"^%\s{4,6}('?[A-Za-z_][\w.']*'?)\s+-\s+(.+)$")
 TYPE_SIZE_RE = re.compile(r".+,\s*(\[[^\]]+\]|(\d+|[A-Z])\s*x\s*(\d+|[A-Z])|"
@@ -113,7 +118,8 @@ def audit_file(path):
                             f'{rel}: option {m.group(1)} does not state "Default:"')
 
     # 8. metadata
-    if f'gracefoReading v{VERSION}' not in text:
+    if (f'gracefoReading v{VERSION}' not in text
+            and os.path.basename(path) not in CARRIED):
         problems.append(f'{rel}: metadata does not carry current version v{VERSION}')
     if AUTHOR_LINE not in flat:
         problems.append(f'{rel}: missing authorship line')

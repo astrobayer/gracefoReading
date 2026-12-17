@@ -149,6 +149,8 @@ The layout every astrobayer toolbox shares (ci-admin `docs/REPO_LAYOUT.md`):
 
 ```
 +gracefoReading/          the code: public API, +internal/ helpers
+                          private/optionsEngine.m: the common options engine, carried
+                          word for word by every astrobayer toolbox (never edited here)
 setup_gracefoReading.m    the one setup: path + savepath, docs, data instructions
 runTest_gracefoReading.m  the one test entry point: tiers "fast" / "deep"
 README.md  CHANGELOG.md  HANDOVER.md  CLAUDE.md  LICENSE  THIRD_PARTY_NOTICES.md  info.xml

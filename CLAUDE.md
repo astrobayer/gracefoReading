@@ -25,6 +25,8 @@ The common layout of every astrobayer toolbox (ci-admin `docs/REPO_LAYOUT.md`):
 
 ```
 +gracefoReading/          the code: public API, +internal/ helpers
+                          private/optionsEngine.m: the common options engine, carried
+                          word for word by every astrobayer toolbox (never edited here)
 setup_gracefoReading.m    runTest_gracefoReading.m    buildfile.m
 README.md  CHANGELOG.md  HANDOVER.md  CLAUDE.md  LICENSE  THIRD_PARTY_NOTICES.md  info.xml
 docs/        gracefoReading_Guide.pdf, DATA_POOL.md, CI_SETUP.md; src/functionSpecs.json

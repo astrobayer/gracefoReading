@@ -39,9 +39,9 @@ classdef testDocConsistency < matlab.unittest.TestCase
 %     results = runtests('testDocConsistency');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.2.0
+%   Toolbox:  gracefoReading v5.0.0
 %   Created:  2026-08-01
-%   Updated:  2026-08-14
+%   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties
@@ -146,7 +146,10 @@ classdef testDocConsistency < matlab.unittest.TestCase
                 [~, fname] = fileparts(files(s).name);
                 blk = localHelpBlock(fileread(fullfile(files(s).folder, files(s).name)));
                 flat = regexprep(strrep(blk, '%', ' '), '\s+', ' ');
-                testCase.verifyTrue(contains(blk, ['gracefoReading v', v]), ...
+                % tOptionsEngine is carried word for word by every astrobayer
+                % toolbox and cannot hold one toolbox's version (auditHelp CARRIED)
+                testCase.verifyTrue(contains(blk, ['gracefoReading v', v]) ...
+                    || strcmp(fname, 'tOptionsEngine'), ...
                     sprintf('%s.m: metadata block does not carry version %s', fname, v));
                 testCase.verifyTrue(contains(flat, ...
                     'Matthias Weigelt with support of Anthropic Claude'), ...

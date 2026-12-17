@@ -1,4 +1,4 @@
-function [data, file] = readL1bDay(day, satellite, options)
+function [data, file] = readL1bDay(day, satellite, varargin)
 %READL1BDAY  All Level-1B products of one day and satellite, kept as ONE daily .mat file.
 %
 %   SYNTAX
@@ -6,6 +6,8 @@ function [data, file] = readL1bDay(day, satellite, options)
 %     [data, file] = gracefoReading.readL1bDay(day, satellite, ...
 %         'DataPool', pool, 'OutDir', folder)
 %     [data, file] = gracefoReading.readL1bDay(___, Name, Value)
+%     [data, file] = gracefoReading.readL1bDay(day, satellite, opts)
+%     [data, file] = gracefoReading.readL1bDay(day, satellite, opts, Name, Value)
 %
 %   DESCRIPTION
 %     Reads every GRACE-FO Level-1B product file of one calendar day and
@@ -49,6 +51,13 @@ function [data, file] = readL1bDay(day, satellite, options)
 %     satellite - string | char, 1x1
 %                The satellite identifier of the Level-1B file names.
 %                Options: "C" | "D" | "Y". Required, positional.
+%
+%     opts - struct, 1x1
+%                Optional, before the name-value pairs (since 5.0.0):
+%                the options below as fields, some of them or all;
+%                typically the struct gracefoReading.options("readL1bDay")
+%                returns. A name-value pair overrides its field.
+%                Default: none (every option from its default).
 %
 %     'DataPool' - string | char, 1x1
 %                Absolute path of the pool root, an existing folder
@@ -109,6 +118,13 @@ function [data, file] = readL1bDay(day, satellite, options)
 %                Absolute path of the day file; "" without 'OutDir'.
 %
 %   ACCURACY AND LIMITATIONS
+%     - Changed in 5.0.0: the options are declared once, in a schema
+%       (gracefoReading.options, target "readL1bDay"). An unknown option
+%       is refused with the nearest name as a hint
+%       (gracefoReading:options:unknownName), a wrong value with
+%       gracefoReading:options:badType, :badSize, :badRange or
+%       :notAllowed instead of MATLAB's validator identifiers, and every
+%       problem of a call is reported in one error.
 %     - The values are readL1b's, unchanged: the day file adds no
 %       arithmetic. A product loaded from the file equals the one read
 %       from the archive bit for bit (tests/testReadL1bDay.m).
@@ -177,21 +193,21 @@ function [data, file] = readL1bDay(day, satellite, options)
 %   See also gracefoReading.poolFiles, gracefoReading.readL1b,
 %            gracefoReading.readL1bMulti, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v4.2.0
+%   Toolbox:  gracefoReading v5.0.0
 %   Created:  2026-12-15
-%   Updated:  2026-12-15
+%   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude (Fable 5.2)
 
 arguments
     day
     satellite (1,1) string {mustBeMember(satellite, ["C", "D", "Y"])}
-    options.DataPool (1,1) string = ""
-    options.OutDir (1,1) string = ""
-    options.Products (1,:) string = "all"
-    options.TimeFormat (1,1) string ...
-        {mustBeMember(options.TimeFormat, ["mjd", "datetime", "gpsns"])} = "gpsns"
-    options.Reuse (1,1) logical = true
 end
+arguments (Repeating)
+    varargin
+end
+% the options: declared once in +internal/optionsSchemas.m, completed and checked here
+options = gracefoReading.options("readL1bDay", varargin{:});
+options.Products = reshape(options.Products, 1, []);
 
 d = localDay(day);
 if strlength(options.DataPool) == 0

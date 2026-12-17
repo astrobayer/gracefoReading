@@ -44,7 +44,7 @@ classdef testDataPoolConvention < matlab.unittest.TestCase
 %     results = runtests('testDataPoolConvention');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.2.0
+%   Toolbox:  gracefoReading v5.0.0
 %   Created:  2026-11-28
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

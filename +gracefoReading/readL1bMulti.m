@@ -1,9 +1,11 @@
-function [time, obs, aux] = readL1bMulti(fileNames, options)
+function [time, obs, aux] = readL1bMulti(fileNames, varargin)
 %READL1BMULTI  Read and concatenate several GRACE-FO or classic GRACE Level-1B files.
 %
 %   SYNTAX
 %     [time, obs, aux] = gracefoReading.readL1bMulti(fileNames)
 %     [time, obs, aux] = gracefoReading.readL1bMulti(fileNames, Name, Value)
+%     [___] = gracefoReading.readL1bMulti(fileNames, opts)
+%     [___] = gracefoReading.readL1bMulti(fileNames, opts, Name, Value)
 %
 %   DESCRIPTION
 %     Calls gracefoReading.readL1b on each file (e.g. consecutive daily
@@ -29,6 +31,13 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %                Validation: mustBeNonempty; each an absolute path, or a
 %                bare file name which() finds on the MATLAB path
 %                (since 4.1.0). Required, positional.
+%
+%     opts - struct, 1x1
+%                Optional, before the name-value pairs (since 5.0.0):
+%                the options below as fields, some of them or all;
+%                typically the struct gracefoReading.options("readL1b")
+%                returns. A name-value pair overrides its field.
+%                Default: none (every option from its default).
 %
 %     'TimeVariable' - string, 1x1
 %                Forwarded to readL1b (time-tag override).
@@ -96,6 +105,13 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %                fieldDropped.
 %
 %   ACCURACY AND LIMITATIONS
+%     - Changed in 5.0.0: the options are declared once, in a schema
+%       (gracefoReading.options, target "readL1b"). An unknown option
+%       is refused with the nearest name as a hint
+%       (gracefoReading:options:unknownName), a wrong value with
+%       gracefoReading:options:badType, :badSize, :badRange or
+%       :notAllowed instead of MATLAB's validator identifiers, and every
+%       problem of a call is reported in one error.
 %     - Accuracy is that of readL1b; concatenation itself is exact.
 %     - Records are joined in the order given, not sorted. Overlapping
 %       or out-of-order files trigger the timeNotMonotonic warning but
@@ -159,9 +175,9 @@ function [time, obs, aux] = readL1bMulti(fileNames, options)
 %   See also gracefoReading.readL1b, gracefoReading.findL1bFiles,
 %            gracefoReading.findGaps
 %
-%   Toolbox:  gracefoReading v4.2.0
+%   Toolbox:  gracefoReading v5.0.0
 %   Created:  2026-08-01
-%   Updated:  2026-12-11
+%   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -170,29 +186,20 @@ arguments
     % help blocks print (O-11, issue #16). Normalised to a row below, as
     % readItsgProductMulti already does.
     fileNames string {mustBeNonempty, gracefoReading.internal.mustBeFilePath}
-    options.TimeVariable (1,1) string = ""
-    options.TimeRange = []
-    options.TimeFormat (1,1) string ...
-        {mustBeMember(options.TimeFormat, ["mjd","datetime","gpsns"])} = "mjd"
-    options.ApplyQualityFlags (1,1) logical = false
-    options.QualityBitMask (1,:) double {mustBeInteger, mustBeNonnegative} = []
-    options.CacheDir (1,1) string = ""      % "" = off; else absolute, checked below
-    options.ColumnNames (1,:) string = string.empty
-    options.DropZeroTime (1,1) logical = false
 end
+arguments (Repeating)
+    varargin
+end
+% the options of readL1b, completed and checked once; every file gets the stamped struct
+options = gracefoReading.options("readL1b", varargin{:});
 fileNames = gracefoReading.internal.resolveFilePath(fileNames);   % a bare name on the path: its full path
 
 fileNames = fileNames(:)';
 nFiles = numel(fileNames);
 timeAll = cell(nFiles, 1); obsAll = cell(nFiles, 1); auxAll = cell(nFiles, 1);
-optArgs = {'TimeVariable', options.TimeVariable, 'TimeRange', options.TimeRange, ...
-           'TimeFormat', options.TimeFormat, 'ApplyQualityFlags', options.ApplyQualityFlags, ...
-           'QualityBitMask', options.QualityBitMask, 'CacheDir', options.CacheDir, ...
-           'ColumnNames', options.ColumnNames, 'DropZeroTime', options.DropZeroTime};
-
 for iFile = 1:nFiles
     [timeAll{iFile}, obsAll{iFile}, auxAll{iFile}] = ...
-        gracefoReading.readL1b(fileNames(iFile), optArgs{:});
+        gracefoReading.readL1b(fileNames(iFile), options);
 end
 
 refObsNames = auxAll{1}.obsNames;

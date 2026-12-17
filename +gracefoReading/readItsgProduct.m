@@ -1,9 +1,11 @@
-function [time, obs, aux] = readItsgProduct(fileName, options)
+function [time, obs, aux] = readItsgProduct(fileName, varargin)
 %READITSGPRODUCT  Read a TU Graz (ITSG) satellite orbit product.
 %
 %   SYNTAX
 %     [time, obs, aux] = gracefoReading.readItsgProduct(fileName)
 %     [time, obs, aux] = gracefoReading.readItsgProduct(fileName, Name, Value)
+%     [___] = gracefoReading.readItsgProduct(fileName, opts)
+%     [___] = gracefoReading.readItsgProduct(fileName, opts, Name, Value)
 %
 %   DESCRIPTION
 %     Reads one operational satellite orbit product published by the
@@ -55,6 +57,13 @@ function [time, obs, aux] = readItsgProduct(fileName, options)
 %                bare file name which() finds on the MATLAB path
 %                (since 4.1.0); an absolute one must be a file.
 %                Required, positional.
+%
+%     opts - struct, 1x1
+%                Optional, before the name-value pairs (since 5.0.0):
+%                the options below as fields, some of them or all;
+%                typically the struct gracefoReading.options("readItsgProduct")
+%                returns. A name-value pair overrides its field.
+%                Default: none (every option from its default).
 %
 %     'Product' - string, 1x1
 %                Override of the product identified from the file name,
@@ -116,6 +125,13 @@ function [time, obs, aux] = readItsgProduct(fileName, options)
 %                or the text of 'Frame' when that option is given.
 %
 %   ACCURACY AND LIMITATIONS
+%     - Changed in 5.0.0: the options are declared once, in a schema
+%       (gracefoReading.options, target "readItsgProduct"). An unknown option
+%       is refused with the nearest name as a hint
+%       (gracefoReading:options:unknownName), a wrong value with
+%       gracefoReading:options:badType, :badSize, :badRange or
+%       :notAllowed instead of MATLAB's validator identifiers, and every
+%       problem of a call is reported in one error.
 %     - The frame and the time system are NOT in the file. They are
 %       taken from the product README of 2025-10-16 and are therefore
 %       only as current as that document; aux.frameSource and
@@ -183,18 +199,19 @@ function [time, obs, aux] = readItsgProduct(fileName, options)
 %
 %   See also gracefoReading.readGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v4.2.0
+%   Toolbox:  gracefoReading v5.0.0
 %   Created:  2026-09-14
-%   Updated:  2026-12-11
+%   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
     fileName (1,1) string {gracefoReading.internal.mustBeFilePath(fileName, "exist")}
-    options.Product (1,1) string = ""
-    options.Frame (1,1) string = ""
-    options.TimeFormat (1,1) string ...
-        {mustBeMember(options.TimeFormat, ["mjd", "datetime", "gpsns"])} = "mjd"
 end
+arguments (Repeating)
+    varargin
+end
+% the options: declared once in +internal/optionsSchemas.m, completed and checked here
+options = gracefoReading.options("readItsgProduct", varargin{:});
 fileName = gracefoReading.internal.resolveFilePath(fileName);   % a bare name on the path: its full path
 
 [timeMjd, timeNs, allData, info] = ...

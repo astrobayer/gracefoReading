@@ -226,7 +226,7 @@ function [report, summary] = downloadItsg(options)
 %            gracefoReading.readItsgProductMulti,
 %            gracefoReading.readItsgProduct, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v4.2.0
+%   Toolbox:  gracefoReading v5.0.0
 %   Created:  2026-12-05
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

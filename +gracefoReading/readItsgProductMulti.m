@@ -5,6 +5,8 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, varargin)
 %     [time, obs, aux] = gracefoReading.readItsgProductMulti(fileNames)
 %     [time, obs, aux] = gracefoReading.readItsgProductMulti(fileNames, ...
 %         Name, Value)
+%     [___] = gracefoReading.readItsgProductMulti(fileNames, opts)
+%     [___] = gracefoReading.readItsgProductMulti(fileNames, opts, Name, Value)
 %
 %   DESCRIPTION
 %     Calls gracefoReading.readItsgProduct on each file - typically
@@ -49,6 +51,13 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, varargin)
 %                which() finds on the MATLAB path (since 4.1.0).
 %                Required, positional.
 %
+%     opts - struct, 1x1
+%                Optional, before the name-value pairs (since 5.0.0):
+%                the options below as fields, some of them or all;
+%                typically the struct gracefoReading.options("readItsgProduct")
+%                returns. A name-value pair overrides its field.
+%                Default: none (every option from its default).
+%
 %     'Product' - string, 1x1
 %                Forwarded to readItsgProduct for every file.
 %                Default: "" (take it from each file name).
@@ -92,6 +101,13 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, varargin)
 %                allColumns is NOT concatenated; see LIMITATIONS.
 %
 %   ACCURACY AND LIMITATIONS
+%     - Changed in 5.0.0: the options are declared once, in a schema
+%       (gracefoReading.options, target "readItsgProduct"). An unknown option
+%       is refused with the nearest name as a hint
+%       (gracefoReading:options:unknownName), a wrong value with
+%       gracefoReading:options:badType, :badSize, :badRange or
+%       :notAllowed instead of MATLAB's validator identifiers, and every
+%       problem of a call is reported in one error.
 %     - aux.allColumns is deliberately absent. Concatenating it would
 %       stack the zero padding into a single matrix and invite exactly
 %       the reading readItsgProduct exists to prevent. Read a file on
@@ -140,9 +156,9 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, varargin)
 %   See also gracefoReading.findItsgFiles, gracefoReading.readItsgProduct,
 %            gracefoReading.readL1bMulti, gracefoReading.findGaps
 %
-%   Toolbox:  gracefoReading v4.2.0
+%   Toolbox:  gracefoReading v5.0.0
 %   Created:  2026-09-14
-%   Updated:  2026-12-11
+%   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

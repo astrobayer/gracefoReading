@@ -4,6 +4,8 @@ function [time, obs, aux] = readL1b(fileName, varargin)
 %   SYNTAX
 %     [time, obs, aux] = gracefoReading.readL1b(fileName)
 %     [time, obs, aux] = gracefoReading.readL1b(fileName, Name, Value)
+%     [___] = gracefoReading.readL1b(fileName, opts)
+%     [___] = gracefoReading.readL1b(fileName, opts, Name, Value)
 %
 %   DESCRIPTION
 %     Reads one Level-1B product file: a GRACE-FO ASCII product, a
@@ -63,6 +65,13 @@ function [time, obs, aux] = readL1b(fileName, varargin)
 %                bare file name which() finds on the MATLAB path
 %                (since 4.1.0); an absolute one must be a file.
 %                Required, positional.
+%
+%     opts - struct, 1x1
+%                Optional, before the name-value pairs (since 5.0.0):
+%                the options below as fields, some of them or all;
+%                typically the struct gracefoReading.options("readL1b")
+%                returns. A name-value pair overrides its field.
+%                Default: none (every option from its default).
 %
 %     'TimeVariable' - string, 1x1
 %                Override of the automatic time-tag detection: one
@@ -187,6 +196,13 @@ function [time, obs, aux] = readL1b(fileName, varargin)
 %                the full table.
 %
 %   ACCURACY AND LIMITATIONS
+%     - Changed in 5.0.0: the options are declared once, in a schema
+%       (gracefoReading.options, target "readL1b"). An unknown option
+%       is refused with the nearest name as a hint
+%       (gracefoReading:options:unknownName), a wrong value with
+%       gracefoReading:options:badType, :badSize, :badRange or
+%       :notAllowed instead of MATLAB's validator identifiers, and every
+%       problem of a call is reported in one error.
 %     - Time in the default "mjd" format is a double pair whose
 %       seconds of day are formed from the whole second and the
 %       fraction apart; each is within 7.3e-12 s of the file's tag
@@ -340,9 +356,9 @@ function [time, obs, aux] = readL1b(fileName, varargin)
 %            gracefoReading.writeGroopsInstrument,
 %            gracefoReading.readGroopsInstrument, gracefoReading.version
 %
-%   Toolbox:  gracefoReading v4.2.0
+%   Toolbox:  gracefoReading v5.0.0
 %   Created:  2026-08-01
-%   Updated:  2026-12-11
+%   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments

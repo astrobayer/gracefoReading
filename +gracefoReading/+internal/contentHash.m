@@ -58,7 +58,7 @@ function key = contentHash(varargin)
 %
 %   See also gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v4.2.0
+%   Toolbox:  gracefoReading v5.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude

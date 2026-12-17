@@ -57,9 +57,9 @@ classdef testSourceIntegrity < matlab.unittest.TestCase
 %
 %   See also gracefoReading.internal.parseDataSection, testDocConsistency
 %
-%   Toolbox:  gracefoReading v4.2.0
+%   Toolbox:  gracefoReading v5.0.0
 %   Created:  2026-09-06
-%   Updated:  2026-11-29
+%   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties (Constant)
@@ -176,6 +176,11 @@ classdef testSourceIntegrity < matlab.unittest.TestCase
             for k = 1:numel(pkg)
                 [~, name] = fileparts(pkg(k));
                 if name == "Contents", continue, end
+                if contains(pkg(k), filesep + "private" + filesep)
+                    % a private function has no dotted name; the common options
+                    % engine lives there and is documented by gracefoReading.options
+                    continue
+                end
                 dotted = testCase.dottedName(pkg(k));
                 h = string(help(dotted));
                 if strlength(strtrim(h)) == 0

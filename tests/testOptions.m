@@ -45,7 +45,7 @@ classdef testOptions < matlab.unittest.TestCase
 %     results = runtests('testOptions');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v4.2.0
+%   Toolbox:  gracefoReading v5.0.0
 %   Created:  2026-12-17
 %   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude

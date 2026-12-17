@@ -56,7 +56,7 @@ function registry = optionsSchemas()
 %   See also gracefoReading.options, gracefoReading.readL1b,
 %            gracefoReading.readItsgProduct, gracefoReading.readL1bDay
 %
-%   Toolbox:  gracefoReading v4.2.0
+%   Toolbox:  gracefoReading v5.0.0
 %   Created:  2026-12-17
 %   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude

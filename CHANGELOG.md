@@ -1,5 +1,60 @@
 # Changelog — gracefoReading
 
+## 5.0.0 — 2026-12-17
+
+MAJOR: the options of the five readers are declared once, in a schema, and completed and
+checked by one function (the owner, 2026-12-17, on the options concept for every astrobayer
+toolbox: "Approved. Start implementing"; for this toolbox: a major release, datetime in the
+engine, "fix the drifts", the readers first). The identifiers of a wrong option value change.
+
+### Added
+
+- `gracefoReading.options(target, ...)`: the options of a target as one struct, complete,
+  checked and stamped (`opts.meta`: target, schema version, check level, the options taken
+  from defaults, a SHA-256 of the content). Targets: `"readL1b"` (also `readL1bMulti`),
+  `"readItsgProduct"` (also `readItsgProductMulti`), `"readL1bDay"`. `"-doc"` returns the
+  option table, `"-save"` / `"-load"` keep the options as JSON, `"-check", "resources"` also
+  looks at the disk (an input folder exists, an output folder or its parent exists), with
+  `"-promised"` for folders a pipeline's earlier stage will write.
+- The five readers take their options as name-value pairs (as before), as a struct (partial
+  or complete), or as a struct with name-value pairs over it:
+  `readL1b(file, opts)`, `readL1b(file, opts, 'TimeFormat', "gpsns")`.
+- `+gracefoReading/+internal/optionsSchemas.m`: the one place where an option of these
+  functions has its name, default, class, size, admitted values and description.
+  `'TimeFormat'` is one row for all three targets.
+- `+gracefoReading/private/optionsEngine.m` (version 1.1.0): the common options engine every
+  astrobayer toolbox carries word for word. `tests/tOptionsEngine.m` (35 tests, also carried
+  word for word) pins its SHA-256, so an edited copy fails the toolbox's own test run;
+  `tests/optionsFront.m` names this toolbox's front function for it.
+- `tests/testOptions.m` (13 tests): the schemas, the defaults of 4.2.0 one by one, the help
+  blocks against the schemas, the readers' call forms, the refusals.
+
+### Changed
+
+- **Identifiers of a wrong option value** of `readL1b`, `readL1bMulti`, `readItsgProduct`,
+  `readItsgProductMulti` and `readL1bDay`: `gracefoReading:options:notAllowed` (was
+  `MATLAB:validators:mustBeMember`), `:badType`, `:badSize`, `:badRange`; an unknown option
+  is `gracefoReading:options:unknownName` with the nearest name as a hint (was MATLAB's
+  own). Unchanged: `gracefoReading:readL1b:badTimeRange`,
+  `gracefoReading:readL1b:conflictingQualityOptions`, `gracefoReading:path:notAbsolute`, and
+  every identifier of a positional argument.
+- Every problem of a call's options is reported in ONE error (each problem is a cause).
+- `readL1bMulti` checks `'TimeRange'` itself, as `readL1b` does: up to 4.2.0 its declaration
+  carried no validator and a wrong range was refused only by the first `readL1b` call. Same
+  identifier, raised before any file is opened.
+- Option names are exact: MATLAB's partial matching of name-value names never applied to
+  these functions (arguments blocks do not match partially), so no call changes.
+- `'ColumnNames'`, `'QualityBitMask'` and `'Products'` are taken in any shape and made a row
+  by the function (the arguments block did the same).
+
+### Not changed
+
+- Every default: `'TimeFormat'` is `"mjd"` for the readers of one file and `"gpsns"` for
+  `readL1bDay`. The latter is the decision of 2026-12-15 (4.2.0), not a drift.
+- The other functions (downloads, finders, `verifyDataPool`, `readEventList`, the GROOPS
+  functions, ...) keep their arguments blocks; they follow in a later release, with the
+  differences between their copies of `'DateRange'`, `'Verbose'` and `'TimeFormat'`.
+
 ## 4.2.0 — 2026-12-15
 
 MINOR: one `.mat` file per day (the owner, 2026-12-15: "I need it as one daily mat-file";

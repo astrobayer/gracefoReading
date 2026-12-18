@@ -1,5 +1,18 @@
 # Changelog — gracefoReading
 
+## 5.0.1 — 2026-12-18
+
+PATCH: the common options engine 1.1.1, carried word for word and re-pinned.
+
+### Fixed
+
+- The engine (1.1.0) took a sub-struct that gives SOME sub-options in place of a preset's part
+  of those sub-options, so the preset's other values were lost when the options came as a
+  struct. gracefoReading declares no preset, so **nothing changes in this toolbox's behaviour**;
+  the copy is brought to 1.1.1 because every astrobayer toolbox carries the same engine
+  (`tests/tOptionsEngine.m` pins its SHA-256; 36 tests, one more). Found in NonGravForces 4.0.0
+  while orbitintegration's options were moved onto the engine.
+
 ## 5.0.0 — 2026-12-17
 
 MAJOR: the options of the five readers are declared once, in a schema, and completed and

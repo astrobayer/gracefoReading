@@ -147,7 +147,7 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 %   See also gracefoReading.readL1bMulti, gracefoReading.readL1b,
 %            gracefoReading.findGaps, gracefoReading.poolFiles
 %
-%   Toolbox:  gracefoReading v5.0.0
+%   Toolbox:  gracefoReading v5.0.1
 %   Created:  2026-08-01
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

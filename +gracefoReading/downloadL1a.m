@@ -200,8 +200,8 @@ arguments (Repeating)
 end
 [options, dataPairs] = gracefoReading.internal.optionsEntry("downloadL1a", ["Transport"], varargin);
 data = dataArguments(dataPairs{:});
-for name = string(fieldnames(data))'
-    options.(name) = data.(name);
+for dataName = string(fieldnames(data))'
+    options.(dataName) = data.(dataName);
 end
 [report, summary] = gracefoReading.internal.isdcDownload("GRACEFO-L1A", ...
     "downloadL1a", options);

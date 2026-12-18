@@ -244,8 +244,8 @@ end
 [options, dataPairs] = gracefoReading.internal.optionsEntry( ...
     "downloadItsg", ["Transport"], varargin);
 data = dataArguments(dataPairs{:});
-for name = string(fieldnames(data))'
-    options.(name) = data.(name);
+for dataName = string(fieldnames(data))'
+    options.(dataName) = data.(dataName);
 end
 [report, summary] = gracefoReading.internal.isdcDownload("ITSG", ...
     "downloadItsg", options);

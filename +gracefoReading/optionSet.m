@@ -75,9 +75,9 @@ function varargout = optionSet(target, varargin)
 %   ACCURACY AND LIMITATIONS
 %     - Renamed in 6.0.0 from gracefoReading.options, which stays for one
 %       MAJOR release as an alias that warns (gracefoReading:options:
-%       deprecatedFront): Windows file names ignore case, so options.m
-%       cannot sit beside a class Options.m in the other toolboxes, and the
-%       front has one name in all of them.
+%       deprecatedFront): Windows file names ignore case, so a function file
+%       "options" cannot sit beside a class file "Options" in the other
+%       toolboxes, and the front has one name in all of them.
 %     - Data are no options: the HTTP 'Transport' of the downloads (a
 %       struct of function handles) is passed as before and is not in opts.
 %     - Option names are exact and case-sensitive; an unknown name is

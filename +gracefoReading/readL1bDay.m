@@ -225,7 +225,7 @@ end
 
 file = "";
 if strlength(options.OutDir) > 0
-    gracefoReading.internal.mustBeAbsolutePath(options.OutDir);
+    % absolute: the schema's Kind "outputDir" (gracefoReading:path:notAbsolute)
     localMustNotBeProductFolder(options.OutDir, pool);
     file = string(fullfile(options.OutDir, string(d, 'yyyy'), ...
         "gracefoL1b_" + satellite + "_" + dayText + ".mat"));

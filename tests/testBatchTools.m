@@ -323,11 +323,13 @@ classdef testBatchTools < matlab.unittest.TestCase
                 ["2020-01-03", "2020-01-02"]);
             testCase.verifyEqual(fRev, fDt);
 
-            for bad = {"2020/01/02", ["2020-01-01", "2020-01-02", "2020-01-03"], ...
-                       738000}
+            for bad = {"2020/01/02", ["2020-01-01", "2020-01-02", "2020-01-03"]}
                 testCase.verifyError(@() gracefoReading.findL1bFiles(d, "ACT1B", ...
                     'DateRange', bad{1}), 'gracefoReading:findL1bFiles:badDateRange');
             end
+            % 6.0.0: a number is no date of either admitted class (datetime, text)
+            testCase.verifyError(@() gracefoReading.findL1bFiles(d, "ACT1B", ...
+                'DateRange', 738000), 'gracefoReading:options:badType');
         end
 
         function testFindL1bFilesRefusesLongSatellite(testCase)

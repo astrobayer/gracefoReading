@@ -8,7 +8,8 @@ function varargout = options(target, varargin)
 %     The front of the options was called options until 5.0.1. Since 6.0.0
 %     it is gracefoReading.optionSet, as in every astrobayer toolbox (the
 %     options standard, ci-admin docs/OPTIONS_STANDARD.md, R3: Windows file
-%     names ignore case, so options.m cannot sit beside a class Options.m).
+%     names ignore case, so a function file options cannot sit beside a class
+%     file Options).
 %     This alias stays for one MAJOR release: it warns once per call and
 %     returns what optionSet returns.
 %

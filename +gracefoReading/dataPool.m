@@ -1,4 +1,4 @@
-function [pool, source] = dataPool(options)
+function [pool, source] = dataPool(varargin)
 %DATAPOOL  Optional helper: the absolute root of your data folder (pool).
 %
 %   SYNTAX
@@ -54,6 +54,11 @@ function [pool, source] = dataPool(options)
 %       it was given.
 %
 %   ERRORS
+%     gracefoReading:options:<kind>
+%       an option is unknown (unknownName, with the nearest name), of the
+%       wrong class, size or range (badType, badSize, badRange), not admitted
+%       (notAllowed), or given with its deprecated alias (duplicateName);
+%       every problem of a call in one error (since 6.0.0)
 %     gracefoReading:dataPool:notSet      no argument and no DATAPOOL
 %     gracefoReading:path:notAbsolute     the candidate that decided is
 %                                         a relative path
@@ -74,16 +79,16 @@ function [pool, source] = dataPool(options)
 %   See also setup_gracefoReading, gracefoReading.poolFiles,
 %            gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-11-28
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 %             (Claude Fable 5.2, 2026-12-11)
 
-arguments
-    options.DataPool (1,1) string = ""
+arguments (Repeating)
+    varargin
 end
-
+options = gracefoReading.internal.optionsEntry("dataPool", string.empty, varargin);
 [pool, source] = gracefoReading.internal.resolvePool(options.DataPool);
 
 if source == ""

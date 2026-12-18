@@ -1,5 +1,39 @@
 # Changelog — gracefoReading
 
+## 6.0.0 — 2026-12-18
+
+MAJOR: every option through the common options engine, as in every astrobayer toolbox
+(ci-admin `docs/OPTIONS_STANDARD.md`; the owner, 2026-12-18: "I wanted one single scheme for
+all", "optionSet everywhere").
+
+### Changed
+
+- The front is `gracefoReading.optionSet(target, ...)`. `gracefoReading.options` still works
+  for this MAJOR release and warns `gracefoReading:options:deprecatedFront`; it goes in 7.0.0.
+- The thirteen functions that kept their own declarations take their options through the
+  engine too: `checkQuaternionNorm`, `dataPool`, `downloadItsg`, `downloadL1a`, `downloadL1b`,
+  `findGaps`, `findItsgFiles`, `findL1bFiles`, `poolFiles`, `readEventList`,
+  `readGroopsInstrument`, `verifyDataPool`, `writeGroopsInstrument`. A wrong option is
+  `gracefoReading:options:<kind>` instead of MATLAB's validator identifiers; names are exact;
+  every problem of a call is one error; a struct from `optionSet` is accepted, with pairs over
+  it. Defaults are those of 5.0.1 but for the next item.
+- `'DateRange'` defaults to `datetime.empty` everywhere (the three downloads had `[]`); `[]`
+  is still accepted.
+- The deprecated names `'Progress'` and `'Archives'` (`verifyDataPool`), `'NominalRate'`
+  (`findGaps`) and `'Format'` (`readEventList`, `writeGroopsInstrument`) now warn
+  `gracefoReading:options:deprecatedName`; one given with its new name raises
+  `gracefoReading:options:duplicateName` instead of `<function>:conflictingOptions`.
+  `findGaps` refuses the pair also when `'NominalInterval'` is NaN. `readEventList`'s
+  `'ListType'` admits `"auto"`, `"soe"`, `"sce"` (no longer `""`).
+- The schemas of every target are in `+gracefoReading/private/optionsSchemas.m`.
+
+### Added
+
+- `readEventList(..., 'TimeFormat', "gpsns")`: the int64 GPS nanoseconds of the other readers,
+  exact against the file's digits.
+- The carried files of the standard: `+gracefoReading/+internal/optionsEntry.m`, engine 1.3.0,
+  `tests/tOptionsConformance.m`; `tests/optionsExempt.txt` (no exemption).
+
 ## 5.0.1 — 2026-12-18
 
 PATCH: the common options engine 1.1.1, carried word for word and re-pinned.

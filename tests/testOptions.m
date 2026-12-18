@@ -1,11 +1,11 @@
 classdef testOptions < matlab.unittest.TestCase
-%TESTOPTIONS  gracefoReading.options and the option schemas of the readers.
+%TESTOPTIONS  gracefoReading.optionSet and the option schemas of the toolbox.
 %
 %   DESCRIPTION
-%     Since 5.0.0 the readers (readL1b, readL1bMulti, readItsgProduct,
-%     readItsgProductMulti, readL1bDay) take their options through
-%     gracefoReading.options, which completes and checks them against
-%     the schemas in +gracefoReading/+internal/optionsSchemas.m. The
+%     Since 6.0.0 every function with name-value options (5.0.0: the five
+%     readers) takes them through gracefoReading.optionSet, which
+%     completes and checks them against the schemas in
+%     +gracefoReading/private/optionsSchemas.m. The
 %     common engine has its own suite (tOptionsEngine, identical in
 %     every toolbox); this suite tests what is gracefoReading's: the
 %     schemas, the readers' behaviour with them, and the agreement of
@@ -45,18 +45,26 @@ classdef testOptions < matlab.unittest.TestCase
 %     results = runtests('testOptions');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-12-17
-%   Updated:  2026-12-17
+%   Updated:  2026-12-18
 %   Author:   Matthias Weigelt with support of Anthropic Claude
-%             (Claude Fable 5.2, 2026-12-17)
+%             (Claude Fable 5.2, 2026-12-17; Claude Opus 5.5, 2026-12-18)
 
     properties (Constant)
-        % function -> target: the functions that take their options
-        % through a schema
+        % function -> target: every function that takes name-value options
+        % (6.0.0); two option sets are shared by a reader and its multi-file form
         Functions = struct('readL1b', "readL1b", 'readL1bMulti', "readL1b", ...
             'readItsgProduct', "readItsgProduct", ...
-            'readItsgProductMulti', "readItsgProduct", 'readL1bDay', "readL1bDay")
+            'readItsgProductMulti', "readItsgProduct", 'readL1bDay', "readL1bDay", ...
+            'checkQuaternionNorm', "checkQuaternionNorm", 'dataPool', "dataPool", ...
+            'downloadItsg', "downloadItsg", 'downloadL1a', "downloadL1a", ...
+            'downloadL1b', "downloadL1b", 'findGaps', "findGaps", ...
+            'findItsgFiles', "findItsgFiles", 'findL1bFiles', "findL1bFiles", ...
+            'poolFiles', "poolFiles", 'readEventList', "readEventList", ...
+            'readGroopsInstrument', "readGroopsInstrument", ...
+            'verifyDataPool', "verifyDataPool", ...
+            'writeGroopsInstrument', "writeGroopsInstrument")
     end
 
     properties
@@ -70,7 +78,7 @@ classdef testOptions < matlab.unittest.TestCase
         function addToPath(testCase)
             here = fileparts(mfilename('fullpath'));
             testCase.root = string(fileparts(here));
-            if isempty(which('gracefoReading.options'))
+            if isempty(which('gracefoReading.optionSet'))
                 addpath(testCase.root);
                 testCase.addTeardown(@() rmpath(testCase.root));
             end
@@ -91,40 +99,40 @@ classdef testOptions < matlab.unittest.TestCase
 
         % ---------------------------------------------------- the schemas
 
-        function testTargetsAreTheThreeOptionSets(testCase)
-            testCase.verifyEqual(gracefoReading.options(), ...
-                ["readL1b" "readItsgProduct" "readL1bDay"]);
+        function testTargetsAreTheEighteenFunctionsLessTwo(testCase)
+            % 18 functions, 16 option sets: readL1bMulti and readItsgProductMulti share
+            testCase.verifyEqual(numel(gracefoReading.optionSet()), 16);
             testCase.verifyEqual(unique(string(struct2cell(testCase.Functions)))', ...
-                sort(gracefoReading.options()), ...
+                sort(gracefoReading.optionSet()), ...
                 'every target is used by a function this suite knows');
         end
 
         function testEveryTargetCompletesAndIsIdempotent(testCase)
-            for target = gracefoReading.options()
-                o = gracefoReading.options(target);
+            for target = gracefoReading.optionSet()
+                o = gracefoReading.optionSet(target);
                 testCase.verifyEqual(o.meta.target, target);
-                testCase.verifyEqual(gracefoReading.options(target, o), o, target);
-                T = gracefoReading.options(target, "-doc");
+                testCase.verifyEqual(gracefoReading.optionSet(target, o), o, target);
+                T = gracefoReading.optionSet(target, "-doc");
                 testCase.verifyEqual(T.Name', string(setdiff(fieldnames(o), 'meta', 'stable'))', ...
                     target);
                 testCase.verifyTrue(all(strlength(T.Description) > 0), target);
                 file = fullfile(testCase.tmp, target + ".json");
-                gracefoReading.options(target, "-save", file);
-                p = gracefoReading.options(target, "-load", file);
+                gracefoReading.optionSet(target, "-save", file);
+                p = gracefoReading.optionSet(target, "-load", file);
                 testCase.verifyEqual(rmfield(p, 'meta'), rmfield(o, 'meta'), target);
                 testCase.verifyEqual(p.meta.hash, o.meta.hash, target);
             end
         end
 
         function testDefaultsAreThoseOf420(testCase)
-            o = rmfield(gracefoReading.options("readL1b"), 'meta');
+            o = rmfield(gracefoReading.optionSet("readL1b"), 'meta');
             testCase.verifyEqual(o, struct('TimeVariable', "", 'TimeRange', [], ...
                 'TimeFormat', "mjd", 'ApplyQualityFlags', false, ...
                 'QualityBitMask', zeros(1, 0), 'CacheDir', "", ...
                 'ColumnNames', strings(1, 0), 'DropZeroTime', false));
-            o = rmfield(gracefoReading.options("readItsgProduct"), 'meta');
+            o = rmfield(gracefoReading.optionSet("readItsgProduct"), 'meta');
             testCase.verifyEqual(o, struct('Product', "", 'Frame', "", 'TimeFormat', "mjd"));
-            o = rmfield(gracefoReading.options("readL1bDay"), 'meta');
+            o = rmfield(gracefoReading.optionSet("readL1bDay"), 'meta');
             testCase.verifyEqual(o, struct('DataPool', "", 'OutDir', "", 'Products', "all", ...
                 'TimeFormat', "gpsns", 'Reuse', true));
         end
@@ -135,7 +143,7 @@ classdef testOptions < matlab.unittest.TestCase
             quote = char(39);
             for fn = string(fieldnames(testCase.Functions))'
                 text = fileread(fullfile(testCase.root, '+gracefoReading', fn + ".m"));
-                o = gracefoReading.options(testCase.Functions.(fn));
+                o = gracefoReading.optionSet(testCase.Functions.(fn));
                 for name = string(setdiff(fieldnames(o), 'meta'))'
                     nextEntry = ['\n%\s{4,6}', quote, '?[A-Za-z_][\w.', quote, ']*', ...
                         quote, '?\s+-\s'];
@@ -163,6 +171,36 @@ classdef testOptions < matlab.unittest.TestCase
             end
         end
 
+        function testOldFrontIsAnAliasThatWarns(testCase)
+            o = testCase.verifyWarning(@() gracefoReading.options("readL1b"), ...
+                "gracefoReading:options:deprecatedFront");
+            testCase.verifyEqual(o, gracefoReading.optionSet("readL1b"));
+        end
+
+        function testDeprecatedNamesAreEngineAliases(testCase)
+            % 6.0.0: the four pairs that each function resolved by hand
+            o = testCase.verifyWarning(@() gracefoReading.optionSet("verifyDataPool", ...
+                'Progress', true), "gracefoReading:options:deprecatedName");
+            testCase.verifyTrue(o.Verbose);
+            o = testCase.verifyWarning(@() gracefoReading.optionSet("findGaps", ...
+                'NominalRate', 10), "gracefoReading:options:deprecatedName");
+            testCase.verifyEqual(o.NominalInterval, 10);
+            testCase.verifyError(@() gracefoReading.optionSet("readEventList", ...
+                'ListType', "soe", 'Format', "soe"), "gracefoReading:options:duplicateName");
+            o = gracefoReading.optionSet("writeGroopsInstrument");
+            testCase.verifyEqual(o.NumberFormat, "%.16e");
+        end
+
+        function testEveryDateRangeDefaultsToAnEmptyDatetime(testCase)
+            % 6.0.0: the downloads had [], the finders datetime.empty
+            for target = ["downloadL1b" "downloadL1a" "downloadItsg" "findL1bFiles" ...
+                    "findItsgFiles"]
+                o = gracefoReading.optionSet(target);
+                testCase.verifyClass(o.DateRange, "datetime", target);
+                testCase.verifyEmpty(o.DateRange, target);
+            end
+        end
+
         % ------------------------------------------- the readers' call forms
 
         function testReadL1bTakesPairsStructOrBoth(testCase)
@@ -171,10 +209,10 @@ classdef testOptions < matlab.unittest.TestCase
             opts = struct('TimeFormat', "gpsns", 'DropZeroTime', true);
             [t1, obs1, aux1] = gracefoReading.readL1b(testCase.act, opts);
             testCase.verifyTrue(isequaln({t0, obs0, aux0}, {t1, obs1, aux1}), 'a partial struct');
-            full = gracefoReading.options("readL1b", opts);
+            full = gracefoReading.optionSet("readL1b", opts);
             [t2, obs2, aux2] = gracefoReading.readL1b(testCase.act, full);
             testCase.verifyTrue(isequaln({t0, obs0, aux0}, {t2, obs2, aux2}), 'a complete struct');
-            other = gracefoReading.options("readL1b", 'TimeFormat', "datetime");
+            other = gracefoReading.optionSet("readL1b", 'TimeFormat', "datetime");
             [t3, obs3] = gracefoReading.readL1b(testCase.act, other, 'TimeFormat', "gpsns", ...
                 'DropZeroTime', true);
             testCase.verifyTrue(isequaln({t0, obs0}, {t3, obs3}), 'a pair over the struct');
@@ -194,7 +232,7 @@ classdef testOptions < matlab.unittest.TestCase
                 struct('TimeFormat', "datetime"));
             testCase.verifyTrue(isequaln({a0, b0}, {a1, b1}));
             [a2, b2] = gracefoReading.readItsgProductMulti(testCase.orbit, ...
-                gracefoReading.options("readItsgProduct", 'TimeFormat', "datetime"));
+                gracefoReading.optionSet("readItsgProduct", 'TimeFormat', "datetime"));
             testCase.verifyTrue(isequaln({a0, b0}, {a2, b2}));
         end
 
@@ -250,15 +288,15 @@ classdef testOptions < matlab.unittest.TestCase
             id = 'gracefoReading:path:notAbsolute';
             testCase.verifyError(@() gracefoReading.readL1b(testCase.act, ...
                 'CacheDir', "cache"), id);
-            testCase.verifyError(@() gracefoReading.options("readL1bDay", ...
+            testCase.verifyError(@() gracefoReading.optionSet("readL1bDay", ...
                 'OutDir', "days"), id);
-            testCase.verifyError(@() gracefoReading.options("readL1bDay", ...
+            testCase.verifyError(@() gracefoReading.optionSet("readL1bDay", ...
                 'DataPool', "pool"), id);
         end
 
         function testEveryProblemOfACallInOneError(testCase)
             try
-                gracefoReading.options("readL1b", 'TimeFormat', "mjd2000", ...
+                gracefoReading.optionSet("readL1b", 'TimeFormat', "mjd2000", ...
                     'CacheDir', "cache", 'DropZeroTime', "yes", 'Nonsense', 1);
                 testCase.verifyFail('four problems must be refused');
             catch err
@@ -269,16 +307,16 @@ classdef testOptions < matlab.unittest.TestCase
 
         function testResourceCheckOfTheDayFile(testCase)
             missing = fullfile(testCase.tmp, "noPool");
-            o = gracefoReading.options("readL1bDay", 'DataPool', missing);
+            o = gracefoReading.optionSet("readL1bDay", 'DataPool', missing);
             testCase.verifyEqual(o.meta.level, "static", ...
                 'the static check does not look at the disk');
-            testCase.verifyError(@() gracefoReading.options("readL1bDay", ...
+            testCase.verifyError(@() gracefoReading.optionSet("readL1bDay", ...
                 'DataPool', missing, "-check", "resources"), ...
                 'gracefoReading:options:missingResource');
-            o = gracefoReading.options("readL1bDay", 'DataPool', testCase.tmp, ...
+            o = gracefoReading.optionSet("readL1bDay", 'DataPool', testCase.tmp, ...
                 'OutDir', fullfile(testCase.tmp, "days"), "-check", "resources");
             testCase.verifyEqual(o.meta.level, "resources");
-            o = gracefoReading.options("readL1bDay", 'DataPool', missing, ...
+            o = gracefoReading.optionSet("readL1bDay", 'DataPool', missing, ...
                 "-check", "resources", "-promised", missing);
             testCase.verifyEqual(o.meta.level, "resources", ...
                 'a folder an earlier stage will make counts as there');

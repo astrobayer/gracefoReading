@@ -30,7 +30,7 @@ classdef tOptionsEngine < matlab.unittest.TestCase
         % SHA-256 of optionsEngine.m, line ends normalised to LF, trailing
         % blank lines dropped. Changes ONLY together with the engine, in
         % every toolbox at once.
-        EngineSha256 = "ed62e8a92ffeef5a609c09470e9fd0d8d1a689018433c51903dd583239808d04"
+        EngineSha256 = "cd5b2ed30938badfb714ed67667c4909e89276e29bb6ccb48856544eba90d10b"
     end
 
     properties
@@ -173,7 +173,7 @@ classdef tOptionsEngine < matlab.unittest.TestCase
                 "ArcLength_h", "30", "badType"
                 "MaxPasses", true, "badType"
                 "ArcLength_h", [1 2], "badSize"
-                "Weights", [1; 2], "badSize"
+                "Weights", [1 2; 3 4], "badSize"
                 "ArcLength_h", 0, "badRange"
                 "Overlap_h", -1, "badRange"
                 "MaxPasses", 2.5, "badRange"
@@ -193,6 +193,47 @@ classdef tOptionsEngine < matlab.unittest.TestCase
                 tc.verifyEqual(string(ME.identifier), expected, cases{k, 1} + " case " + k);
                 tc.verifySubstring(ME.message, char(cases{k, 1}));
             end
+        end
+
+        function tAVectorTakesTheOrientationOfItsRow(tc)
+            % 1.2.0: as MATLAB's arguments block does for (1,:), a column is turned into a
+            % row, and so is an empty; a matrix stays refused (tValueChecks). Oracle: the
+            % arguments block's rule.
+            o = tc.Fn(iStage(), "WorkDir", tc.Dir, "Weights", [1; 2; 3]);
+            tc.verifyEqual(o.Weights, [1 2 3]);
+            o2 = tc.Fn(iStage(), "WorkDir", tc.Dir, "Weights", [1 2 3]);
+            tc.verifyEqual(o2.meta.hash, o.meta.hash, "the turned value hashes as the row");
+            S = iStage();
+            S.fields(end + 1, :) = {"Tags", string.empty, "string", [1 NaN], "Tags", {}};
+            o3 = tc.Fn(S, "WorkDir", tc.Dir);
+            tc.verifyEqual(size(o3.Tags), [1 0], "an empty default is turned too");
+        end
+
+        function tAnyShapeAdmitsAnNDArray(tc)
+            % 1.2.0: a row of size [NaN NaN] admits any size, an N-D array included, as an
+            % arguments block without a size does. Oracle: the arguments block's rule.
+            S = iStage();
+            S.fields(end + 1, :) = {"Stack", [], "double", [NaN NaN], "Pages", {"AllowEmpty", true}};
+            o = tc.Fn(S, "WorkDir", tc.Dir, "Stack", zeros(3, 3, 5));
+            tc.verifyEqual(size(o.Stack), [3 3 5]);
+        end
+
+        function tAnEmptyDoubleIsTheEmptyOfTheClass(tc)
+            % 1.3.0: [] for a non-numeric row is that class's empty, as an arguments
+            % block converts it (string [] is a 0x0 string). Oracle: the arguments
+            % block's conversion; a non-empty double stays refused (badType).
+            S = iStage();
+            S.fields(end + 1, :) = {"Window", datetime.empty, ["datetime" "string"], ...
+                [NaN NaN], "Days", {"AllowEmpty", true}};
+            S.fields(end + 1, :) = {"Label", string.empty, "string", [NaN NaN], "Label", ...
+                {"AllowEmpty", true}};
+            o = tc.Fn(S, "WorkDir", tc.Dir, "Window", [], "Label", []);
+            tc.verifyClass(o.Window, "datetime");
+            tc.verifyEmpty(o.Window);
+            tc.verifyClass(o.Label, "string");
+            tc.verifyEmpty(o.Label);
+            ME = tc.caught(@() tc.Fn(S, "WorkDir", tc.Dir, "Label", 5));
+            tc.verifyEqual(string(ME.identifier), tc.Prefix + ":options:badType");
         end
 
         function tEmptyIsAllowedOnlyWhereTheSchemaSaysSo(tc)

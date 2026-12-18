@@ -49,7 +49,7 @@ classdef testEventLists < matlab.unittest.TestCase
 %     results = runtests('testEventLists');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -163,6 +163,25 @@ classdef testEventLists < matlab.unittest.TestCase
             testCase.verifyEqual(manv.time(2, :), [58262, 39375.598931], 'AbsTol', 1e-11);
         end
 
+        function testSoeGpsNsIsTheTokenExactly(testCase)
+            % 6.0.0: TimeFormat "gpsns", as the other readers. Oracle: the token's
+            % digits split exactly into int64 ns (as in testSoeEpochsAtLriPrecision);
+            % equality, no tolerance: the seconds of day are rounded to the
+            % nanosecond from a double that resolves 1.5e-11 s.
+            f = testCase.fixture('TN-01_SOE.txt');
+            ev = gracefoReading.readEventList(f, 'TimeFormat', "gpsns");
+            testCase.verifyClass(ev.time, 'int64');
+            manv = ev(ev.key == "MANV", :);
+            lines = readlines(f);
+            for k = 1:height(manv)
+                tok = extractBefore(strtrim(lines(manv.line(k))) + " ", " ");
+                ip = int64(str2double(extractBefore(tok, ".")));
+                fp = extractAfter(tok, ".");
+                ns = ip * int64(1e9) + int64(str2double(fp)) * int64(10)^(9 - strlength(fp));
+                testCase.verifyEqual(manv.time(k), ns, tok);
+            end
+        end
+
         function testSceImpossibleDateIsReportedNotShifted(testCase)
             % The civil-date formula maps 2018-02-30 to 2018-03-02; the
             % reader must report it, with the entry lines under it.
@@ -273,16 +292,17 @@ classdef testEventLists < matlab.unittest.TestCase
             % names the list. The old name must give the identical result.
             soe = testCase.fixture('TN-01_SOE.txt');
             [evNew, auxNew] = gracefoReading.readEventList(soe, 'ListType', "soe");
-            [evOld, auxOld] = gracefoReading.readEventList(soe, 'Format', "soe");
+            [evOld, auxOld] = testCase.verifyWarning(@() gracefoReading.readEventList(soe, ...
+                'Format', "soe"), 'gracefoReading:options:deprecatedName');   % 6.0.0
             testCase.verifyEqual(evOld, evNew);
             testCase.verifyEqual(auxOld, auxNew);
             testCase.verifyError(@() gracefoReading.readEventList(soe, ...
                 'ListType', "soe", 'Format', "soe"), ...
-                'gracefoReading:readEventList:conflictingOptions');
+                'gracefoReading:options:duplicateName');
             % an explicit "auto" counts as given
             testCase.verifyError(@() gracefoReading.readEventList(soe, ...
                 'ListType', "auto", 'Format', "soe"), ...
-                'gracefoReading:readEventList:conflictingOptions');
+                'gracefoReading:options:duplicateName');
         end
 
         function testSatelliteMatchingNothingWarns(testCase)

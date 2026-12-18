@@ -61,7 +61,7 @@ function [time, obs, aux] = readItsgProduct(fileName, varargin)
 %     opts - struct, 1x1
 %                Optional, before the name-value pairs (since 5.0.0):
 %                the options below as fields, some of them or all;
-%                typically the struct gracefoReading.options("readItsgProduct")
+%                typically the struct gracefoReading.optionSet("readItsgProduct")
 %                returns. A name-value pair overrides its field.
 %                Default: none (every option from its default).
 %
@@ -126,7 +126,7 @@ function [time, obs, aux] = readItsgProduct(fileName, varargin)
 %
 %   ACCURACY AND LIMITATIONS
 %     - Changed in 5.0.0: the options are declared once, in a schema
-%       (gracefoReading.options, target "readItsgProduct"). An unknown option
+%       (gracefoReading.optionSet, target "readItsgProduct"). An unknown option
 %       is refused with the nearest name as a hint
 %       (gracefoReading:options:unknownName), a wrong value with
 %       gracefoReading:options:badType, :badSize, :badRange or
@@ -199,7 +199,7 @@ function [time, obs, aux] = readItsgProduct(fileName, varargin)
 %
 %   See also gracefoReading.readGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-09-14
 %   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -210,8 +210,8 @@ end
 arguments (Repeating)
     varargin
 end
-% the options: declared once in +internal/optionsSchemas.m, completed and checked here
-options = gracefoReading.options("readItsgProduct", varargin{:});
+% the options: declared once in private/optionsSchemas.m, completed and checked here
+options = gracefoReading.internal.optionsEntry("readItsgProduct", string.empty, varargin);
 fileName = gracefoReading.internal.resolveFilePath(fileName);   % a bare name on the path: its full path
 
 [timeMjd, timeNs, allData, info] = ...

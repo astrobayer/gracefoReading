@@ -1,4 +1,4 @@
-function [gaps, stats] = findGaps(time, options)
+function [gaps, stats] = findGaps(time, varargin)
 %FINDGAPS  Detect sampling gaps and contiguous segments in an L1B time series.
 %
 %   SYNTAX
@@ -36,9 +36,9 @@ function [gaps, stats] = findGaps(time, options)
 %                (deprecated since 2.6.0, use 'NominalInterval') The
 %                same interval in seconds under its old name; the value
 %                is used exactly as 'NominalInterval' would use it.
-%                Giving both raises conflictingOptions, unless
-%                'NominalInterval' is NaN, which leaves the alias in
-%                charge.
+%                Giving both raises gracefoReading:options:
+%                duplicateName (since 6.0.0; before, a NaN
+%                'NominalInterval' left the alias in charge).
 %                Default: [] (not given).
 %
 %     'Tolerance' - double, 1x1
@@ -105,6 +105,11 @@ function [gaps, stats] = findGaps(time, options)
 %       correspondence to obs.
 %
 %   ERRORS
+%     gracefoReading:options:<kind>
+%       an option is unknown (unknownName, with the nearest name), of the
+%       wrong class, size or range (badType, badSize, badRange), not admitted
+%       (notAllowed), or given with its deprecated alias (duplicateName);
+%       every problem of a call in one error (since 6.0.0)
 %     gracefoReading:findGaps:notSorted      time not ascending
 %     gracefoReading:findGaps:badTimeFormat  unrecognized time layout
 %     gracefoReading:findGaps:nonFiniteTime  an epoch is NaN, Inf or NaT
@@ -114,10 +119,6 @@ function [gaps, stats] = findGaps(time, options)
 %                                            not NaN)
 %     gracefoReading:findGaps:noNominalRate  the median step is zero; pass
 %                                            'NominalInterval'
-%     gracefoReading:findGaps:conflictingOptions
-%                                            'NominalInterval' and its
-%                                            alias 'NominalRate' both
-%                                            given
 %
 %   EXAMPLE
 %     % 1. automatic rate detection on a KBR1B day (5 s nominal)
@@ -135,28 +136,20 @@ function [gaps, stats] = findGaps(time, options)
 %
 %   See also gracefoReading.readL1b, gracefoReading.readL1bMulti
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
     time
-    options.NominalInterval (1,1) double = NaN
-    options.NominalRate double {mustBeScalarOrEmpty} = []   % deprecated alias
-    options.Tolerance (1,1) double {mustBePositive} = 1.5
 end
-
-% 'NominalRate' named an interval in seconds, not a rate; kept as an alias.
-% [] tells "not given" apart, since NaN is a meaningful value of both.
-if ~isempty(options.NominalRate)
-    if ~isnan(options.NominalInterval)
-        error('gracefoReading:findGaps:conflictingOptions', ...
-            ['''NominalInterval'' and its deprecated alias ''NominalRate'' were ', ...
-             'both given; pass ''NominalInterval'' only.']);
-    end
-    options.NominalInterval = options.NominalRate;
+arguments (Repeating)
+    varargin
 end
+options = gracefoReading.internal.optionsEntry("findGaps", string.empty, varargin);
+% NominalRate (deprecated since 2.6.0) is an alias in the schema: the engine maps it,
+% warns, and refuses it together with NominalInterval (duplicateName)
 
 [mjd, sec, dt] = localSplit(time);
 n = numel(mjd);

@@ -15,14 +15,14 @@ function front = optionsFront()
 %     No test of its own: tOptionsEngine calls it in its setup, so a
 %     wrong path or handle fails every test of that suite.
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-12-17
-%   Updated:  2026-12-17
+%   Updated:  2026-12-18
 %   Author:   Matthias Weigelt with support of Anthropic Claude
-%             (Claude Fable 5.2, 2026-12-17)
+%             (Claude Fable 5.2, 2026-12-17; Claude Opus 5.5, 2026-12-18)
 
 root = fileparts(fileparts(mfilename('fullpath')));
-front.fn = @gracefoReading.options;
+front.fn = @gracefoReading.optionSet;
 front.engine = string(fullfile(root, '+gracefoReading', 'private', 'optionsEngine.m'));
 front.prefix = "gracefoReading";
 end

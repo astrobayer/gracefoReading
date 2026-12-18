@@ -43,7 +43,7 @@ a:hover { text-decoration: underline; }
 <li>No renormalisation is performed. Correcting attitude data is left to the processing that uses it.</li>
 <li>A record with a NaN component counts as a violation (ok is false) but is left out of maxDeviation and rmsDeviation, which describe the records that could be evaluated.</li>
 </ul>
-<h2>Errors</h2><table class="args"><tr><th>Error identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:checkQuaternionNorm:columnsNotFound</td><td>one of the four quaternion columns is absent from aux.obsNames, i.e. obs is not from an SCA1B-like product</td></tr></table>
+<h2>Errors</h2><table class="args"><tr><th>Error identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:options:</td><td>&lt;kind&gt; an option is unknown (unknownName, with the nearest name), of the wrong class, size or range (badType, badSize, badRange), not admitted every problem of a call in one error (since 6.0.0)</td></tr><tr><td class="mono">gracefoReading:checkQuaternionNorm:columnsNotFound</td><td>one of the four quaternion columns is absent from aux.obsNames, i.e. obs is not from an SCA1B-like product</td></tr></table>
 <h2>Examples</h2>
 <p class="excap">quick verdict for one day</p>
 <pre class="example">[t, q, aux] = gracefoReading.readL1b(fullfile(pwd, &#x27;SCA1B_2020-01-01_C_04.txt&#x27;));
@@ -54,5 +54,5 @@ fprintf(&#x27;max |norm-1| = %.3g, violations: %d\n&#x27;, ...
 <pre class="example">bad = find(~ok);
 disp(t(bad, :));</pre>
 <h2>See Also</h2><p><a href="gracefoReading.readL1b.html"><code>gracefoReading.readL1b</code></a>, <a href="gracefoReading.decodeQualFlags.html"><code>gracefoReading.decodeQualFlags</code></a></p>
-<div class="footer">gracefoReading v5.0.1 &middot; 2026-12-18 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+<div class="footer">gracefoReading v6.0.0 &middot; 2026-12-18 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
 </body></html>

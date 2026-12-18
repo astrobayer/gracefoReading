@@ -1,4 +1,4 @@
-function [report, summary] = verifyDataPool(folder, options)
+function [report, summary] = verifyDataPool(folder, varargin)
 %VERIFYDATAPOOL  Verify a data pool against its published checksums.
 %
 %   SYNTAX
@@ -102,12 +102,12 @@ function [report, summary] = verifyDataPool(folder, options)
 %
 %     'Archives' - logical, 1x1
 %                Deprecated since 2.6.0, use 'OpenArchives'. Giving
-%                both raises conflictingOptions.
+%                both raises gracefoReading:options:duplicateName.
 %                Options: true | false. Default: true.
 %
 %     'Progress' - logical, 1x1
 %                Deprecated since 2.6.0, use 'Verbose'. Giving both
-%                raises conflictingOptions.
+%                raises gracefoReading:options:duplicateName.
 %                Options: true | false. Default: false.
 %
 %   OUTPUT
@@ -169,6 +169,11 @@ function [report, summary] = verifyDataPool(folder, options)
 %       a bad file is a decision for the caller.
 %
 %   ERRORS
+%     gracefoReading:options:<kind>
+%       an option is unknown (unknownName, with the nearest name), of the
+%       wrong class, size or range (badType, badSize, badRange), not admitted
+%       (notAllowed), or given with its deprecated alias (duplicateName);
+%       every problem of a call in one error (since 6.0.0)
 %     gracefoReading:verifyDataPool:poolNotFound
 %       folder is not an existing folder
 %     gracefoReading:verifyDataPool:manifestNotFound
@@ -178,9 +183,6 @@ function [report, summary] = verifyDataPool(folder, options)
 %       given
 %     gracefoReading:verifyDataPool:cacheNotWritable
 %       no cache folder can be written for an archive
-%     gracefoReading:verifyDataPool:conflictingOptions
-%       an option and its deprecated alias were both given ('Verbose'
-%       and 'Progress', or 'OpenArchives' and 'Archives'; since 2.6.0)
 %     gracefoReading:path:notAbsolute
 %       folder or 'DataPool' is a relative path
 %     gracefoReading:dataPool:notFolder
@@ -229,27 +231,24 @@ function [report, summary] = verifyDataPool(folder, options)
 %            gracefoReading.readL1b, gracefoReading.poolFiles,
 %            gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
     folder (1,1) string {gracefoReading.internal.mustBeAbsolutePath}
-    options.DataPool (1,1) string = ""
-    options.Manifests (1,:) string {gracefoReading.internal.mustBeAbsolutePath} = string.empty
-    options.Recursive (1,1) logical = true
-    options.ReportUnlisted (1,1) logical = true
     % new names and their deprecated aliases default to empty, so that
     % "given" can be told from "not given" (both given: an error)
-    options.Verbose logical {mustBeScalarOrEmpty} = logical.empty
-    options.OpenArchives logical {mustBeScalarOrEmpty} = logical.empty
-    options.Progress logical {mustBeScalarOrEmpty} = logical.empty
-    options.Archives logical {mustBeScalarOrEmpty} = logical.empty
 end
-
-verbose = localResolveAlias(options, "Verbose", "Progress", false);
-openArchives = localResolveAlias(options, "OpenArchives", "Archives", true);
+arguments (Repeating)
+    varargin
+end
+options = gracefoReading.internal.optionsEntry("verifyDataPool", string.empty, varargin);
+% the deprecated names (Progress, Archives) are aliases in the schema: the engine maps
+% them, warns, and refuses a name given together with its alias (duplicateName)
+verbose = options.Verbose;
+openArchives = options.OpenArchives;
 
 cachePool = "";
 if strlength(options.DataPool) > 0
@@ -467,22 +466,6 @@ if ispc
     k = lower(p);
 else
     k = p;
-end
-end
-
-function value = localResolveAlias(options, name, oldName, default)
-% The value of option name, else of its deprecated alias oldName, else
-% default; both given is refused.
-if ~isempty(options.(name)) && ~isempty(options.(oldName))
-    error('gracefoReading:verifyDataPool:conflictingOptions', ...
-        ['''%s'' and its deprecated alias ''%s'' were both given; ', ...
-         'give only ''%s''.'], name, oldName, name);
-elseif ~isempty(options.(name))
-    value = options.(name);
-elseif ~isempty(options.(oldName))
-    value = options.(oldName);
-else
-    value = default;
 end
 end
 

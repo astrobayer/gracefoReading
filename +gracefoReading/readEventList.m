@@ -1,4 +1,4 @@
-function [eventRows, aux] = readEventList(fileName, options)
+function [eventRows, aux] = readEventList(fileName, varargin)
 %READEVENTLIST  Read an official GRACE/GRACE-FO event list (TN-01, TN-01a).
 %
 %   SYNTAX
@@ -50,7 +50,7 @@ function [eventRows, aux] = readEventList(fileName, options)
 %     'Format' - string, 1x1
 %                (deprecated since 2.6.0, use 'ListType') The same
 %                choice under its old name. Giving both raises
-%                conflictingOptions.
+%                gracefoReading:options:duplicateName.
 %                Options: "auto" | "soe" | "sce".
 %                Default: "" (not given).
 %
@@ -70,15 +70,16 @@ function [eventRows, aux] = readEventList(fileName, options)
 %     'TimeFormat' - string, 1x1
 %                Representation of the time column.
 %                Options: "mjd" (an [N x 2] integer MJD and seconds of
-%                day) | "datetime" ([N x 1] datetime on the GPS scale).
-%                "gpsns", offered by the other readers, is not offered.
+%                day) | "datetime" ([N x 1] datetime on the GPS scale) |
+%                "gpsns" ([N x 1] int64 GPS nanoseconds past 2000-01-01
+%                12:00:00, as the other readers; since 6.0.0).
 %                Default: "mjd".
 %
 %   OUTPUT
 %     eventRows - table, [N x 8]
 %                One row per event, in file order; N = rows kept.
 %                Variables:
-%                  time       double [N x 2] or datetime [N x 1]
+%                  time       double [N x 2], datetime or int64 [N x 1]
 %                  satellite  string, "" for a TN-01a entry
 %                  key        string, the TN-01 key, "" for TN-01a
 %                  values     cell, the TN-01 numeric values as a row
@@ -139,6 +140,11 @@ function [eventRows, aux] = readEventList(fileName, options)
 %       aux.unparsableLines.
 %
 %   ERRORS
+%     gracefoReading:options:<kind>
+%       an option is unknown (unknownName, with the nearest name), of the
+%       wrong class, size or range (badType, badSize, badRange), not admitted
+%       (notAllowed), or given with its deprecated alias (duplicateName);
+%       every problem of a call in one error (since 6.0.0)
 %     gracefoReading:path:notAbsolute
 %       fileName is neither absolute nor a bare file name on the
 %       MATLAB path (since 4.0.0; bare names since 4.1.0)
@@ -146,8 +152,6 @@ function [eventRows, aux] = readEventList(fileName, options)
 %       'ListType' is "auto" and the content matches neither list
 %     gracefoReading:readEventList:noEvents
 %       the file holds no parsable event at all
-%     gracefoReading:readEventList:conflictingOptions
-%       'ListType' and its deprecated alias 'Format' both given
 %
 %   WARNINGS
 %     gracefoReading:readEventList:unparsableLines
@@ -176,7 +180,7 @@ function [eventRows, aux] = readEventList(fileName, options)
 %   See also gracefoReading.readL1b, gracefoReading.findGaps,
 %            gracefoReading.decodeQualFlags
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -184,28 +188,15 @@ function [eventRows, aux] = readEventList(fileName, options)
 arguments
     fileName (1,1) string {gracefoReading.internal.mustBeFilePath(fileName, "exist")}
     % "" = not given, so that giving both names can be detected
-    options.ListType (1,1) string ...
-        {mustBeMember(options.ListType, ["","auto","soe","sce"])} = ""
-    options.Format (1,1) string ...            % deprecated alias of ListType
-        {mustBeMember(options.Format, ["","auto","soe","sce"])} = ""
-    options.Satellite (1,1) string = ""
-    options.TimeFormat (1,1) string ...
-        {mustBeMember(options.TimeFormat, ["mjd","datetime"])} = "mjd"
 end
+arguments (Repeating)
+    varargin
+end
+options = gracefoReading.internal.optionsEntry("readEventList", string.empty, varargin);
 fileName = gracefoReading.internal.resolveFilePath(fileName);   % a bare name on the path: its full path
 
-% 'Format' read like a file or number format; it names which LIST this is.
-if options.Format ~= ""
-    if options.ListType ~= ""
-        error('gracefoReading:readEventList:conflictingOptions', ...
-            ['''ListType'' and its deprecated alias ''Format'' were both ', ...
-             'given; pass ''ListType'' only.']);
-    end
-    options.ListType = options.Format;
-end
-if options.ListType == ""
-    options.ListType = "auto";
-end
+% 'Format' (deprecated since 2.6.0; it names which LIST this is) is an alias in the
+% schema: the engine maps it, warns, and refuses it together with ListType (duplicateName)
 
 txt = gracefoReading.internal.readTextMaybeGz(fileName);
 fileLines = splitlines(string(txt));
@@ -265,6 +256,11 @@ if options.TimeFormat == "datetime"
     [~, ~, mjdEpoch] = gracefoReading.internal.gpsSecondsToMjd(0, 0);
     tbl.time = gracefoReading.internal.formatEpoch(tbl.time, ...
         zeros(height(tbl), 1, 'int64'), "datetime", mjdEpoch);
+elseif options.TimeFormat == "gpsns"
+    % The int64 count of the other readers, formed by integer arithmetic from the
+    % integer MJD and the seconds of day rounded to the nanosecond (since 6.0.0).
+    tbl.time = gracefoReading.internal.formatEpoch(tbl.time, localGpsNs(tbl.time), ...
+        "gpsns", 51544);
 end
 eventRows = tbl;
 
@@ -357,6 +353,15 @@ end
 
 tbl = localTable(time(1:m,:), sat(1:m), key(1:m), vals(1:m), txt(1:m), ...
     disabled(1:m), false(m, 1), lineNo(1:m));
+end
+
+% ========================================================================
+function ns = localGpsNs(time)
+% GPS nanoseconds past 2000-01-01 12:00:00 (MJD 51544.5) from [integer MJD, seconds of day]:
+% whole days and the half day in int64, the seconds of day rounded to the nanosecond
+% (a double below 86400 resolves 1.5e-11 s, so a whole-nanosecond epoch is exact).
+ns = (int64(time(:, 1)) - int64(51544)) * int64(86400e9) - int64(43200e9) ...
+    + int64(round(time(:, 2) * 1e9));
 end
 
 % ========================================================================

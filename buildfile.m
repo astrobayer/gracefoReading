@@ -61,7 +61,7 @@ function plan = buildfile()
 %   See also runTest_gracefoReading, setup_gracefoReading, buildtool,
 %            gracefoReading.version
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

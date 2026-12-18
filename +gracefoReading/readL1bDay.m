@@ -55,7 +55,7 @@ function [data, file] = readL1bDay(day, satellite, varargin)
 %     opts - struct, 1x1
 %                Optional, before the name-value pairs (since 5.0.0):
 %                the options below as fields, some of them or all;
-%                typically the struct gracefoReading.options("readL1bDay")
+%                typically the struct gracefoReading.optionSet("readL1bDay")
 %                returns. A name-value pair overrides its field.
 %                Default: none (every option from its default).
 %
@@ -119,7 +119,7 @@ function [data, file] = readL1bDay(day, satellite, varargin)
 %
 %   ACCURACY AND LIMITATIONS
 %     - Changed in 5.0.0: the options are declared once, in a schema
-%       (gracefoReading.options, target "readL1bDay"). An unknown option
+%       (gracefoReading.optionSet, target "readL1bDay"). An unknown option
 %       is refused with the nearest name as a hint
 %       (gracefoReading:options:unknownName), a wrong value with
 %       gracefoReading:options:badType, :badSize, :badRange or
@@ -193,7 +193,7 @@ function [data, file] = readL1bDay(day, satellite, varargin)
 %   See also gracefoReading.poolFiles, gracefoReading.readL1b,
 %            gracefoReading.readL1bMulti, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-12-15
 %   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude (Fable 5.2)
@@ -205,8 +205,8 @@ end
 arguments (Repeating)
     varargin
 end
-% the options: declared once in +internal/optionsSchemas.m, completed and checked here
-options = gracefoReading.options("readL1bDay", varargin{:});
+% the options: declared once in private/optionsSchemas.m, completed and checked here
+options = gracefoReading.internal.optionsEntry("readL1bDay", string.empty, varargin);
 options.Products = reshape(options.Products, 1, []);
 
 d = localDay(day);

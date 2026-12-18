@@ -1,4 +1,4 @@
-function writeGroopsInstrument(fileName, time, data, options)
+function writeGroopsInstrument(fileName, time, data, varargin)
 %WRITEGROOPSINSTRUMENT  Export time and observations as a GROOPS ASCII instrument file.
 %
 %   SYNTAX
@@ -63,7 +63,7 @@ function writeGroopsInstrument(fileName, time, data, options)
 %     'Format' - string, 1x1
 %                (deprecated since 2.6.0, use 'NumberFormat') The same
 %                printf format under its old name. Giving both raises
-%                conflictingOptions.
+%                gracefoReading:options:duplicateName.
 %                Default: "" (not given).
 %
 %   OUTPUT
@@ -94,6 +94,11 @@ function writeGroopsInstrument(fileName, time, data, options)
 %       before export.
 %
 %   ERRORS
+%     gracefoReading:options:<kind>
+%       an option is unknown (unknownName, with the nearest name), of the
+%       wrong class, size or range (badType, badSize, badRange), not admitted
+%       (notAllowed), or given with its deprecated alias (duplicateName);
+%       every problem of a call in one error (since 6.0.0)
 %     gracefoReading:path:notAbsolute
 %       fileName is a relative path (since 4.0.0)
 %     gracefoReading:writeGroopsInstrument:sizeMismatch
@@ -101,8 +106,6 @@ function writeGroopsInstrument(fileName, time, data, options)
 %       not [N x 2]
 %     gracefoReading:writeGroopsInstrument:badTimeFormat
 %       time is int64 GPS nanoseconds, or a datetime with a TimeZone
-%     gracefoReading:writeGroopsInstrument:conflictingOptions
-%       'NumberFormat' and its deprecated alias 'Format' both given
 %     gracefoReading:writeGroopsInstrument:openFailed
 %       the output file could not be opened for writing
 %
@@ -118,7 +121,7 @@ function writeGroopsInstrument(fileName, time, data, options)
 %
 %   See also gracefoReading.readGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -127,25 +130,13 @@ arguments
     fileName (1,1) string {gracefoReading.internal.mustBeAbsolutePath}
     time
     data (:,:) double
-    options.TypeCode (1,1) double {mustBeInteger} = 0
-    options.Version (1,1) double {mustBeInteger} = 20200123
-    options.NumberFormat (1,1) string = ""  % "" = not given -> "%.16e"
-    options.Format (1,1) string = ""        % deprecated alias of NumberFormat
 end
-
-% 'Format' said nothing about WHAT it formats; kept as an alias. "" is "not
-% given" for both: an empty printf format is no meaningful value.
-if options.Format ~= ""
-    if options.NumberFormat ~= ""
-        error('gracefoReading:writeGroopsInstrument:conflictingOptions', ...
-            ['''NumberFormat'' and its deprecated alias ''Format'' were both ', ...
-             'given; pass ''NumberFormat'' only.']);
-    end
-    options.NumberFormat = options.Format;
+arguments (Repeating)
+    varargin
 end
-if options.NumberFormat == ""
-    options.NumberFormat = "%.16e";
-end
+options = gracefoReading.internal.optionsEntry("writeGroopsInstrument", string.empty, varargin);
+% 'Format' (deprecated since 2.6.0) is an alias in the schema: the engine maps it, warns,
+% and refuses it together with NumberFormat (duplicateName)
 
 % Both were refused before, with sizeMismatch (int64 has one column) or a
 % MATLAB error from mixing zoned and unzoned datetimes; named here.

@@ -45,7 +45,7 @@ classdef testPoolResolver < matlab.unittest.TestCase
 %     results = runtests('testPoolResolver');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-11-28
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

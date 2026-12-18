@@ -96,7 +96,7 @@ classdef testClassicProducts < matlab.unittest.TestCase
 %     results = runtests('testClassicProducts');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

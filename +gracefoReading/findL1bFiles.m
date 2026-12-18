@@ -1,4 +1,4 @@
-function [files, report] = findL1bFiles(archiveRoot, product, options)
+function [files, report] = findL1bFiles(archiveRoot, product, varargin)
 %FINDL1BFILES  Locate GRACE-FO L1B files in an archive by product and date.
 %
 %   SYNTAX
@@ -43,7 +43,7 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 %                over which missing days are reported. "yyyy-mm-dd" text
 %                is accepted as in gracefoReading.downloadL1b (since
 %                2.6.0).
-%                Default: [] (all dates found).
+%                Default: datetime.empty (all dates found).
 %
 %     'Satellite' - string, 1x1
 %                Satellite letter in the file name, compared
@@ -109,6 +109,11 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 %       returned; the caller decides which to keep.
 %
 %   ERRORS
+%     gracefoReading:options:<kind>
+%       an option is unknown (unknownName, with the nearest name), of the
+%       wrong class, size or range (badType, badSize, badRange), not admitted
+%       (notAllowed), or given with its deprecated alias (duplicateName);
+%       every problem of a call in one error (since 6.0.0)
 %     gracefoReading:findL1bFiles:unreadableArchive  an archive in the
 %                                     folder cannot be opened or holds
 %                                     no file (an empty result is not
@@ -147,7 +152,7 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 %   See also gracefoReading.readL1bMulti, gracefoReading.readL1b,
 %            gracefoReading.findGaps, gracefoReading.poolFiles
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -155,13 +160,11 @@ function [files, report] = findL1bFiles(archiveRoot, product, options)
 arguments
     archiveRoot (1,1) string {gracefoReading.internal.mustBeAbsolutePath, mustBeFolder}
     product (1,1) string
-    options.DateRange = datetime.empty
-    options.Satellite (1,1) string = ""
-    options.Release (1,1) string = "04"
-    options.Recursive (1,1) logical = true
-    options.DataPool (1,1) string = ""
 end
-
+arguments (Repeating)
+    varargin
+end
+options = gracefoReading.internal.optionsEntry("findL1bFiles", string.empty, varargin);
 options.DateRange = localDateRange(options.DateRange);
 % The name carries one letter ([A-Z] below), so a longer value - "GRACEC" of
 % TN-01, "GRACEFO-1" of ITSG - matched nothing and returned an empty list

@@ -1,0 +1,7 @@
+{
+ "downloadItsg": {"DateRange": ["datetime", "string"], "Transport": "data"},
+ "downloadL1a": {"DateRange": ["datetime", "string"], "Transport": "data"},
+ "downloadL1b": {"DateRange": ["datetime", "string"], "Transport": "data"},
+ "findItsgFiles": {"DateRange": ["datetime", "string"]},
+ "findL1bFiles": {"DateRange": ["datetime", "string"]}
+}

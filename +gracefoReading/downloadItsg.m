@@ -1,4 +1,4 @@
-function [report, summary] = downloadItsg(options)
+function [report, summary] = downloadItsg(varargin)
 %DOWNLOADITSG  Download TU Graz (ITSG) daily orbit products into the data pool.
 %
 %   SYNTAX
@@ -89,7 +89,8 @@ function [report, summary] = downloadItsg(options)
 %     'DateRange' - datetime | string | char, [1 x 1] | [1 x 2]
 %                One day or the first and last day (inclusive), as
 %                datetime (time of day ignored) or "yyyy-mm-dd" text.
-%                Default: [] (every day on the server).
+%                Default: datetime.empty (every day on the server;
+%                [] before 6.0.0, still accepted).
 %
 %     'DataPool' - string | char, 1x1
 %                Absolute path of the folder to fill, an existing
@@ -158,6 +159,11 @@ function [report, summary] = downloadItsg(options)
 %       DateRange limits the years read.
 %
 %   ERRORS
+%     gracefoReading:options:<kind>
+%       an option is unknown (unknownName, with the nearest name), of the
+%       wrong class, size or range (badType, badSize, badRange), not admitted
+%       (notAllowed), or given with its deprecated alias (duplicateName);
+%       every problem of a call in one error (since 6.0.0)
 %     gracefoReading:downloadItsg:listingFailed  an index page could not
 %                                                be read
 %     gracefoReading:downloadItsg:unparsableListing  an index page links
@@ -226,26 +232,21 @@ function [report, summary] = downloadItsg(options)
 %            gracefoReading.readItsgProductMulti,
 %            gracefoReading.readItsgProduct, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-12-05
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 %             (Claude Opus 5.5, 2026-12-05)
 
-arguments
-    options.Satellites string = ["GRACEFO-1", "GRACEFO-2"]
-    options.Products string {mustBeMember(options.Products, ["kinematicOrbit", ...
-        "covariance", "reducedDynamicOrbit", "attitude", ...
-        "nonConservativeForces"])} = "kinematicOrbit"
-    options.Mode (1,1) string {mustBeMember(options.Mode, ["update", "all"])} = "update"
-    options.DateRange = []
-    options.DataPool (1,1) string = ""
-    options.DryRun (1,1) logical = false
-    options.Timeout (1,1) double {mustBePositive} = 600
-    options.Verbose (1,1) logical = true
-    options.Transport = []
+arguments (Repeating)
+    varargin
 end
-
+[options, dataPairs] = gracefoReading.internal.optionsEntry( ...
+    "downloadItsg", ["Transport"], varargin);
+data = dataArguments(dataPairs{:});
+for name = string(fieldnames(data))'
+    options.(name) = data.(name);
+end
 [report, summary] = gracefoReading.internal.isdcDownload("ITSG", ...
     "downloadItsg", options);
 
@@ -254,4 +255,11 @@ report.satellite = extractBefore(report.set, "/");
 report.product = extractAfter(report.set, "/");
 report = report(:, ["file", "url", "day", "satellite", "product", ...
     "remoteModified", "bytes", "reason", "status", "message"]);
+end
+
+function data = dataArguments(data)
+% The data this function takes by name: what is no option (options standard, section 2).
+arguments
+    data.Transport = []
+end
 end

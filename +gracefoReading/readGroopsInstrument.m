@@ -1,4 +1,4 @@
-function [time, data, info] = readGroopsInstrument(fileName, options)
+function [time, data, info] = readGroopsInstrument(fileName, varargin)
 %READGROOPSINSTRUMENT  Read a GROOPS ASCII instrument file.
 %
 %   SYNTAX
@@ -135,6 +135,11 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %       line; a dialect with another comment marker is not read.
 %
 %   ERRORS
+%     gracefoReading:options:<kind>
+%       an option is unknown (unknownName, with the nearest name), of the
+%       wrong class, size or range (badType, badSize, badRange), not admitted
+%       (notAllowed), or given with its deprecated alias (duplicateName);
+%       every problem of a call in one error (since 6.0.0)
 %     gracefoReading:path:notAbsolute
 %       fileName is neither absolute nor a bare file name on the
 %       MATLAB path (since 4.0.0; bare names since 4.1.0)
@@ -164,16 +169,18 @@ function [time, data, info] = readGroopsInstrument(fileName, options)
 %
 %   See also gracefoReading.writeGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
     fileName (1,1) string {gracefoReading.internal.mustBeFilePath(fileName, "exist")}
-    options.TimeFormat (1,1) string ...
-        {mustBeMember(options.TimeFormat, ["mjd", "datetime", "gpsns"])} = "mjd"
 end
+arguments (Repeating)
+    varargin
+end
+options = gracefoReading.internal.optionsEntry("readGroopsInstrument", string.empty, varargin);
 fileName = gracefoReading.internal.resolveFilePath(fileName);   % a bare name on the path: its full path
 
 [timeMjd, timeNs, data, info] = ...

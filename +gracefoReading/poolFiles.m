@@ -1,4 +1,4 @@
-function files = poolFiles(product, day, options)
+function files = poolFiles(product, day, varargin)
 %POOLFILES  The files of a day of a product, taken from its archives in the pool.
 %
 %   SYNTAX
@@ -87,6 +87,11 @@ function files = poolFiles(product, day, options)
 %       assumed.
 %
 %   ERRORS
+%     gracefoReading:options:<kind>
+%       an option is unknown (unknownName, with the nearest name), of the
+%       wrong class, size or range (badType, badSize, badRange), not admitted
+%       (notAllowed), or given with its deprecated alias (duplicateName);
+%       every problem of a call in one error (since 6.0.0)
 %     gracefoReading:poolFiles:missingArchive     no archive of a day is
 %                                                 in the pool, or none
 %                                                 holds the pattern while
@@ -129,7 +134,7 @@ function files = poolFiles(product, day, options)
 %            gracefoReading.findL1bFiles, gracefoReading.readL1bMulti,
 %            gracefoReading.dataPool, gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-12-01
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -138,10 +143,11 @@ arguments
     product (1,1) string {mustBeMember(product, ...
         ["GRACEFO-L1B", "GRACEFO-L1A", "GRACE-L1B", "AEI-LRI1B"])}
     day
-    options.DataPool (1,1) string = ""
-    options.Pattern (1,1) string = "*"
 end
-
+arguments (Repeating)
+    varargin
+end
+options = gracefoReading.internal.optionsEntry("poolFiles", string.empty, varargin);
 days = localDays(day);
 if strlength(options.DataPool) == 0
     error('gracefoReading:poolFiles:dataPoolRequired', ...

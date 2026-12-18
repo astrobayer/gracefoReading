@@ -118,7 +118,7 @@ function writeGroopsInstrument(fileName, time, data, options)
 %
 %   See also gracefoReading.readGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v5.0.0
+%   Toolbox:  gracefoReading v5.0.1
 %   Created:  2026-08-01
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

@@ -62,7 +62,7 @@ classdef testRealData < matlab.unittest.TestCase
 %     results = runtests('testRealData');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v5.0.0
+%   Toolbox:  gracefoReading v5.0.1
 %   Created:  2026-08-01
 %   Updated:  2026-11-29
 %   Author:   Matthias Weigelt with support of Anthropic Claude

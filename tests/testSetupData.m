@@ -56,7 +56,7 @@ classdef testSetupData < matlab.unittest.TestCase
 %     results = runtests('testSetupData');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v5.0.0
+%   Toolbox:  gracefoReading v5.0.1
 %   Created:  2026-11-28
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

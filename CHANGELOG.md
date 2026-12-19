@@ -1,5 +1,13 @@
 # Changelog — gracefoReading
 
+## 6.0.2 — 2026-12-19
+
+PATCH: the user guide `docs/gracefoReading_Guide.pdf` is reproducible. `tools/generate_guide.py`
+dates it by the version's date in `Contents.m` (`SOURCE_DATE_EPOCH`, which reportlab takes for
+the creation date and the file identifier), and `tools/docs-requirements.txt` pins reportlab
+5.0.1. CI compares the rebuilt guide with the committed one byte for byte, as it does `html/`;
+before, the PDF changed on every build and was not compared. No function changes.
+
 ## 6.0.1 — 2026-12-19
 
 PATCH: the common entry helper `optionsEntry` 1.3.0 (ci-admin #69): a call that gives only

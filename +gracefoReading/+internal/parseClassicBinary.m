@@ -122,7 +122,7 @@ function [timeMjd, timeNs, obs, aux] = parseClassicBinary(bytes, fileName, timeV
 %            gracefoReading.internal.classicTypeWidth,
 %            gracefoReading.internal.readBytesMaybeGz
 %
-%   Toolbox:  gracefoReading v6.0.1
+%   Toolbox:  gracefoReading v6.0.2
 %   Created:  2026-09-22
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

@@ -71,12 +71,14 @@ jobs:
       script: |
         python3 -m venv "$RUNNER_TEMP/docs-venv"
         PY="$RUNNER_TEMP/docs-venv/Scripts/python"
-        "$PY" -m pip install --quiet --disable-pip-version-check reportlab
+        "$PY" -m pip install --quiet --disable-pip-version-check -r tools/docs-requirements.txt
         "$PY" tools/sourceIntegrity.py
         "$PY" tools/auditHelp.py
         "$PY" tools/generate_docs.py
-        # HTML must be byte-identical; the PDF is binary and timestamped
-        git diff --exit-code -- html/
+        # html/ and the guide must be byte-identical to what is committed: the
+        # guide is dated by Contents.m (SOURCE_DATE_EPOCH, 6.0.2) and built by
+        # the pinned reportlab, so a rebuild changes no byte unless its sources did
+        git diff --exit-code -- html/ docs/gracefoReading_Guide.pdf
       command: |
         runTest_gracefoReading('fast', 'Coverage', true, 'Exit', true);
 

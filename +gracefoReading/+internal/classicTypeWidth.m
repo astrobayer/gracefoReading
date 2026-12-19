@@ -48,7 +48,7 @@ function w = classicTypeWidth(typeName)
 %   See also gracefoReading.internal.classicLayout,
 %            gracefoReading.internal.parseClassicBinary
 %
-%   Toolbox:  gracefoReading v6.0.1
+%   Toolbox:  gracefoReading v6.0.2
 %   Created:  2026-12-03
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

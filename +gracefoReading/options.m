@@ -37,7 +37,7 @@ function varargout = options(target, varargin)
 %
 %   See also gracefoReading.optionSet
 %
-%   Toolbox:  gracefoReading v6.0.1
+%   Toolbox:  gracefoReading v6.0.2
 %   Created:  2026-12-18
 %   Updated:  2026-12-18
 %   Author:   Matthias Weigelt with support of Anthropic Claude

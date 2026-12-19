@@ -242,7 +242,7 @@ arguments (Repeating)
     varargin
 end
 [options, dataPairs] = gracefoReading.internal.optionsEntry( ...
-    "downloadItsg", ["Transport"], varargin);
+    "downloadItsg", "Transport", varargin);
 data = dataArguments(dataPairs{:});
 for dataName = string(fieldnames(data))'
     options.(dataName) = data.(dataName);

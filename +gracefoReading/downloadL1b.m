@@ -202,7 +202,7 @@ function [report, summary] = downloadL1b(varargin)
 arguments (Repeating)
     varargin
 end
-[options, dataPairs] = gracefoReading.internal.optionsEntry("downloadL1b", ["Transport"], varargin);
+[options, dataPairs] = gracefoReading.internal.optionsEntry("downloadL1b", "Transport", varargin);
 data = dataArguments(dataPairs{:});
 for dataName = string(fieldnames(data))'
     options.(dataName) = data.(dataName);

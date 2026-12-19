@@ -69,7 +69,7 @@ classdef testBatchTools < matlab.unittest.TestCase
 %     results = runtests('testBatchTools');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-09
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -268,7 +268,8 @@ classdef testBatchTools < matlab.unittest.TestCase
             gps = [0:10:50, 90:10:120]';
             t = [repmat(51544, numel(gps), 1), 43200 + gps];
             [gNew, sNew] = gracefoReading.findGaps(t, 'NominalInterval', 10);
-            [gOld, sOld] = gracefoReading.findGaps(t, 'NominalRate', 10);
+            [gOld, sOld] = testCase.verifyWarning(@() gracefoReading.findGaps(t, ...
+                'NominalRate', 10), 'gracefoReading:options:deprecatedName');   % 6.0.0
             testCase.verifyEqual(gOld, gNew);
             testCase.verifyEqual(sOld, sNew);
             testCase.verifyEqual(sNew.nominalInterval, 10);
@@ -285,7 +286,7 @@ classdef testBatchTools < matlab.unittest.TestCase
             t = [repmat(51544, 3, 1), (0:2)' * 5];
             testCase.verifyError(@() gracefoReading.findGaps(t, ...
                 'NominalInterval', 5, 'NominalRate', 5), ...
-                'gracefoReading:findGaps:conflictingOptions');
+                'gracefoReading:options:duplicateName');
         end
 
         function testFindL1bFilesDateRangeForms(testCase)
@@ -322,11 +323,13 @@ classdef testBatchTools < matlab.unittest.TestCase
                 ["2020-01-03", "2020-01-02"]);
             testCase.verifyEqual(fRev, fDt);
 
-            for bad = {"2020/01/02", ["2020-01-01", "2020-01-02", "2020-01-03"], ...
-                       738000}
+            for bad = {"2020/01/02", ["2020-01-01", "2020-01-02", "2020-01-03"]}
                 testCase.verifyError(@() gracefoReading.findL1bFiles(d, "ACT1B", ...
                     'DateRange', bad{1}), 'gracefoReading:findL1bFiles:badDateRange');
             end
+            % 6.0.0: a number is no date of either admitted class (datetime, text)
+            testCase.verifyError(@() gracefoReading.findL1bFiles(d, "ACT1B", ...
+                'DateRange', 738000), 'gracefoReading:options:badType');
         end
 
         function testFindL1bFilesRefusesLongSatellite(testCase)
@@ -425,7 +428,8 @@ classdef testBatchTools < matlab.unittest.TestCase
             fNew = fullfile(testCase.workDir, 'new.txt');
             fOld = fullfile(testCase.workDir, 'old.txt');
             gracefoReading.writeGroopsInstrument(fNew, t, data, 'NumberFormat', "%.6f");
-            gracefoReading.writeGroopsInstrument(fOld, t, data, 'Format', "%.6f");
+            testCase.verifyWarning(@() gracefoReading.writeGroopsInstrument(fOld, t, data, ...
+                'Format', "%.6f"), 'gracefoReading:options:deprecatedName');   % 6.0.0
             testCase.verifyEqual(fileread(fOld), fileread(fNew));
             testCase.verifyTrue(contains(fileread(fNew), " 1.500000 -2.500000"));
             % the default is unchanged
@@ -436,7 +440,7 @@ classdef testBatchTools < matlab.unittest.TestCase
             testCase.verifyEqual(fileread(fDef), fileread(fE16));
             testCase.verifyError(@() gracefoReading.writeGroopsInstrument(fNew, t, data, ...
                 'NumberFormat', "%.6f", 'Format', "%.6f"), ...
-                'gracefoReading:writeGroopsInstrument:conflictingOptions');
+                'gracefoReading:options:duplicateName');
         end
 
         function testGroopsWriterRefusesGpsnsAndZonedTime(testCase)
@@ -594,7 +598,7 @@ classdef testBatchTools < matlab.unittest.TestCase
             toks = "58849.5";
             f = testCase.writeRawGroops('opt.txt', toks, 1);
             testCase.verifyError(@() gracefoReading.readGroopsInstrument(f, ...
-                'TimeFormat', 'mjd2000'), 'MATLAB:validators:mustBeMember');
+                'TimeFormat', 'mjd2000'), 'gracefoReading:options:notAllowed');
         end
 
     end

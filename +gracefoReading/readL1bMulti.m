@@ -35,7 +35,7 @@ function [time, obs, aux] = readL1bMulti(fileNames, varargin)
 %     opts - struct, 1x1
 %                Optional, before the name-value pairs (since 5.0.0):
 %                the options below as fields, some of them or all;
-%                typically the struct gracefoReading.options("readL1b")
+%                typically the struct gracefoReading.optionSet("readL1b")
 %                returns. A name-value pair overrides its field.
 %                Default: none (every option from its default).
 %
@@ -106,7 +106,7 @@ function [time, obs, aux] = readL1bMulti(fileNames, varargin)
 %
 %   ACCURACY AND LIMITATIONS
 %     - Changed in 5.0.0: the options are declared once, in a schema
-%       (gracefoReading.options, target "readL1b"). An unknown option
+%       (gracefoReading.optionSet, target "readL1b"). An unknown option
 %       is refused with the nearest name as a hint
 %       (gracefoReading:options:unknownName), a wrong value with
 %       gracefoReading:options:badType, :badSize, :badRange or
@@ -175,7 +175,7 @@ function [time, obs, aux] = readL1bMulti(fileNames, varargin)
 %   See also gracefoReading.readL1b, gracefoReading.findL1bFiles,
 %            gracefoReading.findGaps
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -191,7 +191,7 @@ arguments (Repeating)
     varargin
 end
 % the options of readL1b, completed and checked once; every file gets the stamped struct
-options = gracefoReading.options("readL1b", varargin{:});
+options = gracefoReading.internal.optionsEntry("readL1b", string.empty, varargin);
 fileNames = gracefoReading.internal.resolveFilePath(fileNames);   % a bare name on the path: its full path
 
 fileNames = fileNames(:)';

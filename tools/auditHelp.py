@@ -49,7 +49,10 @@ TEST_SECTIONS = ['DESCRIPTION', 'COVERAGE']
 # Files carried word for word by every astrobayer toolbox (the common
 # options engine's test suite): they meet the standard except for the
 # toolbox's version stamp, which a file identical everywhere cannot hold.
-CARRIED = {'tOptionsEngine.m'}
+# The files of the common options standard carried word for word from ci-admin
+# (options/PINS.txt): they follow the standard's text, not this toolbox's help rules,
+# and are left out (the engine itself is private and not scanned).
+CARRIED = {'tOptionsEngine.m', 'tOptionsConformance.m', 'optionsEntry.m'}
 
 # entry line:  "    name - type, size"  or  "    'Option' - type, size"
 ENTRY_RE = re.compile(r"^%\s{4,6}('?[A-Za-z_][\w.']*'?)\s+-\s+(.+)$")
@@ -166,7 +169,7 @@ def main():
         if not os.path.isdir(d):
             continue
         for f in sorted(os.listdir(d)):
-            if f.endswith('.m'):
+            if f.endswith('.m') and f not in CARRIED:
                 files.append(os.path.join(d, f))
     allprob = []
     for f in files:

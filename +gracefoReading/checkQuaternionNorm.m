@@ -1,4 +1,4 @@
-function [ok, stats] = checkQuaternionNorm(obs, aux, options)
+function [ok, stats] = checkQuaternionNorm(obs, aux, varargin)
 %CHECKQUATERNIONNORM  Verify unit norm of SCA1B attitude quaternions.
 %
 %   SYNTAX
@@ -83,6 +83,11 @@ function [ok, stats] = checkQuaternionNorm(obs, aux, options)
 %       describe the records that could be evaluated.
 %
 %   ERRORS
+%     gracefoReading:options:<kind>
+%       an option is unknown (unknownName, with the nearest name), of the
+%       wrong class, size or range (badType, badSize, badRange), not admitted
+%       (notAllowed), or given with its deprecated alias (duplicateName);
+%       every problem of a call in one error (since 6.0.0)
 %     gracefoReading:checkQuaternionNorm:columnsNotFound
 %       one of the four quaternion columns is absent from aux.obsNames,
 %       i.e. obs is not from an SCA1B-like product
@@ -100,7 +105,7 @@ function [ok, stats] = checkQuaternionNorm(obs, aux, options)
 %
 %   See also gracefoReading.readL1b, gracefoReading.decodeQualFlags
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -108,9 +113,11 @@ function [ok, stats] = checkQuaternionNorm(obs, aux, options)
 arguments
     obs (:,:) double
     aux (1,1) struct
-    options.Tolerance (1,1) double {mustBePositive} = 1e-6
 end
-
+arguments (Repeating)
+    varargin
+end
+options = gracefoReading.internal.optionsEntry("checkQuaternionNorm", string.empty, varargin);
 wanted = {'quatangle', 'quaticoeff', 'quatjcoeff', 'quatkcoeff'};
 cols = zeros(1, 4);
 for k = 1:4

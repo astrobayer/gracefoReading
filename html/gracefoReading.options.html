@@ -25,40 +25,21 @@ a { color: #06c; text-decoration: none; }
 a:hover { text-decoration: underline; }
 </style></head><body>
 <h1>gracefoReading.options</h1>
-<p class="purpose">The options of a gracefoReading function: complete, checked, stamped.</p>
+<p class="purpose">Renamed gracefoReading.optionSet (6.0.0); this alias warns and calls it.</p>
 <h2>Syntax</h2>
-<pre class="syntax">targets = gracefoReading.options()
-opts = gracefoReading.options(target)
-opts = gracefoReading.options(target, partial)
-opts = gracefoReading.options(target, partial, Name, Value, ...)
-opts = gracefoReading.options(target, Name, Value, ...)
-opts = gracefoReading.options(..., &quot;-check&quot;, &quot;resources&quot;)
-opts = gracefoReading.options(..., &quot;-save&quot;, file)
-opts = gracefoReading.options(target, &quot;-load&quot;, file)
-T = gracefoReading.options(target, &quot;-doc&quot;)</pre>
+<pre class="syntax">opts = gracefoReading.options(target, ...)</pre>
 <h2>Description</h2>
-<p>The single point of access to the options of the functions that take them through a schema (since 5.0.0: readL1b, readL1bMulti, readItsgProduct, readItsgProductMulti, readL1bDay). It returns the options of TARGET as one struct that is COMPLETE (every option is a field), CHECKED (names, class, size, admitted values, absolute paths, rules between options) and STAMPED (opts.meta).</p>
-<p>Each of those functions starts with this call, so each accepts name-value pairs as before, a struct of options (partial or complete), or a struct followed by name-value pairs that override it. The order of precedence, highest first: name-value pairs, the struct, the default.</p>
-<p>Use it directly to prepare the options once and pass them to many calls, to check them before a long run starts (every problem is reported in ONE error), to list them (&quot;-doc&quot;), or to keep them with a result (&quot;-save&quot;, &quot;-load&quot;).</p>
-<p>A struct with a valid stamp is returned unchanged; a struct edited after its completion is completed and checked again.</p>
+<p>The front of the options was called options until 5.0.1. Since 6.0.0 it is gracefoReading.optionSet, as in every astrobayer toolbox (the options standard, ci-admin docs/OPTIONS_STANDARD.md, R3: Windows file names ignore case, so a function file options cannot sit beside a class file Options). This alias stays for one MAJOR release: it warns once per call and returns what optionSet returns.</p>
 <h2>Input Arguments</h2>
-<table class="args"><tr><th>Name</th><th>Type</th><th>Size</th><th>Description</th><th>Options</th><th>Default</th></tr><tr><td class="mono">target</td><td>string | char | struct</td><td>1x1</td><td>The option set: &quot;readL1b&quot; (also readL1bMulti), &quot;readItsgProduct&quot; (also readItsgProductMulti) or &quot;readL1bDay&quot;. Omitted or &quot;&quot;: the targets are returned. A schema struct is taken as it is (tests, pipelines).</td><td></td><td class="mono"></td></tr><tr><td class="mono">partial</td><td>struct</td><td>1x1</td><td>Options given so far; may be empty, partial or a struct this function returned.</td><td></td><td class="mono"></td></tr><tr><td class="mono">varargin</td><td>cell</td><td>1xN</td><td>Name-value pairs: an option of the target and its value, or one of the flags: &quot;-check&quot;, &quot;static&quot; | &quot;resources&quot; &quot;resources&quot; also requires that an input folder exists and that an output folder or its parent exists; &quot;-promised&quot;, paths paths taken as existing by the &quot;resources&quot; check (a stage of a pipeline will write them); &quot;-save&quot;, file write the complete options as JSON; &quot;-load&quot;, file read them from such a file; &quot;-doc&quot; (no value) the table of the options.</td><td></td><td class="mono"></td></tr></table>
+<table class="args"><tr><th>Name</th><th>Type</th><th>Size</th><th>Description</th><th>Options</th><th>Default</th></tr><tr><td class="mono">target</td><td>string | char | struct</td><td>1x1</td><td>As gracefoReading.optionSet. Optional.</td><td></td><td class="mono"></td></tr><tr><td class="mono">varargin</td><td>cell</td><td>1xN</td><td>As gracefoReading.optionSet.</td><td></td><td class="mono"></td></tr></table>
 <h2>Output Arguments</h2>
-<table class="args"><tr><th>Name</th><th>Type</th><th>Size</th><th>Description</th><th>Options</th><th>Default</th></tr><tr><td class="mono">opts</td><td>struct</td><td>1x1</td><td>The complete options in the schema&#x27;s order, and meta with target, schemaVersion, engine, level (&quot;static&quot; | &quot;resources&quot;), assumed (the options taken from their defaults) and hash (SHA-256 of the options&#x27; canonical text).</td><td></td><td class="mono"></td></tr><tr><td class="mono">targets</td><td>string</td><td>1xN</td><td>The targets, when no target is given.</td><td></td><td class="mono"></td></tr><tr><td class="mono">T</td><td>table</td><td>[N x 6]</td><td>With &quot;-doc&quot;: Name, Class, Size, Default, Kind, Description; printed when no output is asked for.</td><td></td><td class="mono"></td></tr></table>
+<table class="args"><tr><th>Name</th><th>Type</th><th>Size</th><th>Description</th><th>Options</th><th>Default</th></tr><tr><td class="mono">varargout</td><td>struct | string | table</td><td>1x1 | 1xN | [N x 6]</td><td>As gracefoReading.optionSet.</td><td></td><td class="mono"></td></tr></table>
 <h2>Accuracy and Limitations</h2><ul class="limits">
-<li>Only the functions named above take their options this way; the others keep their name-value arguments until a later release.</li>
-<li>Option names are exact and case-sensitive; an unknown name is refused with the nearest name as a hint.</li>
-<li>A stamped struct is not checked against the disk again: a folder removed after a &quot;resources&quot; check is not noticed.</li>
-<li>&quot;meta&quot; is a reserved field name.</li>
-<li>The stamp needs the JVM (java.security.MessageDigest).</li>
-<li>Changed in 5.0.0: a wrong value of an option of these functions raises gracefoReading:options:* instead of MATLAB&#x27;s validator identifiers (MATLAB:validators:mustBeMember, ...).</li>
+<li>Removed in 7.0.0.</li>
 </ul>
-<h2>Errors</h2><table class="args"><tr><th>Error identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:options:unknownTarget</td><td>no such target</td></tr><tr><td class="mono">gracefoReading:options:badCall</td><td>a name without a value, an unknown flag</td></tr><tr><td class="mono">gracefoReading:options:unknownName</td><td>no such option</td></tr><tr><td class="mono">gracefoReading:options:badType</td><td>wrong class</td></tr><tr><td class="mono">gracefoReading:options:badSize</td><td>wrong size</td></tr><tr><td class="mono">gracefoReading:options:badRange</td><td>outside its bounds, not an integer, NaN</td></tr><tr><td class="mono">gracefoReading:options:notAllowed</td><td>not one of the admitted values</td></tr><tr><td class="mono">gracefoReading:path:notAbsolute</td><td>a relative folder</td></tr><tr><td class="mono">gracefoReading:options:missingResource</td><td>&quot;resources&quot;: a folder is absent</td></tr><tr><td class="mono">gracefoReading:options:wrongTarget</td><td>a struct or file of another target</td></tr><tr><td class="mono">gracefoReading:options:cannotRead</td><td>, :cannotWrite   &quot;-load&quot;, &quot;-save&quot;</td></tr><tr><td class="mono">gracefoReading:readL1b:badTimeRange</td><td>&#x27;TimeRange&#x27; is not two finite, unzoned epochs</td></tr><tr><td class="mono">gracefoReading:readL1b:conflictingQualityOptions</td><td>&#x27;ApplyQualityFlags&#x27; with &#x27;QualityBitMask&#x27;</td></tr></table>
+<h2>Warnings</h2><table class="args"><tr><th>Warning identifier</th><th>Condition</th></tr><tr><td class="mono">gracefoReading:options:deprecatedFront</td><td>on every call</td></tr></table>
 <h2>Examples</h2>
-<p class="excap">the options of readL1b, with one changed</p>
-<pre class="example">opts = gracefoReading.options(&quot;readL1b&quot;, &#x27;TimeFormat&#x27;, &quot;gpsns&quot;)</pre>
-<p class="excap">the table of the options of the day file</p>
-<pre class="example">gracefoReading.options(&quot;readL1bDay&quot;, &quot;-doc&quot;)</pre>
-<h2>See Also</h2><p><a href="gracefoReading.readL1b.html"><code>gracefoReading.readL1b</code></a>, <a href="gracefoReading.readL1bMulti.html"><code>gracefoReading.readL1bMulti</code></a>, <a href="gracefoReading.readItsgProduct.html"><code>gracefoReading.readItsgProduct</code></a>, <a href="gracefoReading.readL1bDay.html"><code>gracefoReading.readL1bDay</code></a></p>
-<div class="footer">gracefoReading v5.0.1 &middot; 2026-12-18 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
+<pre class="example">opts = gracefoReading.optionSet(&quot;readL1b&quot;);   % instead of options</pre>
+<h2>See Also</h2><p><a href="gracefoReading.optionSet.html"><code>gracefoReading.optionSet</code></a></p>
+<div class="footer">gracefoReading v6.0.0 &middot; 2026-12-18 &middot; Matthias Weigelt with support of Anthropic Claude &middot; License: MIT &middot; Generated from the MATLAB help blocks &mdash; do not edit by hand.</div>
 </body></html>

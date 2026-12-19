@@ -1,4 +1,4 @@
-function [report, summary] = downloadL1b(options)
+function [report, summary] = downloadL1b(varargin)
 %DOWNLOADL1B  Download GRACE-FO Level-1B RL04 archives from ISDC into the data pool.
 %
 %   SYNTAX
@@ -51,7 +51,8 @@ function [report, summary] = downloadL1b(options)
 %     'DateRange' - datetime | string | char, [1 x 1] | [1 x 2]
 %                One day or the first and last day (inclusive), as
 %                datetime (time of day ignored) or "yyyy-mm-dd" text.
-%                Default: [] (every day on the server).
+%                Default: datetime.empty (every day on the server;
+%                [] before 6.0.0, still accepted).
 %
 %     'Sets' - string | char, [1 x S]
 %                Only these sets, e.g. ["noLRI", "LRI"] or "ACX2".
@@ -127,6 +128,11 @@ function [report, summary] = downloadL1b(options)
 %       MATLAB's web preferences for a proxy.
 %
 %   ERRORS
+%     gracefoReading:options:<kind>
+%       an option is unknown (unknownName, with the nearest name), of the
+%       wrong class, size or range (badType, badSize, badRange), not admitted
+%       (notAllowed), or given with its deprecated alias (duplicateName);
+%       every problem of a call in one error (since 6.0.0)
 %     gracefoReading:downloadL1b:listingFailed   an index page of the
 %                                                server could not be read
 %     gracefoReading:downloadL1b:noListing       a page holds no index
@@ -188,22 +194,26 @@ function [report, summary] = downloadL1b(options)
 %   See also gracefoReading.downloadL1a, gracefoReading.poolFiles,
 %            gracefoReading.verifyDataPool, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-12-02
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
-arguments
-    options.Mode (1,1) string {mustBeMember(options.Mode, ["update", "all"])} = "update"
-    options.DateRange = []
-    options.Sets string = strings(1, 0)
-    options.DataPool (1,1) string = ""
-    options.DryRun (1,1) logical = false
-    options.Timeout (1,1) double {mustBePositive} = 600
-    options.Verbose (1,1) logical = true
-    options.Transport = []
+arguments (Repeating)
+    varargin
 end
-
+[options, dataPairs] = gracefoReading.internal.optionsEntry("downloadL1b", "Transport", varargin);
+data = dataArguments(dataPairs{:});
+for dataName = string(fieldnames(data))'
+    options.(dataName) = data.(dataName);
+end
 [report, summary] = gracefoReading.internal.isdcDownload("GRACEFO-L1B", ...
     "downloadL1b", options);
+end
+
+function data = dataArguments(data)
+% The data this function takes by name: what is no option (options standard, section 2).
+arguments
+    data.Transport = []
+end
 end

@@ -1,4 +1,4 @@
-function [files, report] = findItsgFiles(archiveRoot, product, options)
+function [files, report] = findItsgFiles(archiveRoot, product, varargin)
 %FINDITSGFILES  Locate ITSG product files in an archive by product and date.
 %
 %   SYNTAX
@@ -49,7 +49,7 @@ function [files, report] = findItsgFiles(archiveRoot, product, options)
 %                element is one day, and the time of day is ignored.
 %                "yyyy-mm-dd" text is accepted as in
 %                gracefoReading.downloadL1b (since 2.6.0).
-%                Default: [] (every date found).
+%                Default: datetime.empty (every date found).
 %
 %     'Satellite' - string, 1x1
 %                Satellite segment to keep, e.g. "GRACEFO-1". Compared
@@ -92,6 +92,11 @@ function [files, report] = findItsgFiles(archiveRoot, product, options)
 %       downloaded. It reports what is on disk, not what exists.
 %
 %   ERRORS
+%     gracefoReading:options:<kind>
+%       an option is unknown (unknownName, with the nearest name), of the
+%       wrong class, size or range (badType, badSize, badRange), not admitted
+%       (notAllowed), or given with its deprecated alias (duplicateName);
+%       every problem of a call in one error (since 6.0.0)
 %     gracefoReading:path:notAbsolute
 %       archiveRoot is a relative path (since 4.0.0)
 %     gracefoReading:findItsgFiles:badDateRange
@@ -116,7 +121,7 @@ function [files, report] = findItsgFiles(archiveRoot, product, options)
 %   See also gracefoReading.readItsgProductMulti,
 %            gracefoReading.readItsgProduct, gracefoReading.findL1bFiles
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-09-14
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -124,11 +129,11 @@ function [files, report] = findItsgFiles(archiveRoot, product, options)
 arguments
     archiveRoot (1,1) string {gracefoReading.internal.mustBeAbsolutePath, mustBeFolder}
     product (1,1) string
-    options.DateRange = datetime.empty
-    options.Satellite (1,1) string = ""
-    options.Recursive (1,1) logical = true
 end
-
+arguments (Repeating)
+    varargin
+end
+options = gracefoReading.internal.optionsEntry("findItsgFiles", string.empty, varargin);
 options.DateRange = localDateRange(options.DateRange);
 
 if options.Recursive

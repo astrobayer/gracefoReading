@@ -1,5 +1,5 @@
 % GRACEFOREADING  GRACE-FO Level-1B ASCII data reading toolbox (+gracefoReading).
-% Version 5.0.1  2026-12-18
+% Version 6.0.0  2026-12-18
 %
 % Reading
 %   gracefoReading.readL1b               - Read one Level-1B product file (ASCII, binary, .gz).
@@ -45,8 +45,8 @@
 %   gracefoReading.checkQuaternionNorm   - Unit-norm sanity check for SCA1B quaternions.
 %   gracefoReading.writeGroopsInstrument - Export to GROOPS ASCII instrument format.
 %   gracefoReading.readGroopsInstrument  - Read GROOPS ASCII instrument files.
-%   gracefoReading.options               - The options of a function: complete, checked,
-%                                          stamped (the readers, since 5.0.0).
+%   gracefoReading.optionSet             - The options of a gracefoReading function: complete, checked, stamped.
+%   gracefoReading.options               - Renamed gracefoReading.optionSet (6.0.0); this alias warns and calls it.
 %   gracefoReading.version               - Toolbox version for programmatic checks.
 %
 % Use "doc gracefoReading.readL1b" for full reference pages, or
@@ -58,7 +58,7 @@
 % THR1B, MAS1B, MAG1B, AHK1B) are validated against real 2008 files in
 % BOTH the binary and the ASCII variant; see tests/testClassicProducts.m.
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

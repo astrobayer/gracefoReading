@@ -69,7 +69,7 @@ function [time, obs, aux] = readL1b(fileName, varargin)
 %     opts - struct, 1x1
 %                Optional, before the name-value pairs (since 5.0.0):
 %                the options below as fields, some of them or all;
-%                typically the struct gracefoReading.options("readL1b")
+%                typically the struct gracefoReading.optionSet("readL1b")
 %                returns. A name-value pair overrides its field.
 %                Default: none (every option from its default).
 %
@@ -197,7 +197,7 @@ function [time, obs, aux] = readL1b(fileName, varargin)
 %
 %   ACCURACY AND LIMITATIONS
 %     - Changed in 5.0.0: the options are declared once, in a schema
-%       (gracefoReading.options, target "readL1b"). An unknown option
+%       (gracefoReading.optionSet, target "readL1b"). An unknown option
 %       is refused with the nearest name as a hint
 %       (gracefoReading:options:unknownName), a wrong value with
 %       gracefoReading:options:badType, :badSize, :badRange or
@@ -356,7 +356,7 @@ function [time, obs, aux] = readL1b(fileName, varargin)
 %            gracefoReading.writeGroopsInstrument,
 %            gracefoReading.readGroopsInstrument, gracefoReading.version
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -367,8 +367,8 @@ end
 arguments (Repeating)
     varargin
 end
-% the options: declared once in +internal/optionsSchemas.m, completed and checked here
-options = gracefoReading.options("readL1b", varargin{:});
+% the options: declared once in private/optionsSchemas.m, completed and checked here
+options = gracefoReading.internal.optionsEntry("readL1b", string.empty, varargin);
 options.QualityBitMask = reshape(options.QualityBitMask, 1, []);
 options.ColumnNames = reshape(options.ColumnNames, 1, []);
 fileName = gracefoReading.internal.resolveFilePath(fileName);   % a bare name on the path: its full path

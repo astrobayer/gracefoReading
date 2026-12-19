@@ -39,10 +39,15 @@ classdef testDocConsistency < matlab.unittest.TestCase
 %     results = runtests('testDocConsistency');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude
+
+    properties (Constant)
+        % carried word for word from ci-admin (the options standard); judged there
+        Carried = {'optionsEntry', 'tOptionsEngine', 'tOptionsConformance'}
+    end
 
     properties
         codeDir
@@ -124,6 +129,7 @@ classdef testDocConsistency < matlab.unittest.TestCase
             for s = 1:numel(files)
                 [~, fname] = fileparts(files(s).name);
                 if strcmpi(fname, 'Contents'), continue; end
+                if any(strcmp(fname, testCase.Carried)), continue; end
                 blk = localHelpBlock(fileread(fullfile(files(s).folder, files(s).name)));
                 for r = 1:numel(required)
                     testCase.verifyTrue(contains(blk, ['%   ', required{r}]), ...
@@ -146,10 +152,10 @@ classdef testDocConsistency < matlab.unittest.TestCase
                 [~, fname] = fileparts(files(s).name);
                 blk = localHelpBlock(fileread(fullfile(files(s).folder, files(s).name)));
                 flat = regexprep(strrep(blk, '%', ' '), '\s+', ' ');
-                % tOptionsEngine is carried word for word by every astrobayer
-                % toolbox and cannot hold one toolbox's version (auditHelp CARRIED)
-                testCase.verifyTrue(contains(blk, ['gracefoReading v', v]) ...
-                    || strcmp(fname, 'tOptionsEngine'), ...
+                % the carried files of the options standard follow ci-admin's
+                % text, not this toolbox's rules (auditHelp CARRIED)
+                if any(strcmp(fname, testCase.Carried)), continue; end
+                testCase.verifyTrue(contains(blk, ['gracefoReading v', v]), ...
                     sprintf('%s.m: metadata block does not carry version %s', fname, v));
                 testCase.verifyTrue(contains(flat, ...
                     'Matthias Weigelt with support of Anthropic Claude'), ...

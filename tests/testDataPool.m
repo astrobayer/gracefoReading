@@ -56,7 +56,7 @@ classdef testDataPool < matlab.unittest.TestCase
 %     results = runtests('testDataPool');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v5.0.1
+%   Toolbox:  gracefoReading v6.0.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -436,12 +436,18 @@ classdef testDataPool < matlab.unittest.TestCase
             testCase.verifyEqual(strtrim(quiet), '', 'Verbose is false by default');
             loud = evalc('gracefoReading.verifyDataPool(d, ''Verbose'', true);');
             testCase.verifyTrue(contains(loud, "SHA256SUMS_2020-01.txt: 1 entry"));
+            % 6.0.0: the old name warns (gracefoReading:options:deprecatedName);
+            % checked here, then kept out of the printed output that is compared
+            testCase.verifyWarning(@() gracefoReading.verifyDataPool(d, 'Progress', false), ...
+                'gracefoReading:options:deprecatedName');
+            testCase.applyFixture(matlab.unittest.fixtures.SuppressedWarningsFixture( ...
+                'gracefoReading:options:deprecatedName'));
             old = evalc('gracefoReading.verifyDataPool(d, ''Progress'', true);');
             testCase.verifyEqual(old, loud, 'Progress is an alias of Verbose');
 
             testCase.verifyError(@() gracefoReading.verifyDataPool(d, ...
                 'Verbose', true, 'Progress', true), ...
-                'gracefoReading:verifyDataPool:conflictingOptions');
+                'gracefoReading:options:duplicateName');
         end
 
         function testOpenArchivesAndDeprecatedArchives(testCase)
@@ -463,7 +469,7 @@ classdef testDataPool < matlab.unittest.TestCase
             testCase.verifyEqual(s.numOk, 1);
             testCase.verifyError(@() gracefoReading.verifyDataPool(d, ...
                 'OpenArchives', true, 'Archives', true), ...
-                'gracefoReading:verifyDataPool:conflictingOptions');
+                'gracefoReading:options:duplicateName');
         end
 
         function testPathCaseFollowsTheOs(testCase)

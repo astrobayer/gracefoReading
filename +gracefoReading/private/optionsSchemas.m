@@ -447,5 +447,3 @@ elseif isdatetime(tr) && ~isempty(tr.TimeZone)
         """); they are read on the GPS time scale.";
 end
 end
-
-end

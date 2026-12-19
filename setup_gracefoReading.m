@@ -124,7 +124,7 @@ function setup_gracefoReading(options)
 %            gracefoReading.downloadL1b, gracefoReading.downloadL1a,
 %            gracefoReading.downloadItsg, savepath
 %
-%   Toolbox:  gracefoReading v6.0.2
+%   Toolbox:  gracefoReading v6.0.3
 %   Created:  2026-08-01
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

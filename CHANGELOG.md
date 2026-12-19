@@ -1,5 +1,14 @@
 # Changelog — gracefoReading
 
+## 6.0.3 — 2026-12-19
+
+PATCH: CI compares the user guide's document, not its bytes (`tools/pdfSame.py`: every object's
+dictionary and inflated stream, the trailer without its identifier). The guide's bytes are
+reproducible on one machine (6.0.2), but reportlab deflates with the zlib of the Python that runs
+it, and zlib-ng and classic zlib write different bytes for the same content: the byte check of
+6.0.2 passed on A8 by chance and failed for referenceSystem's manual the same day. No function
+changes.
+
 ## 6.0.2 — 2026-12-19
 
 PATCH: the user guide `docs/gracefoReading_Guide.pdf` is reproducible. `tools/generate_guide.py`

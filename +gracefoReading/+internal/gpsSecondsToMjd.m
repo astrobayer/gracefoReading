@@ -72,7 +72,7 @@ function [timeMjd, timeNs, mjdEpoch] = gpsSecondsToMjd(intSeconds, fracSeconds)
 %            gracefoReading.internal.parseDataSection,
 %            gracefoReading.internal.formatEpoch
 %
-%   Toolbox:  gracefoReading v6.0.2
+%   Toolbox:  gracefoReading v6.0.3
 %   Created:  2026-09-22
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

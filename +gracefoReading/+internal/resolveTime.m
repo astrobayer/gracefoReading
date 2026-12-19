@@ -106,7 +106,7 @@ function [timeColIdx, timeVarUsed, fracScale] = resolveTime(varNames, varAttrs, 
 %   See also gracefoReading.readL1b, gracefoReading.internal.parseDataSection,
 %            gracefoReading.internal.parseTimeVariableOption
 %
-%   Toolbox:  gracefoReading v6.0.2
+%   Toolbox:  gracefoReading v6.0.3
 %   Created:  2026-08-01
 %   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude

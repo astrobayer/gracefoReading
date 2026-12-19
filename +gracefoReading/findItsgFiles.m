@@ -121,7 +121,7 @@ function [files, report] = findItsgFiles(archiveRoot, product, varargin)
 %   See also gracefoReading.readItsgProductMulti,
 %            gracefoReading.readItsgProduct, gracefoReading.findL1bFiles
 %
-%   Toolbox:  gracefoReading v6.0.2
+%   Toolbox:  gracefoReading v6.0.3
 %   Created:  2026-09-14
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

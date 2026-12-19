@@ -79,7 +79,7 @@ function [pool, source] = dataPool(varargin)
 %   See also setup_gracefoReading, gracefoReading.poolFiles,
 %            gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v6.0.2
+%   Toolbox:  gracefoReading v6.0.3
 %   Created:  2026-11-28
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

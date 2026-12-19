@@ -1,5 +1,5 @@
 % GRACEFOREADING  GRACE-FO Level-1B ASCII data reading toolbox (+gracefoReading).
-% Version 6.0.0  2026-12-18
+% Version 6.0.1  2026-12-19
 %
 % Reading
 %   gracefoReading.readL1b               - Read one Level-1B product file (ASCII, binary, .gz).
@@ -58,7 +58,7 @@
 % THR1B, MAS1B, MAG1B, AHK1B) are validated against real 2008 files in
 % BOTH the binary and the ASCII variant; see tests/testClassicProducts.m.
 %
-%   Toolbox:  gracefoReading v6.0.0
+%   Toolbox:  gracefoReading v6.0.1
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

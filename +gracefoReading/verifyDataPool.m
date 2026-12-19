@@ -231,7 +231,7 @@ function [report, summary] = verifyDataPool(folder, varargin)
 %            gracefoReading.readL1b, gracefoReading.poolFiles,
 %            gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v6.0.0
+%   Toolbox:  gracefoReading v6.0.1
 %   Created:  2026-09-22
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

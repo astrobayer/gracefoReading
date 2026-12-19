@@ -39,7 +39,7 @@ classdef testDocConsistency < matlab.unittest.TestCase
 %     results = runtests('testDocConsistency');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v6.0.0
+%   Toolbox:  gracefoReading v6.0.1
 %   Created:  2026-08-01
 %   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude

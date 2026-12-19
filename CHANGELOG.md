@@ -1,5 +1,11 @@
 # Changelog — gracefoReading
 
+## 6.0.1 — 2026-12-19
+
+PATCH: the common entry helper `optionsEntry` 1.3.0 (ci-admin #69): a call that gives only
+small name-value pairs, or only a stamped options struct, is answered from a memo of what the
+engine returned for the same input. No result changes.
+
 ## 6.0.0 — 2026-12-18
 
 MAJOR: every option through the common options engine, as in every astrobayer toolbox

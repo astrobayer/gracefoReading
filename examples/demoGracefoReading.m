@@ -37,7 +37,7 @@
 %   See also gracefoReading.readL1b, gracefoReading.findGaps,
 %            gracefoReading.findL1bFiles
 %
-%   Toolbox:  gracefoReading v6.0.2
+%   Toolbox:  gracefoReading v6.0.3
 %   Created:  2026-08-01
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

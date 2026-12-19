@@ -75,10 +75,11 @@ jobs:
         "$PY" tools/sourceIntegrity.py
         "$PY" tools/auditHelp.py
         "$PY" tools/generate_docs.py
-        # html/ and the guide must be byte-identical to what is committed: the
-        # guide is dated by Contents.m (SOURCE_DATE_EPOCH, 6.0.2) and built by
-        # the pinned reportlab, so a rebuild changes no byte unless its sources did
-        git diff --exit-code -- html/ docs/gracefoReading_Guide.pdf
+        # html/ must be byte-identical to what is committed; the guide (dated by
+        # Contents.m, built by the pinned reportlab) must hold the same document:
+        # its deflate bytes follow the runner's zlib (tools/pdfSame.py, 6.0.3)
+        git diff --exit-code -- html/
+        "$PY" tools/pdfSame.py docs/gracefoReading_Guide.pdf --git docs/gracefoReading_Guide.pdf
       command: |
         runTest_gracefoReading('fast', 'Coverage', true, 'Exit', true);
 

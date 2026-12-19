@@ -56,7 +56,7 @@ function idx = parseTimeVariableOption(timeVariable, varNames, listName)
 %   See also gracefoReading.readL1b, gracefoReading.internal.resolveTime,
 %            gracefoReading.internal.parseClassicBinary
 %
-%   Toolbox:  gracefoReading v6.0.2
+%   Toolbox:  gracefoReading v6.0.3
 %   Created:  2026-12-03
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

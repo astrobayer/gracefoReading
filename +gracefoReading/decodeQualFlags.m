@@ -83,7 +83,7 @@ function [bits, report] = decodeQualFlags(aux, flagName)
 %
 %   See also gracefoReading.readL1b, gracefoReading.readL1bMulti
 %
-%   Toolbox:  gracefoReading v6.0.1
+%   Toolbox:  gracefoReading v6.0.2
 %   Created:  2026-08-01
 %   Updated:  2026-09-27
 %   Author:   Matthias Weigelt with support of Anthropic Claude

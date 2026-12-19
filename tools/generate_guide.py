@@ -19,6 +19,7 @@ Usage: python3 tools/generate_guide.py   (needs reportlab)
 Matthias Weigelt with support of Anthropic Claude
 2026-08-14.
 """
+import datetime
 import json
 import os
 import re
@@ -192,6 +193,14 @@ def build(tb=None):
     names = [n for n in order if n in files] + [n for n in files if n not in order]
     docs = [parse_file(os.path.join(PKG, n + ".m")) for n in names]
     release = re.sub(r'\s+or later$', '', tb["matlabRelease"])
+    # Reproducible bytes (6.0.2): reportlab takes the PDF's creation date and
+    # its /ID from SOURCE_DATE_EPOCH. Set it to the version's date in
+    # Contents.m, so the same tree and the same reportlab
+    # (tools/docs-requirements.txt) give the same file and CI can compare it
+    # byte for byte (git diff), as it does html/. A caller's value wins.
+    os.environ.setdefault("SOURCE_DATE_EPOCH", str(int(
+        datetime.datetime.strptime(tb["date"], "%Y-%m-%d")
+        .replace(tzinfo=datetime.timezone.utc).timestamp())))
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     story = []

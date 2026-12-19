@@ -58,7 +58,7 @@ function [digest, reason] = fileDigest(fileName, algorithm)
 %   See also gracefoReading.verifyDataPool,
 %            gracefoReading.internal.contentHash
 %
-%   Toolbox:  gracefoReading v6.0.1
+%   Toolbox:  gracefoReading v6.0.2
 %   Created:  2026-09-22
 %   Updated:  2026-09-22
 %   Author:   Matthias Weigelt with support of Anthropic Claude

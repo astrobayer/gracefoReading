@@ -199,7 +199,7 @@ function [time, obs, aux] = readItsgProduct(fileName, varargin)
 %
 %   See also gracefoReading.readGroopsInstrument, gracefoReading.readL1b
 %
-%   Toolbox:  gracefoReading v6.0.1
+%   Toolbox:  gracefoReading v6.0.2
 %   Created:  2026-09-14
 %   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude

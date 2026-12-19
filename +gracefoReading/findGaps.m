@@ -136,7 +136,7 @@ function [gaps, stats] = findGaps(time, varargin)
 %
 %   See also gracefoReading.readL1b, gracefoReading.readL1bMulti
 %
-%   Toolbox:  gracefoReading v6.0.0
+%   Toolbox:  gracefoReading v6.0.1
 %   Created:  2026-08-01
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude

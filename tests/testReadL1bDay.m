@@ -45,7 +45,7 @@ classdef testReadL1bDay < matlab.unittest.TestCase
 %     results = runtests('testReadL1bDay');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v6.0.0
+%   Toolbox:  gracefoReading v6.0.1
 %   Created:  2026-12-15
 %   Updated:  2026-12-15
 %   Author:   Matthias Weigelt with support of Anthropic Claude (Fable 5.2)

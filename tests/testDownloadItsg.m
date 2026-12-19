@@ -53,7 +53,7 @@ classdef testDownloadItsg < matlab.unittest.TestCase
 %     results = runtests('testDownloadItsg');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v6.0.0
+%   Toolbox:  gracefoReading v6.0.1
 %   Created:  2026-12-05
 %   Updated:  2026-12-05
 %   Author:   Matthias Weigelt with support of Anthropic Claude

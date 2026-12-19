@@ -156,7 +156,7 @@ function [time, obs, aux] = readItsgProductMulti(fileNames, varargin)
 %   See also gracefoReading.findItsgFiles, gracefoReading.readItsgProduct,
 %            gracefoReading.readL1bMulti, gracefoReading.findGaps
 %
-%   Toolbox:  gracefoReading v6.0.0
+%   Toolbox:  gracefoReading v6.0.1
 %   Created:  2026-09-14
 %   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude

@@ -39,14 +39,14 @@ classdef testDocConsistency < matlab.unittest.TestCase
 %     results = runtests('testDocConsistency');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v6.0.3
+%   Toolbox:  gracefoReading v6.1.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-17
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
     properties (Constant)
         % carried word for word from ci-admin (the options standard); judged there
-        Carried = {'optionsEntry', 'tOptionsEngine', 'tOptionsConformance'}
+        Carried = {'optionsEntry', 'tOptionsEngine', 'tOptionsConformance', 'logbook', 'tLogbook'}
     end
 
     properties

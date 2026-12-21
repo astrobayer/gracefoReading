@@ -80,6 +80,13 @@ function results = runTest_gracefoReading(tier, options)
 %                a machine where the data must be there.
 %                Options: true | false. Default: false.
 %
+%     'FileID' - double, 1x1
+%                File identifier from fopen the printed lines also go
+%                to (ci-admin R8, logbook). Default: -1, none.
+%
+%     'ShowOnScreen' - logical, 1x1
+%                Print the lines on screen. Default: true.
+%
 %   OUTPUT
 %     results - matlab.unittest.TestResult, [1 x T]
 %                Result of every test executed. When 'Exit' is true the
@@ -138,7 +145,7 @@ function results = runTest_gracefoReading(tier, options)
 %   See also setup_gracefoReading, runtests, matlab.unittest.TestRunner,
 %            buildfile
 %
-%   Toolbox:  gracefoReading v6.0.3
+%   Toolbox:  gracefoReading v6.1.0
 %   Created:  2026-08-14
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -151,7 +158,11 @@ arguments
     options.Coverage (1,1) logical = false
     options.Exit (1,1) logical = false
     options.Strict (1,1) logical = false
+    options.FileID (1,1) double {mustBeInteger} = -1
+    options.ShowOnScreen (1,1) logical = true
 end
+say = @(varargin) gracefoReading.internal.logbook(sprintf(varargin{:}), ...
+    options.FileID, options.ShowOnScreen);                 % R8
 
 import matlab.unittest.TestRunner
 import matlab.unittest.TestSuite
@@ -192,21 +203,21 @@ if strlength(options.DataPool) > 0
 end
 pool = string(getenv('DATAPOOL'));
 
-fprintf('gracefoReading tests\n');
-fprintf('  toolbox root : %s\n', root);
-fprintf('  version      : %s\n', gracefoReading.version());
-fprintf('  MATLAB       : %s (%s)\n', version('-release'), computer);
+say('gracefoReading tests\n');
+say('  toolbox root : %s\n', root);
+say('  version      : %s\n', gracefoReading.version());
+say('  MATLAB       : %s (%s)\n', version('-release'), computer);
 
 suite = TestSuite.fromFolder(fullfile(root, 'tests'));
 if tier == "fast"
     suite = suite.selectIf(~HasTag('realdata') & ~HasTag('speed'));
 end
-fprintf('  tier         : %s (%d tests)\n', tier, numel(suite));
+say('  tier         : %s (%d tests)\n', tier, numel(suite));
 if tier == "deep"
     if strlength(pool) > 0
-        fprintf('  data folder  : %s\n', pool);
+        say('  data folder  : %s\n', pool);
     else
-        fprintf(['  data folder  : none (no ''DataPool'', no DATAPOOL): the tests that ', ...
+        say(['  data folder  : none (no ''DataPool'', no DATAPOOL): the tests that ', ...
             'need the full days are filtered;\n                 ', ...
             'setup_gracefoReading prints where the data come from\n']);
     end
@@ -214,7 +225,7 @@ end
 
 runner = TestRunner.withTextOutput('OutputDetail', 'Concise');
 if strlength(outDir) > 0
-    fprintf('  output dir   : %s\n', outDir);
+    say('  output dir   : %s\n', outDir);
     runner.addPlugin(XMLPlugin.producingJUnitFormat( ...
         fullfile(outDir, 'testresults.xml')));
 end
@@ -245,17 +256,18 @@ if options.Coverage
         end
     end
     if added
-        fprintf('  coverage     : %s\n', covFile);
+        say('  coverage     : %s\n', covFile);
     end
 end
 
 results = runner.run(suite);
 
 summary = table(results);
-disp(summary);
+gracefoReading.internal.logbook(formattedDisplayText(summary), options.FileID, ...
+    options.ShowOnScreen);                                        % R8
 nFail = nnz([results.Failed]);
 nInc  = nnz([results.Incomplete]);
-fprintf('Test summary (%s): %d passed, %d failed, %d incomplete, %.1f s total\n', ...
+say('Test summary (%s): %d passed, %d failed, %d incomplete, %.1f s total\n', ...
     tier, nnz([results.Passed]), nFail, nInc, sum([results.Duration]));
 
 failed = nFail > 0 || (options.Strict && nInc > 0);

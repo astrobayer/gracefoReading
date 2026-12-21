@@ -130,7 +130,7 @@ function varargout = optionSet(target, varargin)
 %   See also gracefoReading.internal.optionsEntry, gracefoReading.readL1b, gracefoReading.readL1bMulti,
 %            gracefoReading.readItsgProduct, gracefoReading.readL1bDay
 %
-%   Toolbox:  gracefoReading v6.0.3
+%   Toolbox:  gracefoReading v6.1.0
 %   Created:  2026-12-17
 %   Updated:  2026-12-18
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -142,7 +142,7 @@ if nargin < 1
 end
 out = optionsEngine(optionsSchemas(), "gracefoReading", target, varargin{:});
 if nargout == 0 && istable(out)
-    disp(out);
+    gracefoReading.internal.logbook(formattedDisplayText(out));   % R8
 else
     varargout{1} = out;
 end

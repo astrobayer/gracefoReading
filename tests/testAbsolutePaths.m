@@ -50,7 +50,7 @@ classdef testAbsolutePaths < matlab.unittest.TestCase
 %     results = runtests('testAbsolutePaths');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v6.0.3
+%   Toolbox:  gracefoReading v6.1.0
 %   Created:  2026-12-11
 %   Updated:  2026-12-11 (bare file names on the path, 4.1.0)
 %   Author:   Matthias Weigelt with support of Anthropic Claude

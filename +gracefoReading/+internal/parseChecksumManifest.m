@@ -78,7 +78,7 @@ function [entries, unparsable] = parseChecksumManifest(manifestFile)
 %   See also gracefoReading.verifyDataPool,
 %            gracefoReading.internal.fileDigest
 %
-%   Toolbox:  gracefoReading v6.0.3
+%   Toolbox:  gracefoReading v6.1.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude

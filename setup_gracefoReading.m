@@ -62,6 +62,13 @@ function setup_gracefoReading(options)
 %                not created, not stored, and nothing is written to it.
 %                Default: "" (print the instructions without a report).
 %
+%     'FileID' - double, 1x1
+%                File identifier from fopen the printed lines also go
+%                to (ci-admin R8, logbook). Default: -1, none.
+%
+%     'ShowOnScreen' - logical, 1x1
+%                Print the lines on screen. Default: true.
+%
 %   OUTPUT
 %     (none) - the MATLAB path is modified (and saved, see 'Save'), and
 %              the data instructions are printed
@@ -124,7 +131,7 @@ function setup_gracefoReading(options)
 %            gracefoReading.downloadL1b, gracefoReading.downloadL1a,
 %            gracefoReading.downloadItsg, savepath
 %
-%   Toolbox:  gracefoReading v6.0.3
+%   Toolbox:  gracefoReading v6.1.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -133,7 +140,11 @@ function setup_gracefoReading(options)
 arguments
     options.Save (1,1) logical = true
     options.DataPool (1,1) string = ""
+    options.FileID (1,1) double {mustBeInteger} = -1
+    options.ShowOnScreen (1,1) logical = true
 end
+say = @(varargin) gracefoReading.internal.logbook(sprintf(varargin{:}), ...
+    options.FileID, options.ShowOnScreen);                 % R8
 
 here = fileparts(mfilename('fullpath'));
 
@@ -167,17 +178,17 @@ if options.Save
 else
     how = 'this session only';
 end
-fprintf('gracefoReading v%s on path (%s).\n', gracefoReading.version(), how);
+say('gracefoReading v%s on path (%s).\n', gracefoReading.version(), how);
 
 % 4. data instructions
-localReport(pool);
+localReport(pool, options);
 
 % 5. what to do next
-fprintf('Try:\n');
-fprintf('  [t, acc, aux] = gracefoReading.readL1b("<absolute path of an ACT1B file>");\n');
-fprintf(['  f = gracefoReading.poolFiles("GRACEFO-L1B", "2020-01-01", ', ...
+say('Try:\n');
+say('  [t, acc, aux] = gracefoReading.readL1b("<absolute path of an ACT1B file>");\n');
+say(['  f = gracefoReading.poolFiles("GRACEFO-L1B", "2020-01-01", ', ...
     '''DataPool'', "<data folder>", ''Pattern'', "ACT1B_*_C_04.txt");\n']);
-fprintf('  results = runTest_gracefoReading("fast");\n');
+say('  results = runTest_gracefoReading("fast");\n');
 end
 
 % =========================================================================
@@ -243,19 +254,21 @@ end
 pool = given;
 end
 
-function localReport(pool)
+function localReport(pool, options)
 % Where each product comes from and where it is expected: the catalogue
 % (docs/DATA_POOL.md section 6), with [ok] or [missing] per product when
 % a data folder was given.
-fprintf('\nData. gracefoReading downloads nothing by itself and reads the\n');
-fprintf('files you name by absolute path. Collect them as follows and keep\n');
-fprintf('every file exactly as downloaded (not unpacked, not renamed).\n');
+say = @(varargin) gracefoReading.internal.logbook(sprintf(varargin{:}), ...
+    options.FileID, options.ShowOnScreen);                 % R8
+say('\nData. gracefoReading downloads nothing by itself and reads the\n');
+say('files you name by absolute path. Collect them as follows and keep\n');
+say('every file exactly as downloaded (not unpacked, not renamed).\n');
 if strlength(pool) > 0
-    fprintf('Report for the data folder %s\n', pool);
+    say('Report for the data folder %s\n', pool);
     root = pool;
 else
-    fprintf('<data folder> is any folder of your choice; pass its absolute path\n');
-    fprintf('as ''DataPool'' to this setup for a report on what it holds.\n');
+    say('<data folder> is any folder of your choice; pass its absolute path\n');
+    say('as ''DataPool'' to this setup for a report on what it holds.\n');
     root = "<data folder>";
 end
 for c = gracefoReading.internal.poolCatalogue()'
@@ -265,30 +278,30 @@ for c = gracefoReading.internal.poolCatalogue()'
     else
         heldIn = localHolds(pool, c);
         if strlength(heldIn) > 0
-            fprintf('  %-9s %s   %s\n', '[ok]', c.name, heldIn);
+            say('  %-9s %s   %s\n', '[ok]', c.name, heldIn);
             continue
         end
         mark = "[missing]";
     end
-    fprintf('  %-9s %s\n', mark, c.name);
-    fprintf('            from    %s\n', c.from);
+    say('  %-9s %s\n', mark, c.name);
+    say('            from    %s\n', c.from);
     for f = c.files
-        fprintf('            file    %s\n', f);
+        say('            file    %s\n', f);
     end
-    fprintf('            format  %s\n', localFormat(c));
+    say('            format  %s\n', localFormat(c));
     if strlength(c.unpack) > 0
-        fprintf('            then    %s\n', c.unpack);
+        say('            then    %s\n', c.unpack);
     end
-    fprintf('            to      %s\n', folder);
+    say('            to      %s\n', folder);
     if c.owner ~= "gracefoReading"
-        fprintf('            (documented by %s, section 6 of its docs/DATA_POOL.md)\n', c.owner);
+        say('            (documented by %s, section 6 of its docs/DATA_POOL.md)\n', c.owner);
     end
 end
-fprintf('Download functions, which run only when you call them:\n');
-fprintf('  gracefoReading.downloadL1b(''DataPool'', "<data folder>", ''DateRange'', ...)\n');
-fprintf('  gracefoReading.downloadL1a(''DataPool'', "<data folder>", ''DateRange'', ...)\n');
-fprintf('  gracefoReading.downloadItsg(''DataPool'', "<data folder>", ''DateRange'', ...)\n');
-fprintf('Details: docs/DATA_POOL.md section 6.\n\n');
+say('Download functions, which run only when you call them:\n');
+say('  gracefoReading.downloadL1b(''DataPool'', "<data folder>", ''DateRange'', ...)\n');
+say('  gracefoReading.downloadL1a(''DataPool'', "<data folder>", ''DateRange'', ...)\n');
+say('  gracefoReading.downloadItsg(''DataPool'', "<data folder>", ''DateRange'', ...)\n');
+say('Details: docs/DATA_POOL.md section 6.\n\n');
 end
 
 function txt = localFormat(c)

@@ -160,7 +160,7 @@ function [report, summary] = isdcDownload(product, caller, options)
 %            gracefoReading.internal.isdcTransport,
 %            gracefoReading.poolFiles, gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v6.0.3
+%   Toolbox:  gracefoReading v6.1.0
 %   Created:  2026-12-02
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -385,13 +385,15 @@ end
 
 function localPrintPlan(caller, where, options, first, last, listed, fetch)
 % The plan line: files listed, to download, volume.
+say = @(varargin) gracefoReading.internal.logbook(sprintf(varargin{:}), ...
+    options.FileID, options.ShowOnScreen);                 % R8
 n = height(listed);
 if isempty(options.DateRange)
     span = "all days";
 else
     span = string(first, 'yyyy-MM-dd') + " to " + string(last, 'yyyy-MM-dd');
 end
-fprintf(['%s: %d file(s) listed on %s (%s, Mode "%s"); ', ...
+say(['%s: %d file(s) listed on %s (%s, Mode "%s"); ', ...
     '%d to download (~%s), %d current.\n'], ...
     caller, n, where, span, options.Mode, nnz(fetch), ...
     localFormatBytes(sum(listed.sizeBytes(fetch))), nnz(~fetch));
@@ -401,6 +403,8 @@ function report = localFetchAll(report, listed, reason, fetch, transport, pool, 
         options, id)
 % Download the rows to fetch ("planned" under DryRun), one line each
 % when Verbose.
+say = @(varargin) gracefoReading.internal.logbook(sprintf(varargin{:}), ...
+    options.FileID, options.ShowOnScreen);                 % R8
 file = report.file;
 if options.DryRun
     report.status(fetch) = "planned";
@@ -412,7 +416,7 @@ else
     for j = 1:numel(idx)
         k = idx(j);
         if options.Verbose
-            fprintf('  [%d/%d] %s (%s, %s) ... ', j, numel(idx), listed.name(k), ...
+            say('  [%d/%d] %s (%s, %s) ... ', j, numel(idx), listed.name(k), ...
                 reason(k), listed.sizeText(k));
         end
         [fetched, bytes, msg] = localFetch(transport, report.url(k), file(k), ...
@@ -425,7 +429,7 @@ else
             report.message(k) = msg;
         end
         if options.Verbose
-            if fetched, fprintf('ok\n'); else, fprintf('FAILED: %s\n', msg); end
+            if fetched, say('ok\n'); else, say('FAILED: %s\n', msg); end
         end
     end
 end
@@ -433,6 +437,8 @@ end
 
 function summary = localSummary(report, reason, fetch, pool, clock0, caller, options, id)
 % The counts, the downloadFailed warning and the closing line.
+say = @(varargin) gracefoReading.internal.logbook(sprintf(varargin{:}), ...
+    options.FileID, options.ShowOnScreen);                 % R8
 n = height(report);
 failed = report.status == "failed";
 summary = struct('listed', n, 'new', nnz(reason == "new"), ...
@@ -448,7 +454,7 @@ if any(failed)
         report.message(failed), newline + "  "));
 end
 if options.Verbose && ~options.DryRun
-    fprintf('%s: %d downloaded (%s), %d failed, %d current, in %.0f s.\n', caller, ...
+    say('%s: %d downloaded (%s), %d failed, %d current, in %.0f s.\n', caller, ...
         summary.downloaded, localFormatBytes(summary.bytesDownloaded), summary.failed, ...
         summary.current, summary.seconds);
 end

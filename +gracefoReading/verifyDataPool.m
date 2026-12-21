@@ -99,6 +99,11 @@ function [report, summary] = verifyDataPool(folder, varargin)
 %                differs from downloadL1b/downloadL1a (true): a
 %                verification is usually run in a batch job.
 %                Options: true | false. Default: false.
+%     'FileID' - double, 1x1
+%                File identifier from fopen the printed lines also go
+%                to (ci-admin R8, logbook). Default: -1, none.
+%     'ShowOnScreen' - logical, 1x1
+%                Print the lines on screen. Default: true.
 %
 %     'Archives' - logical, 1x1
 %                Deprecated since 2.6.0, use 'OpenArchives'. Giving
@@ -231,7 +236,7 @@ function [report, summary] = verifyDataPool(folder, varargin)
 %            gracefoReading.readL1b, gracefoReading.poolFiles,
 %            gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v6.0.3
+%   Toolbox:  gracefoReading v6.1.0
 %   Created:  2026-09-22
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -266,7 +271,7 @@ manifests = localResolveManifests(poolFolder, options, caches);
 R = localNoRows();
 noJvm = false;
 for m = 1:numel(manifests)
-    [R, noJvm] = localVerifyManifest(R, manifests(m), manifests(m), "", ...
+    [R, noJvm] = localVerifyManifest(R, manifests(m), manifests(m), "", options, ...
         @(t) t, noJvm, verbose);
 end
 
@@ -363,8 +368,11 @@ else
 end
 end
 
-function [R, noJvm] = localVerifyManifest(R, mf, label, archive, show, noJvm, progress)
+function [R, noJvm] = localVerifyManifest(R, mf, label, archive, options, show, noJvm, ...
+    progress)
 % One row per entry of one manifest; names resolve against its folder.
+say = @(varargin) gracefoReading.internal.logbook(sprintf(varargin{:}), ...
+    options.FileID, options.ShowOnScreen);                 % R8
 base = string(fileparts(mf));
 [entries, badLines] = gracefoReading.internal.parseChecksumManifest(mf);
 if ~isempty(badLines)
@@ -374,7 +382,7 @@ if ~isempty(badLines)
         numel(badLines), label, strjoin(string(badLines), ', '));
 end
 if progress
-    fprintf('%s: %d entry/entries\n', label, numel(entries.name));
+    say('%s: %d entry/entries\n', label, numel(entries.name));
 end
 for e = 1:numel(entries.name)
     target = string(fullfile(base, strrep(entries.name(e), "/", filesep)));
@@ -446,7 +454,7 @@ for a = localArchives(poolFolder, options.Recursive, caches)'
     covered(end+1, 1) = localKey(a); %#ok<AGROW>
     innerAll = [innerAll; inner(:)]; %#ok<AGROW>
     for mf = inner(:)'
-        [R, noJvm] = localVerifyManifest(R, mf, show(mf), a, show, noJvm, verbose);
+        [R, noJvm] = localVerifyManifest(R, mf, show(mf), a, options, show, noJvm, verbose);
     end
     if options.ReportUnlisted
         rest = members(~ismember(localKey(members), ...

@@ -72,7 +72,7 @@ function [varNames, varAttrs] = parseHeaderVariables(headerLines)
 %            gracefoReading.internal.parseYamlProduct,
 %            gracefoReading.internal.variableFieldNames
 %
-%   Toolbox:  gracefoReading v6.0.3
+%   Toolbox:  gracefoReading v6.1.0
 %   Created:  2026-08-01
 %   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude

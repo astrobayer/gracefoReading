@@ -1,5 +1,17 @@
 # Changelog — gracefoReading
 
+## 6.1.0 — 2026-12-21
+
+MINOR: messaging (ci-admin `docs/OPTIONS_STANDARD.md` R8; the owner, 2026-12-21: "Adopt for all
+messaging in all repos the attached function for messaging. fileID and showOnScreen become
+Options in every function that prints messages on the screen"). Every message goes through
+`gracefoReading.internal.logbook`, carried word for word from ci-admin `options/` with
+`tests/tLogbook.m` and `tests/tOptionsConformance.m` 1.3.0. New options `FileID` (default -1,
+none) and `ShowOnScreen` (default true) on `downloadL1b`, `downloadL1a`, `downloadItsg`,
+`verifyDataPool` (their schemas), `setup_gracefoReading` and `runTest_gracefoReading` (their
+arguments blocks); `optionSet(target, "-doc")` prints its table through logbook. Nothing changes
+for a caller who gives neither.
+
 ## 6.0.3 — 2026-12-19
 
 PATCH: CI compares the user guide's document, not its bytes (`tools/pdfSame.py`: every object's

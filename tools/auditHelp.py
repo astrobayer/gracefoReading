@@ -52,7 +52,8 @@ TEST_SECTIONS = ['DESCRIPTION', 'COVERAGE']
 # The files of the common options standard carried word for word from ci-admin
 # (options/PINS.txt): they follow the standard's text, not this toolbox's help rules,
 # and are left out (the engine itself is private and not scanned).
-CARRIED = {'tOptionsEngine.m', 'tOptionsConformance.m', 'optionsEntry.m'}
+CARRIED = {'tOptionsEngine.m', 'tOptionsConformance.m', 'optionsEntry.m', 'logbook.m',
+           'tLogbook.m'}
 
 # entry line:  "    name - type, size"  or  "    'Option' - type, size"
 ENTRY_RE = re.compile(r"^%\s{4,6}('?[A-Za-z_][\w.']*'?)\s+-\s+(.+)$")

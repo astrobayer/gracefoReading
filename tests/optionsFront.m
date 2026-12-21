@@ -15,7 +15,7 @@ function front = optionsFront()
 %     No test of its own: tOptionsEngine calls it in its setup, so a
 %     wrong path or handle fails every test of that suite.
 %
-%   Toolbox:  gracefoReading v6.0.3
+%   Toolbox:  gracefoReading v6.1.0
 %   Created:  2026-12-17
 %   Updated:  2026-12-18
 %   Author:   Matthias Weigelt with support of Anthropic Claude

@@ -78,7 +78,7 @@ function entries = parseIsdcListing(html)
 %   See also gracefoReading.downloadL1a, gracefoReading.downloadL1b,
 %            gracefoReading.downloadItsg
 %
-%   Toolbox:  gracefoReading v6.0.3
+%   Toolbox:  gracefoReading v6.1.0
 %   Created:  2026-12-02
 %   Updated:  2026-12-05
 %   Author:   Matthias Weigelt with support of Anthropic Claude

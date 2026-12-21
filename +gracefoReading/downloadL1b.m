@@ -81,6 +81,11 @@ function [report, summary] = downloadL1b(varargin)
 %                volume), then one line per file downloaded and a
 %                closing summary line (no summary with DryRun).
 %                Default: true.
+%     'FileID' - double, 1x1
+%                File identifier from fopen the printed lines also go
+%                to (ci-admin R8, logbook). Default: -1, none.
+%     'ShowOnScreen' - logical, 1x1
+%                Print the lines on screen. Default: true.
 %
 %     'Transport' - struct, 1x1
 %                The HTTP operations, fields listing, head, get
@@ -194,7 +199,7 @@ function [report, summary] = downloadL1b(varargin)
 %   See also gracefoReading.downloadL1a, gracefoReading.poolFiles,
 %            gracefoReading.verifyDataPool, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v6.0.3
+%   Toolbox:  gracefoReading v6.1.0
 %   Created:  2026-12-02
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

@@ -46,7 +46,7 @@ classdef testDocConsistency < matlab.unittest.TestCase
 
     properties (Constant)
         % carried word for word from ci-admin (the options standard); judged there
-        Carried = {'optionsEntry', 'tOptionsEngine', 'tOptionsConformance'}
+        Carried = {'optionsEntry', 'tOptionsEngine', 'tOptionsConformance', 'logbook', 'tLogbook'}
     end
 
     properties

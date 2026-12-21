@@ -1,5 +1,7 @@
 # HANDOVER — gracefoReading
 
+**Revision 8.15 · 2026-12-21 · CI only, no version change: the pull-request job `local` runs on ci-actions v3.1.0 with `records-only: HANDOVER.md, CHANGELOG.md` and `actions: read` (the owner, 2026-12-19: "Do 1 to 5", item 2). A commit that changes only these two files since MATLAB last ran green on the pull request runs the static script (which still rebuilds and compares the guide, whose release table reads CHANGELOG.md) and skips MATLAB. No MATLAB test reads either file. First run at `96e2d4a`: the step ran, found no earlier green commit, MATLAB ran, green. The next commit, `f1f6f80` (this revision, HANDOVER only): static script green, both MATLAB steps skipped, the job green in 45 s.**
+
 **Revision 8.14 · 2026-12-19 · toolbox 6.0.2 → 6.0.3 on `claude/guide-document-compare`: CI compares the guide's document, not its bytes (`tools/pdfSame.py`); 6.0.2 was merged as PR #9 (`550ebda`), its byte check green on A8 at `06492c8`. No function changes; status in A.**
 
 **Revision 8.13 · 2026-12-19 · toolbox 6.0.1 → 6.0.2 on `claude/reproducible-guide`: the user guide PDF is reproducible (dated by `Contents.m` through `SOURCE_DATE_EPOCH`, reportlab pinned in `tools/docs-requirements.txt`), and CI compares it byte for byte as it does `html/` (the owner, 2026-12-19: "Do 1 to 5", item 5). No function changes; status in A.**

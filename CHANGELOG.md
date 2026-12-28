@@ -1,5 +1,12 @@
 # Changelog — gracefoReading
 
+## 6.1.1 — 2026-12-29
+
+PATCH: the Level-1 text reader converts its numbers 2 to 3 times faster (GNV1B of a day 4.7 to
+2.1 s, SCA1B 1.3 to 0.5 s). A column of plain decimal numbers goes through `double(string)`, any
+other token through `str2double` as before. No value changes: both read the nearest double, checked
+bit for bit on whole files and on the tokens where they could differ.
+
 ## 6.1.0 — 2026-12-21
 
 MINOR: messaging (ci-admin `docs/OPTIONS_STANDARD.md` R8; the owner, 2026-12-21: "Adopt for all

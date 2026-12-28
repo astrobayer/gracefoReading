@@ -63,7 +63,8 @@ function [timeMjd, timeNs, obs, aux] = parseDataSection(dataLines, dataLineNos, 
 %       states the exact bounds.
 %     - timeMjd is a double pair and therefore not bit-identical to
 %       timeNs; use timeNs where exactness matters.
-%     - Numeric conversion is str2double, i.e. nearest double.
+%     - Numeric conversion is str2double's, i.e. nearest double, bit for
+%       bit (gracefoReading.internal.tokensToDouble).
 %     - A column is classified as observation only if it is numeric and
 %       neither a time tag, char column, bit-string flag nor an "_id"
 %       identifier; products that break these naming conventions would
@@ -103,7 +104,7 @@ function [timeMjd, timeNs, obs, aux] = parseDataSection(dataLines, dataLineNos, 
 %   See also gracefoReading.readL1b, gracefoReading.internal.parseYamlProduct,
 %            gracefoReading.internal.parseClassicProduct
 %
-%   Toolbox:  gracefoReading v6.1.0
+%   Toolbox:  gracefoReading v6.1.1
 %   Created:  2026-08-01
 %   Updated:  2026-12-04
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -388,7 +389,7 @@ for k = 1:nVar
         data(:, k) = vals;
         continue
     end
-    vals(present) = str2double(colTok{k}(present));
+    vals(present) = gracefoReading.internal.tokensToDouble(colTok{k}(present));
     stillNaN = present & isnan(vals);
     litNaN = present & (strcmpi(colTok{k}, 'nan') | strcmpi(colTok{k}, 'nanf'));
     if any(stillNaN & ~litNaN)
@@ -411,7 +412,7 @@ function [timeMjd, timeNs, mjdEpoch] = localBuildTimeTags(data, isNumericCol, ..
 for c = timeColIdx
     tv = data(:, c);
     if ~isNumericCol(c)
-        tv = str2double(colTok{c});
+        tv = gracefoReading.internal.tokensToDouble(colTok{c});
     end
     bad = find(~isfinite(tv), 1);
     if ~isempty(bad)

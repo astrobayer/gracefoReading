@@ -145,7 +145,7 @@ function results = runTest_gracefoReading(tier, options)
 %   See also setup_gracefoReading, runtests, matlab.unittest.TestRunner,
 %            buildfile
 %
-%   Toolbox:  gracefoReading v6.1.0
+%   Toolbox:  gracefoReading v6.1.1
 %   Created:  2026-08-14
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

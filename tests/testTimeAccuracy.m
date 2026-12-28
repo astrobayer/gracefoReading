@@ -39,7 +39,7 @@ classdef testTimeAccuracy < matlab.unittest.TestCase
 %     results = runtests('testTimeAccuracy');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v6.1.0
+%   Toolbox:  gracefoReading v6.1.1
 %   Created:  2026-12-03
 %   Updated:  2026-12-03
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -51,6 +51,25 @@ classdef testTimeAccuracy < matlab.unittest.TestCase
     properties
         realDir string
         workDir string
+    end
+
+    methods (Test, TestTags = {'fast'})
+        function testTokensAreStr2doublesNumbers(tc)
+            % Oracle: str2double itself, compared as bits. Random numbers in
+            % the formats of the products, then text neither may read alike.
+            stream = RandStream('mt19937ar', 'Seed', 1);
+            x = randn(stream, 2e4, 1) .* 10 .^ randi(stream, [-320 300], 2e4, 1);
+            tokens = [compose('%.17g', x); compose('%.16e', x); compose('%.9f', ...
+                6.3e8 * rand(stream, 2e4, 1)); compose('%d', randi(stream, 1e9, 2e4, 1))];
+            odd = {'1e5e'; '--1'; '1-2'; '.'; '1.'; '.5'; '+4'; 'e5'; ''; '1e400'; '-0'; '1e-400'};
+            text = {'nan'; 'NaN'; 'inf'; '-Inf'; '0x1F'; '1i'; '1,000'; 'abc'; '1d3'};
+            for set = {tokens, odd, text, [tokens(1:3); text], cell(0, 1)}
+                is = gracefoReading.internal.tokensToDouble(set{1});
+                want = str2double(set{1});
+                tc.verifyEqual(typecast(is(:), 'uint64'), typecast(want(:), 'uint64'));
+                tc.verifySize(is, size(want));
+            end
+        end
     end
 
     methods (TestClassSetup)

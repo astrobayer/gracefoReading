@@ -27,6 +27,8 @@ classdef testRunTest < matlab.unittest.TestCase
 %     - the tier selection the runner applies: no fast test is tagged
 %       "realdata" or "speed", and the deep tier holds more tests than
 %       the fast one
+%     - a test file that gives no test is refused, by name and reason
+%       (gracefoReading.internal.checkTestFiles)
 %
 %   ACCURACY AND LIMITATIONS
 %     - A full run of either tier is not started here; the CI job is
@@ -38,7 +40,7 @@ classdef testRunTest < matlab.unittest.TestCase
 %     results = runtests('testRunTest');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v6.2.0
+%   Toolbox:  gracefoReading v6.2.1
 %   Created:  2026-12-11
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -129,6 +131,33 @@ classdef testRunTest < matlab.unittest.TestCase
         function testRelativeOutputDirRefused(testCase)
             testCase.verifyRefusedWithoutTrace('gracefoReading:path:notAbsolute', ...
                 "fast", 'OutputDir', "artifacts");
+        end
+
+        function testFileThatCannotBeReadRefused(testCase)
+            % By construction: a good file and a helper pass; a file with a
+            % syntax error and one without a test are named, the good one is not.
+            folder = testCase.workDir;
+            write = @(name, line) writelines( ...
+                ["classdef " + name + " < matlab.unittest.TestCase"
+                 "methods (Test)"; line; "end"; "end"], fullfile(folder, name + ".m"));
+            function check()
+                [~, suite] = evalc('matlab.unittest.TestSuite.fromFolder(folder)');
+                gracefoReading.internal.checkTestFiles(folder, suite);
+            end
+            write("tGood", "function one(t), t.verifyTrue(true); end");
+            writelines("x = 1;", fullfile(folder, "helper.m"));
+            testCase.verifyWarningFree(@check);
+            write("tBroken", "function one(t), t.verifyTrue(a = 1, 2); end");
+            testCase.verifyError(@check, 'gracefoReading:runTest:unreadable');
+            write("tNone", "");
+            try
+                check();
+            catch err
+                testCase.verifySubstring(err.message, '2 test file(s)');
+                testCase.verifySubstring(err.message, 'tBroken.m: ');
+                testCase.verifySubstring(err.message, 'tNone.m: it holds no test');
+                testCase.verifyFalse(contains(err.message, 'tGood'));
+            end
         end
 
         function testTiers(testCase)

@@ -195,7 +195,7 @@ function [report, summary] = downloadL1a(varargin)
 %   See also gracefoReading.downloadL1b, gracefoReading.poolFiles,
 %            gracefoReading.verifyDataPool, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v6.2.0
+%   Toolbox:  gracefoReading v6.2.1
 %   Created:  2026-12-02
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude

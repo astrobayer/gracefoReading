@@ -31,7 +31,7 @@ function values = tokensToDouble(tokens)
 %
 %   See also gracefoReading.internal.parseDataSection, str2double
 %
-%   Toolbox:  gracefoReading v6.2.0
+%   Toolbox:  gracefoReading v6.2.1
 %   Created:  2026-12-28
 %   Updated:  2026-12-28
 %   Author:   Matthias Weigelt with support of Anthropic Claude

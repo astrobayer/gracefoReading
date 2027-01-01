@@ -193,7 +193,7 @@ function [data, file] = readL1bDay(day, satellite, varargin)
 %   See also gracefoReading.poolFiles, gracefoReading.readL1b,
 %            gracefoReading.readL1bMulti, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v6.2.0
+%   Toolbox:  gracefoReading v6.2.1
 %   Created:  2026-12-15
 %   Updated:  2027-01-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude (Fable 5.2)

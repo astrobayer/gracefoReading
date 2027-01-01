@@ -148,7 +148,7 @@ function files = poolFiles(product, day, varargin)
 %            gracefoReading.findL1bFiles, gracefoReading.readL1bMulti,
 %            gracefoReading.dataPool, gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v6.2.0
+%   Toolbox:  gracefoReading v6.2.1
 %   Created:  2026-12-01
 %   Updated:  2027-01-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude

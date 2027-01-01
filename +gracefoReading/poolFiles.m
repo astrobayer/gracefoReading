@@ -61,6 +61,12 @@ function files = poolFiles(product, day, varargin)
 %                Default: "*" (every member of the day; nested
 %                archives themselves are never returned).
 %
+%     'Products' - string | char, 1xP
+%                Products to return, e.g. ["KBR1B" "LRI1B"]: the text before
+%                the first "_" of a file's name. It also decides what stays
+%                in the cache, see below.
+%                Default: "" (every product 'Pattern' matches).
+%
 %   OUTPUT
 %     files - string, [K x 1]
 %                Absolute paths of the extracted member files that
@@ -68,6 +74,14 @@ function files = poolFiles(product, day, varargin)
 %                of every day is present and none holds a match.
 %
 %   ACCURACY AND LIMITATIONS
+%     - Only what is asked for stays in the cache (6.2.0): the members of
+%       'Products', or of the product 'Pattern' begins with ("KBR1B_*"),
+%       and the small ones of an orbit and its ranging (ACC1B, ACH1B,
+%       ACT1B, GNV1B, KBR1B, LRI1B, MAS1B, SCA1B, THR1B). For GRACE-FO
+%       Level-1B that is a tenth of the 0.9 GB of a day. Another product
+%       is added when it is asked for. A call that names no product keeps
+%       the whole archive, and so does a cache made before 6.2.0 until it
+%       is deleted.
 %     - The first call for a day extracts its archives (seconds for a
 %       GRACE-FO Level-1B day of about 190 MB); later calls only list
 %       the cache. The cache is reused while the archive's size and
@@ -134,9 +148,9 @@ function files = poolFiles(product, day, varargin)
 %            gracefoReading.findL1bFiles, gracefoReading.readL1bMulti,
 %            gracefoReading.dataPool, gracefoReading.verifyDataPool
 %
-%   Toolbox:  gracefoReading v6.1.1
+%   Toolbox:  gracefoReading v6.2.0
 %   Created:  2026-12-01
-%   Updated:  2026-12-11
+%   Updated:  2027-01-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -175,7 +189,8 @@ for k = 1:numel(days)
     end
     found = strings(0, 1);
     for a = reshape(paths(present), 1, [])
-        folder = gracefoReading.internal.extractArchive(a, pool, "poolFiles");
+        folder = gracefoReading.internal.extractArchive(a, pool, "poolFiles", ...
+            localProducts(options));
         hits = dir(fullfile(folder, '**', options.Pattern));
         hits = hits(~[hits.isdir]);
         if isempty(hits)
@@ -184,6 +199,9 @@ for k = 1:numel(days)
         names = string({hits.name})';
         keep = ~endsWith(lower(names), archiveExt) & ...
             ~startsWith(names, ".gracefoReading-extracted");
+        if ~any(options.Products == "")
+            keep = keep & startsWith(names, options.Products + "_", 'IgnoreCase', true);
+        end
         if monthly
             keep = keep & contains(names, string(d, 'yyyy-MM-dd'));
         end
@@ -233,6 +251,19 @@ if isempty(days) || any(isnat(days))
         'day must name at least one day, each as a datetime or as "yyyy-mm-dd".');
 end
 days = unique(days);
+end
+
+function p = localProducts(options)
+% The products the cache must hold: 'Products', else the one 'Pattern' begins
+% with ("KBR1B_*": KBR1B); "" where neither names one, so that the whole archive
+% is kept.
+p = options.Products;
+if any(p == "")
+    p = string(regexp(options.Pattern, '^[A-Za-z0-9]+(?=_)', 'match', 'once'));
+    if ismissing(p)
+        p = "";
+    end
+end
 end
 
 function s = localCompose(pattern, d)

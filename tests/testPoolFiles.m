@@ -51,7 +51,7 @@ classdef testPoolFiles < matlab.unittest.TestCase
 %     results = runtests('testPoolFiles');
 %     disp(table(results));
 %
-%   Toolbox:  gracefoReading v6.1.1
+%   Toolbox:  gracefoReading v6.2.0
 %   Created:  2026-12-01
 %   Updated:  2026-12-02
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -121,6 +121,13 @@ classdef testPoolFiles < matlab.unittest.TestCase
             testCase.makeArchive(fullfile(testCase.year, ...
                 "gracefo_1B_2020-01-01_RL04.ascii.LRI.tgz"), [
                 "LRI/LRI1B_2020-01-01_Y_04.txt", "LRI1B_2020-01-01_Y_04.txt"]);
+        end
+
+        function p = cached(testCase)
+            % the products in the day's two cache folders
+            d = dir(fullfile(testCase.pool, "cache", "**", "*.txt"));
+            n = string({d.name});
+            p = unique(extractBefore(n(~startsWith(n, ".")), "_"));
         end
 
         function f = files(testCase, product, day, varargin)
@@ -374,6 +381,66 @@ classdef testPoolFiles < matlab.unittest.TestCase
             testCase.verifyFalse(isfile(sentinel), 'the old extraction was replaced');
             testCase.verifyFalse(isfile(fullfile(folder, "GNV1B_2020-01-01_C_04.txt")), ...
                 'no member of the old archive survives');
+        end
+
+        function testOnlyWhatIsAskedForStaysInTheCache(testCase)
+            % The disk of matthiaspc held 365 GB of extracted archives, 314 of
+            % them products nobody had asked for (HANDOVER, 2027-01-01). ACT1B is asked
+            % for: GNV1B stays as its companion, the camera's file does not.
+            testCase.makeArchive(fullfile(testCase.year, ...
+                "gracefo_1B_2020-01-01_RL04.ascii.noLRI.tgz"), [
+                "ACT1B_2020-01-01_C_04.txt", "ACT1B_2020-01-01_C_04.txt"
+                "GNV1B_2020-01-01_C_04.txt", "GNV1B_2020-01-01_C_04.txt"
+                "x/IMU1B_2020-01-01_C_04.txt", "text:of the gyros"
+                "x/AHK1B_2020-01-01_C_04.txt", "text:housekeeping"]);
+            testCase.makeArchive(fullfile(testCase.year, ...
+                "gracefo_1B_2020-01-01_RL04.ascii.LRI.tgz"), [
+                "LHK1B_2020-01-01_C_04.txt", "text:of the laser"
+                "LRI/LRI1B_2020-01-01_Y_04.txt", "LRI1B_2020-01-01_Y_04.txt"]);
+            f = testCase.files("GRACEFO-L1B", "2020-01-01", 'Pattern', "ACT1B_*");
+            testCase.verifyNumElements(f, 1);
+            testCase.verifyEqual(testCase.cached(), ["ACT1B" "GNV1B" "LRI1B"]);
+
+            % another product is added; what was there is not written again
+            old = dir(f);
+            g = testCase.files("GRACEFO-L1B", "2020-01-01", 'Products', ["imu1b" "ACT1B"]);
+            testCase.verifyEqual(sort(extractBefore(regexprep(g, '^.*[\\/]', ''), "_"))', ...
+                ["ACT1B" "IMU1B"]);
+            testCase.verifyEqual(string(fileread(g(contains(g, "IMU1B")))), "of the gyros");
+            testCase.verifyEqual(testCase.cached(), ["ACT1B" "GNV1B" "IMU1B" "LRI1B"]);
+            testCase.verifyEqual(dir(f).datenum, old.datenum);
+
+            % both are still known: a file put there by hand survives the next calls
+            sentinel = fullfile(fileparts(f), "GNV1B_sentinel.txt");
+            fclose(fopen(sentinel, 'w'));
+            testCase.files("GRACEFO-L1B", "2020-01-01", 'Pattern', "IMU1B_*");
+            testCase.files("GRACEFO-L1B", "2020-01-01", 'Pattern', "GNV1B_*");
+            testCase.verifyTrue(isfile(sentinel));
+            delete(sentinel);
+
+            % no product named: everything, and everything from then on
+            all = testCase.files("GRACEFO-L1B", "2020-01-01");
+            testCase.verifyNumElements(all, 6);
+            testCase.verifyEqual(testCase.cached(), ...
+                ["ACT1B" "AHK1B" "GNV1B" "IMU1B" "LHK1B" "LRI1B"]);
+            testCase.files("GRACEFO-L1B", "2020-01-01", 'Pattern', "ACT1B_*");
+            testCase.verifyNumElements(testCase.cached(), 6);
+        end
+
+        function testACacheMadeBeforeIsUsedAsItIs(testCase)
+            % The marker of 6.1.1 is the archive's size and time alone: everything is
+            % there, nothing is extracted again or deleted.
+            testCase.makeL1bDay();
+            f = testCase.files("GRACEFO-L1B", "2020-01-01");
+            folder = fileparts(f(contains(f, "ACT1B")));
+            marker = string(fileread(fullfile(folder, ".gracefoReading-extracted.txt")));
+            a = dir(fullfile(testCase.year, "*.noLRI.tgz"));
+            testCase.verifyEqual(marker, string(sprintf('bytes=%d\ndatenum=%.10f\n', ...
+                a.bytes, a.datenum)));
+            sentinel = fullfile(folder, "TIM1B_sentinel.txt");
+            fclose(fopen(sentinel, 'w'));
+            testCase.files("GRACEFO-L1B", "2020-01-01", 'Pattern', "ACT1B_*");
+            testCase.verifyTrue(isfile(sentinel));
         end
 
         function testCorruptArchiveIsRefused(testCase)

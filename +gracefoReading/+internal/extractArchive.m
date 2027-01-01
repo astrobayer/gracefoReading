@@ -1,8 +1,9 @@
-function [folder, members] = extractArchive(archive, pool, caller)
+function [folder, members] = extractArchive(archive, pool, caller, products)
 %EXTRACTARCHIVE  Extract a pool archive into the cache once, and list its members.
 %
 %   SYNTAX
 %     [folder, members] = gracefoReading.internal.extractArchive(archive, pool, caller)
+%     [folder, members] = gracefoReading.internal.extractArchive(archive, pool, caller, products)
 %
 %   DESCRIPTION
 %     SINGLE POINT OF ACCESS for opening an archive of the pool
@@ -27,6 +28,16 @@ function [folder, members] = extractArchive(archive, pool, caller)
 %     holds monthly .tgz files ends as one tree of members. The
 %     archive's internal folder structure is not assumed: callers find
 %     members by name, recursively.
+%
+%     ONLY WHAT IS ASKED FOR STAYS (6.2.0). With products the cache keeps
+%     the members of these products, and with them the small ones of an
+%     orbit and its ranging (localCompanions), so that reading a day opens
+%     its archive once. All other members are deleted before the folder is
+%     installed: a day of GRACE-FO Level-1B holds 0.9 GB, of which the
+%     orbit and the ranging are a tenth. The marker names the products kept. A product asked for later
+%     is added from the archive; members already there are never removed
+%     or replaced, so other callers can go on reading them. Without
+%     products everything is kept, as is a folder extracted before 6.2.0.
 %
 %     CONCURRENT CALLERS ARE SAFE (2.3.1, lgdToolbox F423). The archive
 %     is never extracted into the cache folder itself: each caller
@@ -57,13 +68,18 @@ function [folder, members] = extractArchive(archive, pool, caller)
 %                Name of the public function, used in the error
 %                identifier gracefoReading:<caller>:unreadableArchive.
 %                Required, positional.
+%     products - string, 1xP
+%                Products whose members stay in the cache, e.g. "KBR1B": the
+%                text before the first "_" of a member's name. "" keeps
+%                every member. Default: "". Optional, positional.
 %
 %   OUTPUT
 %     folder - string, 1x1
 %                The cache folder of the archive.
 %     members - string, [M x 1]
-%                Absolute paths of every extracted file (nested archives
-%                included, the marker excluded), sorted.
+%                Absolute paths of every file in the cache folder, sorted:
+%                every extracted file (nested archives included, the
+%                marker excluded); with products, of those kept.
 %
 %   ACCURACY AND LIMITATIONS
 %     - The reuse test is size and modification time, not a digest: an
@@ -95,15 +111,21 @@ function [folder, members] = extractArchive(archive, pool, caller)
 %   See also gracefoReading.poolFiles, gracefoReading.findL1bFiles,
 %            gracefoReading.verifyDataPool, untar, unzip
 %
-%   Toolbox:  gracefoReading v6.1.1
+%   Toolbox:  gracefoReading v6.2.0
 %   Created:  2026-12-01
-%   Updated:  2026-12-04
+%   Updated:  2027-01-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
     archive (1,1) string
     pool (1,1) string
     caller (1,1) string
+    products (1,:) string = ""
+end
+if any(products == "")
+    products = "";                                        % every member
+else
+    products = unique([upper(products), localCompanions()]);
 end
 
 idBad = "gracefoReading:" + caller + ":unreadableArchive";
@@ -117,7 +139,7 @@ stamp = sprintf('bytes=%d\ndatenum=%.10f\n', info(1).bytes, info(1).datenum);
 [primary, fallback] = localCacheFolders(archive, pool);
 folder = "";
 for cand = unique([primary, fallback], 'stable')
-    if localMarkerMatches(cand, stamp)
+    if localMarkerState(cand, stamp, products) == "match"
         folder = cand;
         break
     end
@@ -137,17 +159,15 @@ if folder == ""
     % F423: extract privately, then install by one rename
     [~, token] = fileparts(tempname);
     part = folder + ".part-" + token;
-    localExtract(archive, part, idBad);
-    fid = fopen(fullfile(part, localMarker()), 'w');
-    fwrite(fid, stamp, 'char');
-    fclose(fid);
-    localInstall(part, folder, stamp, token, idBad, archive);
+    localExtract(archive, part, idBad, products);
+    localWriteMarker(part, stamp, products, token);
+    localInstall(part, folder, stamp, token, idBad, archive, products);
 end
 members = localMembers(folder);
 end
 
 % ========================================================================
-function localInstall(part, folder, stamp, token, idBad, archive)
+function localInstall(part, folder, stamp, token, idBad, archive, products)
 % Rename the private extraction PART onto FOLDER, unless another caller
 % installed a matching one first. Every install is one rename of a complete
 % folder that already holds its marker, so an existing FOLDER without a
@@ -155,17 +175,20 @@ function localInstall(part, folder, stamp, token, idBad, archive)
 % renamed aside and removed - after the marker is read once more, since
 % another caller may have installed it a moment ago. The rename refuses an
 % existing target (localRename), so no caller's copy ever appears inside
-% another's folder. PART goes whatever happens.
+% another's folder. A FOLDER of the same archive that lacks some of PRODUCTS is
+% added to instead. PART goes whatever happens.
 cleanPart = onCleanup(@() localRemove(part));   % removes PART on every exit
 [~, leaf, ext] = fileparts(part);
 leaf = leaf + ext;
 for attempt = 1:8
-    % the four states of localMarkerState, each handled
-    switch localMarkerState(folder, stamp)
+    % the five states of localMarkerState, each handled
+    switch localMarkerState(folder, stamp, products)
         case "match"
             return
         case "unknown"
             pause(0.1);
+        case "lacking"
+            localAdd(part, folder, stamp, products, token);
         case "stale"
             localDiscardStale(folder, stamp, token, attempt);
         case "absent"
@@ -176,16 +199,73 @@ for attempt = 1:8
             end
     end
 end
-if localMarkerState(folder, stamp) ~= "match"
+if localMarkerState(folder, stamp, products) ~= "match"
     error(idBad, 'The extraction of "%s" could not be installed in %s.', archive, folder);
 end
+end
+
+function localAdd(part, folder, stamp, products, token)
+% Move the members of PART that FOLDER lacks into it, then name the products of
+% both in its marker. What is there stays untouched: another caller may be
+% reading it, and it is of the same archive. Two callers adding at once may
+% write the marker one over the other; the product it then misses is found
+% missing by the next call that asks for it, and added again.
+[~, kept] = localMarkerState(folder, stamp, products);
+for m = localMembers(part)'
+    target = folder + extractAfter(m, strlength(part));
+    if isfile(target)
+        continue
+    end
+    if ~isfolder(fileparts(target))
+        [~, ~] = mkdir(fileparts(target));
+    end
+    [~, ~] = movefile(m, target);        % refused when another caller was faster
+    if ~isfile(target)
+        return                            % not writable: localInstall reports it
+    end
+end
+if any(products == "")
+    kept = "";
+else
+    kept = union(kept, products);
+end
+localWriteMarker(folder, stamp, kept, token);
+end
+
+function localWriteMarker(folder, stamp, products, token)
+% The marker in one step, so that no caller reads half of it. Everything kept:
+% the stamp alone, as before 6.2.0.
+if ~any(products == "")
+    stamp = stamp + "kept=" + strjoin(products, ",") + newline;
+end
+new = fullfile(folder, localMarker() + "." + token);
+fid = fopen(new, 'w');
+if fid < 0
+    return                                % localInstall finds the marker unchanged
+end
+fwrite(fid, char(stamp), 'char');
+fclose(fid);
+[~, ~] = movefile(new, fullfile(folder, localMarker()), 'f');
+localDelete(new);
+end
+
+function localDelete(file)
+if isfile(file)
+    delete(file);
+end
+end
+
+function p = localCompanions()
+% What an orbit, its accelerations and its ranging are read from: together a
+% tenth of a day's archives.
+p = ["ACC1B", "ACH1B", "ACT1B", "GNV1B", "KBR1B", "LRI1B", "MAS1B", "SCA1B", "THR1B"];
 end
 
 function localDiscardStale(folder, stamp, token, attempt)
 % Rename a stale FOLDER aside and remove it, after reading its marker once
 % more: another caller may have installed it a moment ago.
 pause(0.05);
-if localMarkerState(folder, stamp) == "stale"
+if localMarkerState(folder, stamp, "") == "stale"
     aside = folder + ".old-" + token + "-" + attempt;
     if localRename(folder, aside)
         localRemove(aside);
@@ -240,14 +320,12 @@ elseif ~isfolder(to) && ~isfile(to)
 end
 end
 
-function tf = localMarkerMatches(folder, stamp)
-tf = localMarkerState(folder, stamp) == "match";
-end
-
-function state = localMarkerState(folder, stamp)
-% "absent" (no folder), "match", "stale" (no marker, or another archive's),
-% or "unknown" (the marker could not be read just now: another caller is
-% renaming the folder).
+function [state, kept] = localMarkerState(folder, stamp, products)
+% "absent" (no folder), "match", "lacking" (this archive's, but not all of
+% PRODUCTS were kept), "stale" (no marker, or another archive's), or "unknown"
+% (the marker could not be read just now: another caller is renaming the
+% folder). KEPT: the products the folder holds, "" for all.
+kept = "";
 if ~isfolder(folder)
     state = "absent";
     return
@@ -260,8 +338,20 @@ end
 state = "unknown";
 for k = 1:3
     try
-        if strcmp(fileread(m), stamp)
+        text = string(fileread(m));
+        if ~startsWith(text, stamp)
+            state = "stale";
+            return
+        end
+        rest = extractAfter(text, strlength(stamp));
+        if rest == ""
             state = "match";
+        elseif startsWith(rest, "kept=")
+            kept = split(strtrim(extractAfter(rest, "kept=")), ",")';
+            state = "lacking";
+            if all(ismember(products, kept))
+                state = "match";
+            end
         else
             state = "stale";
         end
@@ -294,7 +384,7 @@ delete(probe);
 tf = true;
 end
 
-function localExtract(archive, folder, idBad)
+function localExtract(archive, folder, idBad, products)
 % FOLDER is this caller's private, new folder; no member of an older
 % version of the archive can be in it.
 mkdir(folder);
@@ -320,6 +410,15 @@ end
 if isempty(localMembers(folder))
     localRemove(folder);
     error(idBad, 'The archive "%s" holds no file.', archive);
+end
+if any(products == "")
+    return
+end
+for m = localMembers(folder)'
+    [~, name, ext] = fileparts(m);
+    if ~any(startsWith(name + ext, products + "_", 'IgnoreCase', true))
+        delete(m);
+    end
 end
 end
 
@@ -353,7 +452,7 @@ end
 function m = localMembers(folder)
 d = dir(fullfile(folder, '**', '*'));
 d = d(~[d.isdir]);
-d = d(~strcmp({d.name}, localMarker()));
+d = d(~startsWith({d.name}, localMarker()));
 if isempty(d)
     m = strings(0, 1);
     return
@@ -373,6 +472,6 @@ end
 end
 
 function n = localMarker()
-% The marker that records which archive bytes the folder holds.
+% The marker that records which archive's bytes the folder holds, and of which products.
 n = '.gracefoReading-extracted.txt';
 end

@@ -41,7 +41,9 @@ function results = runTest_gracefoReading(tier, options)
 %     In batch mode the process must fail when tests fail, which
 %     MATLAB does not do by default; 'Exit' makes the function
 %     terminate the process with status 0 (all passed) or 1 (any
-%     failure), so a CI job turns red as expected.
+%     failure), so a CI job turns red as expected. A test file that
+%     MATLAB cannot read stops the run before its first test, in every
+%     mode (6.2.1).
 %
 %   INPUT
 %     tier - string | char, 1x1
@@ -119,6 +121,8 @@ function results = runTest_gracefoReading(tier, options)
 %     gracefoReading:runTest:testsFailed   a test failed (or, with
 %                                          'Strict', was Incomplete)
 %                                          and no output was asked for
+%     gracefoReading:runTest:unreadable    a file tests/t*.m gave no
+%                                          test, as with a syntax error
 %     gracefoReading:runTest:poolNotFolder 'DataPool' is no existing
 %                                          folder
 %     gracefoReading:path:notAbsolute      'DataPool' or 'OutputDir' is
@@ -145,7 +149,7 @@ function results = runTest_gracefoReading(tier, options)
 %   See also setup_gracefoReading, runtests, matlab.unittest.TestRunner,
 %            buildfile
 %
-%   Toolbox:  gracefoReading v6.2.0
+%   Toolbox:  gracefoReading v6.2.1
 %   Created:  2026-08-14
 %   Updated:  2026-12-11
 %   Author:   Matthias Weigelt with support of Anthropic Claude
@@ -209,6 +213,7 @@ say('  version      : %s\n', gracefoReading.version());
 say('  MATLAB       : %s (%s)\n', version('-release'), computer);
 
 suite = TestSuite.fromFolder(fullfile(root, 'tests'));
+gracefoReading.internal.checkTestFiles(fullfile(root, 'tests'), suite);
 if tier == "fast"
     suite = suite.selectIf(~HasTag('realdata') & ~HasTag('speed'));
 end

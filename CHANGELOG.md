@@ -1,5 +1,11 @@
 # Changelog — gracefoReading
 
+## 6.2.1 — 2027-01-01
+
+PATCH: `runTest_gracefoReading` refuses a test file that gives no test
+(`gracefoReading:runTest:unreadable`, with the file and the reason). MATLAB leaves a file with a syntax
+error out of the suite and only warns, so a run without its tests was green. No reader changes.
+
 ## 6.2.0 — 2027-01-01
 
 MINOR: the cache of extracted archives keeps what is asked for, not the whole archive (the owner,

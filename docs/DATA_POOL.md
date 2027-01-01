@@ -191,7 +191,8 @@ of section 1.
 
 Every product stays exactly as it was downloaded (section 2). The archives are opened
 by `gracefoReading.poolFiles(product, day, DataPool=pool)`, which extracts them into
-`<pool>/cache/gracefoReading/<path of the archive below the pool>/` on first use and
+`<pool>/cache/gracefoReading/<path of the archive below the pool>/` on first use, keeps there
+the products asked for and the small ones of an orbit and its ranging (since 6.2.0), and
 returns the members of the day; `gracefoReading.findL1bFiles` accepts a folder of
 archives as well (with `DataPool=pool` it uses the same cache, without it `tempdir`).
 Unpacked day or month folders of the layout before 2.2.0 are not read (no fallback):

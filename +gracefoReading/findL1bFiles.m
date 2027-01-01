@@ -152,9 +152,9 @@ function [files, report] = findL1bFiles(archiveRoot, product, varargin)
 %   See also gracefoReading.readL1bMulti, gracefoReading.readL1b,
 %            gracefoReading.findGaps, gracefoReading.poolFiles
 %
-%   Toolbox:  gracefoReading v6.1.1
+%   Toolbox:  gracefoReading v6.2.0
 %   Created:  2026-08-01
-%   Updated:  2026-12-11
+%   Updated:  2027-01-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude
 
 arguments
@@ -187,7 +187,7 @@ d = localListing(archiveRoot, product + "_*", options.Recursive);
 % Archives as downloaded (docs/DATA_POOL.md section 2): open the ones
 % whose name can hold a day of the window, and search their members.
 for a = localArchives(archiveRoot, options.Recursive, options.DateRange)'
-    folder = gracefoReading.internal.extractArchive(a, cachePool, "findL1bFiles");
+    folder = gracefoReading.internal.extractArchive(a, cachePool, "findL1bFiles", product);
     d = [d; localListing(folder, product + "_*", true)]; %#ok<AGROW>
 end
 

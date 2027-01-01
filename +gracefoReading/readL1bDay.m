@@ -193,9 +193,9 @@ function [data, file] = readL1bDay(day, satellite, varargin)
 %   See also gracefoReading.poolFiles, gracefoReading.readL1b,
 %            gracefoReading.readL1bMulti, gracefoReading.dataPool
 %
-%   Toolbox:  gracefoReading v6.1.1
+%   Toolbox:  gracefoReading v6.2.0
 %   Created:  2026-12-15
-%   Updated:  2026-12-17
+%   Updated:  2027-01-01
 %   Author:   Matthias Weigelt with support of Anthropic Claude (Fable 5.2)
 
 arguments
@@ -243,9 +243,13 @@ if file ~= "" && options.Reuse && isfile(file)
 end
 
 % ---- the day's files of the satellite, from the archives ----------------
+wanted = requested;
+if isequal(requested, "all")
+    wanted = "";
+end
 try
     found = gracefoReading.poolFiles("GRACEFO-L1B", d, 'DataPool', pool, ...
-        'Pattern', "*_" + dayText + "_" + satellite + "_*.txt");
+        'Pattern', "*_" + dayText + "_" + satellite + "_*.txt", 'Products', wanted);
 catch err
     % poolFiles refuses a pattern without a match while one of the day's four
     % archive sets is absent (ACX2 does not exist before 2024). With an archive

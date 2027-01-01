@@ -1,5 +1,20 @@
 # Changelog — gracefoReading
 
+## 6.2.0 — 2027-01-01
+
+MINOR: the cache of extracted archives keeps what is asked for, not the whole archive (the owner,
+2027-01-01: "The harddisk was filled which should not happen"). A day of GRACE-FO Level-1B holds
+0.9 GB, of which a reader of orbits and ranging needs a tenth; `<pool>/cache/gracefoReading` had grown
+to 365 GB, 314 of them products that were never read.
+
+- `poolFiles` has a new option `Products`; `readL1bDay` and `findL1bFiles` hand theirs on. The cache keeps
+  these products and ACC1B, ACH1B, ACT1B, GNV1B, KBR1B, LRI1B, MAS1B, SCA1B, THR1B. Another product is
+  added from the archive when it is asked for.
+- A call that names no product (`poolFiles` with `Pattern="*"`, `readL1bDay` with all products,
+  `verifyDataPool`) keeps the whole archive as before.
+- No reader returns anything else. A cache made before 6.2.0 is used as it is; to get its space back,
+  delete `<pool>/cache/gracefoReading`, which is made again as needed.
+
 ## 6.1.1 — 2026-12-29
 
 PATCH: the Level-1 text reader converts its numbers 2 to 3 times faster (GNV1B of a day 4.7 to
